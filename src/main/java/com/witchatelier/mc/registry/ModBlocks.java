@@ -1,0 +1,80 @@
+package com.witchatelier.mc.registry;
+
+import com.witchatelier.mc.block.EvaporationFlaskBlock;
+import com.witchatelier.mc.block.InkwellBlock;
+import com.witchatelier.mc.block.SilverwoodBranchMatureBlock;
+import com.witchatelier.mc.block.SilverwoodBranchYoungBlock;
+import com.witchatelier.mc.block.SilverwoodLeavesBlock;
+import com.witchatelier.mc.block.SilverwoodLogBlock;
+import com.witchatelier.mc.block.SilverwoodSaplingBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.DeferredRegister.Blocks;
+
+public final class ModBlocks {
+    public static final Blocks BLOCKS = DeferredRegister.createBlocks("witch_atelier");
+    public static final DeferredBlock<SilverwoodLogBlock> SILVERWOOD_LOG = BLOCKS.registerBlock(
+        "silverwood_log",
+        SilverwoodLogBlock::new,
+        props -> props.mapColor(MapColor.QUARTZ).instrument(NoteBlockInstrument.BASS).strength(2.0F).sound(BlockSoundSets.WOOD).ignitedByLava()
+    );
+    public static final DeferredBlock<Block> SILVERWOOD_PLANKS = BLOCKS.registerSimpleBlock(
+        "silverwood_planks",
+        props -> props.mapColor(MapColor.QUARTZ).instrument(NoteBlockInstrument.BASS).strength(2.0F, 3.0F).sound(BlockSoundSets.WOOD).ignitedByLava()
+    );
+    public static final DeferredBlock<SilverwoodLeavesBlock> SILVERWOOD_LEAVES = BLOCKS.registerBlock(
+        "silverwood_leaves",
+        SilverwoodLeavesBlock::new,
+        props -> props.mapColor(MapColor.SNOW)
+            .strength(0.2F)
+            .randomTicks()
+            .sound(BlockSoundSets.GRASS)
+            .noOcclusion()
+            .isValidSpawn((state, level, pos, entityType) -> false)
+            .isSuffocating((state, level, pos) -> false)
+            .isViewBlocking((state, level, pos, aabb) -> false)
+            .ignitedByLava()
+            .pushReaction(PushReaction.POPPED)
+    );
+    public static final DeferredBlock<SilverwoodSaplingBlock> SILVERWOOD_SAPLING = BLOCKS.registerBlock(
+        "silverwood_sapling",
+        SilverwoodSaplingBlock::new,
+        props -> props.mapColor(MapColor.SNOW).noCollision().randomTicks().instabreak().sound(BlockSoundSets.GRASS).pushReaction(PushReaction.POPPED)
+    );
+    public static final DeferredBlock<SilverwoodBranchYoungBlock> SILVERWOOD_BRANCH_YOUNG = BLOCKS.registerBlock(
+        "silverwood_branch_young",
+        SilverwoodBranchYoungBlock::new,
+        props -> props.mapColor(MapColor.PLANT)
+            .noCollision()
+            .randomTicks()
+            .strength(0.2F)
+            .sound(BlockSoundSets.GRASS)
+            .noOcclusion()
+            .pushReaction(PushReaction.POPPED)
+    );
+    public static final DeferredBlock<SilverwoodBranchMatureBlock> SILVERWOOD_BRANCH_MATURE = BLOCKS.registerBlock(
+        "silverwood_branch_mature",
+        SilverwoodBranchMatureBlock::new,
+        props -> props.mapColor(MapColor.QUARTZ).noCollision().strength(0.3F).sound(BlockSoundSets.WOOD).noOcclusion().pushReaction(PushReaction.POPPED)
+    );
+    public static final DeferredBlock<EvaporationFlaskBlock> EVAPORATION_FLASK = BLOCKS.registerBlock(
+        "evaporation_flask",
+        EvaporationFlaskBlock::new,
+        props -> props.mapColor(MapColor.NONE)
+            .strength(0.5F)
+            .sound(BlockSoundSets.GLASS)
+            .noOcclusion()
+            .lightLevel(state -> state.getValue(EvaporationFlaskBlock.BOILING) ? 4 : 0)
+    );
+    public static final DeferredBlock<InkwellBlock> INKWELL = BLOCKS.registerBlock(
+        "inkwell", InkwellBlock::new, props -> props.mapColor(MapColor.COLOR_BLACK).strength(0.6F).sound(BlockSoundSets.GLASS).noOcclusion()
+    );
+
+    private ModBlocks() {
+    }
+}

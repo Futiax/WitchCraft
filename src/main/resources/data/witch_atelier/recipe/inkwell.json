@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " g ",
+    "ggg",
+    " n "
+  ],
+  "key": {
+    "g": "minecraft:glass_pane",
+    "n": "minecraft:gold_nugget"
+  },
+  "result": {
+    "id": "witch_atelier:inkwell",
+    "count": 1
+  }
+}

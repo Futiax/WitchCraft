@@ -1,0 +1,7 @@
+{
+  "type": "witch_atelier:mage_island",
+  "biomes": "#minecraft:is_ocean",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

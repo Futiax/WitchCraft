@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "g",
+    "i"
+  ],
+  "key": {
+    "g": "minecraft:glass_bottle",
+    "i": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "witch_atelier:evaporation_flask",
+    "count": 1
+  }
+}

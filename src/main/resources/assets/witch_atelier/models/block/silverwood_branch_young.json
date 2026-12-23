@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "witch_atelier:block/silverwood_branch_young"
+  },
+  "render_type": "cutout"
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "level=0": {
+      "model": "witch_atelier:block/inkwell_0"
+    },
+    "level=1": {
+      "model": "witch_atelier:block/inkwell_1"
+    },
+    "level=2": {
+      "model": "witch_atelier:block/inkwell_2"
+    },
+    "level=3": {
+      "model": "witch_atelier:block/inkwell_3"
+    },
+    "level=4": {
+      "model": "witch_atelier:block/inkwell_4"
+    }
+  }
+}

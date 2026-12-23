@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "minecraft:iron_nugget",
+    "witch_atelier:silverwood_stick"
+  ],
+  "result": {
+    "id": "witch_atelier:magic_pen",
+    "count": 1
+  }
+}
