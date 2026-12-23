@@ -1,6 +1,7 @@
 package com.witchatelier.core.worldgen;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Random;
 
@@ -8,6 +9,7 @@ public final class MageIslandPlan {
     private final long seed;
     private final int seaLevel;
     private final int baseRadius;
+    private final int underwaterSkirt;
     private final int gridHalf;
     private final int gridSize;
     private final int summitY;
@@ -18,6 +20,8 @@ public final class MageIslandPlan {
     private final MageIslandPlan.CellType[][] cells;
     private final int[][] surfaceY;
     private final int[][] crustBottomY;
+    private final EnumSet<MageIslandPlan.Facing> harborSides = EnumSet.noneOf(MageIslandPlan.Facing.class);
+    private final List<MageIslandPlan.PierSpec> piers = new ArrayList<>();
     private final List<MageIslandPlan.BuildingPlot> plots = new ArrayList<>();
     private final List<MageIslandPlan.ArchSpec> arches = new ArrayList<>();
     private final List<MageIslandPlan.StallSpec> stalls = new ArrayList<>();
@@ -26,17 +30,19 @@ public final class MageIslandPlan {
         this.seed = seed;
         this.seaLevel = seaLevel;
         Random rng = new Random(seed ^ 25358865598911028L);
-        this.baseRadius = 46 + rng.nextInt(9);
-        this.gridHalf = this.baseRadius + 6;
+        this.baseRadius = 60 + rng.nextInt(12);
+        this.underwaterSkirt = 22;
+        this.gridHalf = this.baseRadius + this.underwaterSkirt;
         this.gridSize = this.gridHalf * 2 + 1;
-        this.summitY = seaLevel + 22;
-        this.towerRadius = 6;
-        this.towerHeight = 36;
+        this.summitY = seaLevel + 28;
+        this.towerRadius = 7;
+        this.towerHeight = 42;
         this.phase1 = rng.nextDouble() * Math.PI * 2.0;
         this.phase2 = rng.nextDouble() * Math.PI * 2.0;
         this.cells = new MageIslandPlan.CellType[this.gridSize][this.gridSize];
         this.surfaceY = new int[this.gridSize][this.gridSize];
         this.crustBottomY = new int[this.gridSize][this.gridSize];
+        this.chooseHarbors(rng);
         this.buildTerrainAndRoads(rng);
         this.packBuildings(rng);
         this.computeCrustBottom();
@@ -74,6 +80,10 @@ public final class MageIslandPlan {
         return this.towerHeight;
     }
 
+    public List<MageIslandPlan.PierSpec> piers() {
+        return this.piers;
+    }
+
     public List<MageIslandPlan.BuildingPlot> plots() {
         return this.plots;
     }
@@ -108,6 +118,62 @@ public final class MageIslandPlan {
         return this.baseRadius * (0.93 + 0.045 * Math.sin(3.0 * angle + this.phase1) + 0.025 * Math.cos(5.0 * angle + this.phase2));
     }
 
+    public double underwaterSlopeFactor(int dx, int dz) {
+        double r = Math.hypot(dx, dz);
+        double angle = Math.atan2(dz, dx);
+        double maxR = this.localRadius(angle);
+        if (r <= maxR) {
+            return 1.0;
+        }
+
+        double skirtWidth = 17.5 + 3.0 * Math.sin(4.0 * angle + this.phase2) + 1.5 * Math.cos(7.0 * angle + this.phase1);
+        double d = r - maxR;
+        if (d >= skirtWidth) {
+            return 0.0;
+        }
+
+        double t = d / skirtWidth;
+        double base = (1.0 - t) * (1.0 - t) * (1.0 + 0.55 * t);
+        double organic = 0.94 + 0.06 * Math.sin(dx * 0.17 + this.phase1) * Math.cos(dz * 0.17 + this.phase2);
+        return Math.max(0.0, Math.min(1.0, base * organic));
+    }
+
+    private void chooseHarbors(Random rng) {
+        int roll = rng.nextInt(16);
+        int pierCount = roll == 0 ? 3 : (roll < 4 ? 2 : 1);
+        MageIslandPlan.Facing[] dirs = new MageIslandPlan.Facing[]{
+            MageIslandPlan.Facing.NORTH, MageIslandPlan.Facing.SOUTH, MageIslandPlan.Facing.EAST, MageIslandPlan.Facing.WEST
+        };
+
+        for (int i = dirs.length - 1; i > 0; i--) {
+            int j = rng.nextInt(i + 1);
+            MageIslandPlan.Facing tmp = dirs[i];
+            dirs[i] = dirs[j];
+            dirs[j] = tmp;
+        }
+
+        for (int i = 0; i < pierCount; i++) {
+            MageIslandPlan.Facing dir = dirs[i];
+            this.harborSides.add(dir);
+            double angle = Math.atan2(dir.dz, dir.dx);
+            int shoreDist = (int)Math.floor(this.localRadius(angle));
+            int pierLength = 15 + rng.nextInt(5);
+            this.piers.add(new MageIslandPlan.PierSpec(dir, shoreDist - 1, pierLength, this.seaLevel + 1));
+        }
+    }
+
+    private boolean isHarborOpening(int dx, int dz) {
+        if (Math.abs(dx) <= 2 && dz < 0) {
+            return this.harborSides.contains(MageIslandPlan.Facing.NORTH);
+        } else if (Math.abs(dx) <= 2 && dz > 0) {
+            return this.harborSides.contains(MageIslandPlan.Facing.SOUTH);
+        } else if (Math.abs(dz) <= 2 && dx < 0) {
+            return this.harborSides.contains(MageIslandPlan.Facing.WEST);
+        } else {
+            return Math.abs(dz) <= 2 && dx > 0 ? this.harborSides.contains(MageIslandPlan.Facing.EAST) : false;
+        }
+    }
+
     private void setCell(int dx, int dz, MageIslandPlan.CellType type) {
         if (this.inBounds(dx, dz)) {
             this.cells[dx + this.gridHalf][dz + this.gridHalf] = type;
@@ -121,8 +187,9 @@ public final class MageIslandPlan {
     }
 
     private void buildTerrainAndRoads(Random rng) {
-        int ring1 = Math.round(this.baseRadius * 0.48F);
-        int ring2 = Math.round(this.baseRadius * 0.78F);
+        int ring1 = Math.round(this.baseRadius * 0.36F);
+        int ring2 = Math.round(this.baseRadius * 0.62F);
+        int ring3 = Math.round(this.baseRadius * 0.84F);
 
         for (int dx = -this.gridHalf; dx <= this.gridHalf; dx++) {
             for (int dz = -this.gridHalf; dz <= this.gridHalf; dz++) {
@@ -134,32 +201,33 @@ public final class MageIslandPlan {
                     this.setSurfaceY(dx, dz, this.seaLevel);
                 } else {
                     int elev;
-                    if (r <= 10.5) {
+                    if (r <= 11.5) {
                         elev = this.summitY;
                     } else {
-                        double t = Math.min(1.0, Math.max(0.0, (r - 10.5) / Math.max(1.0, maxR - 12.5)));
-                        double curve = Math.pow(1.0 - t, 1.15);
-                        double ripple = 0.7 * Math.sin(dx * 0.14 + this.phase1) * Math.cos(dz * 0.14 + this.phase2);
-                        elev = this.seaLevel + 4 + (int)Math.round((this.summitY - (this.seaLevel + 4)) * curve + ripple * (1.0 - t));
+                        double t = Math.min(1.0, Math.max(0.0, (r - 11.5) / Math.max(1.0, maxR - 13.5)));
+                        double curve = Math.pow(1.0 - t, 1.18);
+                        double ripple = 0.7 * Math.sin(dx * 0.12 + this.phase1) * Math.cos(dz * 0.12 + this.phase2);
+                        elev = this.seaLevel + 3 + (int)Math.round((this.summitY - (this.seaLevel + 3)) * curve + ripple * (1.0 - t));
                     }
 
                     this.setSurfaceY(dx, dz, Math.max(this.seaLevel + 3, elev));
                     if (r <= this.towerRadius + 0.4) {
                         this.setCell(dx, dz, MageIslandPlan.CellType.TOWER);
-                    } else if (r <= 10.5) {
+                    } else if (r <= 11.5) {
                         this.setCell(dx, dz, MageIslandPlan.CellType.PLAZA);
-                    } else if (r > maxR - 2.3) {
-                        if (Math.abs(dx) > 2 && Math.abs(dz) > 2) {
-                            this.setCell(dx, dz, MageIslandPlan.CellType.SEAWALL);
-                        } else {
+                    } else if (r > maxR - 2.4) {
+                        if (this.isHarborOpening(dx, dz)) {
                             this.setCell(dx, dz, MageIslandPlan.CellType.HARBOR);
-                            this.setSurfaceY(dx, dz, this.seaLevel + 2);
+                            this.setSurfaceY(dx, dz, this.seaLevel + 1);
+                        } else {
+                            this.setCell(dx, dz, MageIslandPlan.CellType.SEAWALL);
                         }
                     } else if (Math.abs(dx) > 2 && Math.abs(dz) > 2) {
                         int cheb = Math.max(Math.abs(dx), Math.abs(dz));
                         boolean onRing1 = Math.abs(cheb - ring1) <= 1 && r < maxR - 4.0;
                         boolean onRing2 = Math.abs(cheb - ring2) <= 1 && r < maxR - 4.0;
-                        if (!onRing1 && !onRing2) {
+                        boolean onRing3 = Math.abs(cheb - ring3) <= 1 && r < maxR - 4.0;
+                        if (!onRing1 && !onRing2 && !onRing3) {
                             this.setCell(dx, dz, MageIslandPlan.CellType.BUILDING);
                         } else {
                             this.setCell(dx, dz, MageIslandPlan.CellType.ROAD_RING);
@@ -171,14 +239,14 @@ public final class MageIslandPlan {
             }
         }
 
-        this.smoothRadialAvenue(1, 0);
-        this.smoothRadialAvenue(-1, 0);
-        this.smoothRadialAvenue(0, 1);
-        this.smoothRadialAvenue(0, -1);
-        int[] archRadii = new int[]{14, Math.round(this.baseRadius * 0.62F)};
+        this.smoothRadialAvenue(MageIslandPlan.Facing.EAST);
+        this.smoothRadialAvenue(MageIslandPlan.Facing.WEST);
+        this.smoothRadialAvenue(MageIslandPlan.Facing.SOUTH);
+        this.smoothRadialAvenue(MageIslandPlan.Facing.NORTH);
+        int[] archRadii = new int[]{16, Math.round(this.baseRadius * 0.48F), Math.round(this.baseRadius * 0.76F)};
 
         for (int ar : archRadii) {
-            if (ar < this.baseRadius - 6) {
+            if (ar < this.baseRadius - 7) {
                 this.arches.add(new MageIslandPlan.ArchSpec(0, -ar, false, this.surfaceYAt(0, -ar)));
                 this.arches.add(new MageIslandPlan.ArchSpec(0, ar, false, this.surfaceYAt(0, ar)));
                 this.arches.add(new MageIslandPlan.ArchSpec(-ar, 0, true, this.surfaceYAt(-ar, 0)));
@@ -186,10 +254,10 @@ public final class MageIslandPlan {
             }
         }
 
-        int[] stallRadii = new int[]{18, 25, 33};
+        int[] stallRadii = new int[]{19, 27, 37, 47};
 
         for (int sr : stallRadii) {
-            if (sr < this.baseRadius - 7) {
+            if (sr < this.baseRadius - 8) {
                 if (rng.nextBoolean()) {
                     this.stalls.add(new MageIslandPlan.StallSpec(2, -sr, MageIslandPlan.Facing.WEST, this.surfaceYAt(2, -sr), rng.nextInt(3)));
                 }
@@ -209,28 +277,29 @@ public final class MageIslandPlan {
         }
     }
 
-    private void smoothRadialAvenue(int dirX, int dirZ) {
+    private void smoothRadialAvenue(MageIslandPlan.Facing dir) {
+        boolean hasHarbor = this.harborSides.contains(dir);
         int prevY = this.summitY;
 
-        for (int dist = 11; dist <= this.baseRadius; dist++) {
-            int cx = dirX * dist;
-            int cz = dirZ * dist;
+        for (int dist = 12; dist <= this.baseRadius + 2; dist++) {
+            int cx = dir.dx * dist;
+            int cz = dir.dz * dist;
             MageIslandPlan.CellType centerType = this.cellAt(cx, cz);
-            if (centerType == MageIslandPlan.CellType.OCEAN) {
+            if (centerType == MageIslandPlan.CellType.OCEAN || centerType == MageIslandPlan.CellType.SEAWALL) {
                 break;
             }
 
             int rawY = this.surfaceYAt(cx, cz);
             int smoothY = Math.min(prevY, Math.max(prevY - 1, rawY));
-            if (centerType == MageIslandPlan.CellType.HARBOR) {
-                smoothY = Math.max(this.seaLevel + 2, smoothY);
+            if (centerType == MageIslandPlan.CellType.HARBOR && hasHarbor) {
+                smoothY = Math.max(this.seaLevel + 1, Math.min(prevY, this.seaLevel + 2));
             }
 
             prevY = smoothY;
 
             for (int w = -2; w <= 2; w++) {
-                int rx = cx + (dirZ != 0 ? w : 0);
-                int rz = cz + (dirX != 0 ? w : 0);
+                int rx = cx + (dir.dz != 0 ? w : 0);
+                int rz = cz + (dir.dx != 0 ? w : 0);
                 MageIslandPlan.CellType ct = this.cellAt(rx, rz);
                 if (ct == MageIslandPlan.CellType.ROAD_MAIN || ct == MageIslandPlan.CellType.HARBOR) {
                     this.setSurfaceY(rx, rz, smoothY);
@@ -248,8 +317,29 @@ public final class MageIslandPlan {
             }
         }
 
-        int shopTarget = 2;
-        int[][] shopCandidates = new int[][]{{3, 12}, {-13, 12}, {3, -22}, {-13, -22}, {12, 3}, {12, -13}, {-22, 3}, {-22, -13}};
+        int shopTarget = 2 + (rng.nextInt(3) == 0 ? 1 : 0);
+        int ring1 = Math.round(this.baseRadius * 0.36F);
+        int ring2 = Math.round(this.baseRadius * 0.62F);
+        int band1 = ring1 + 2;
+        int band2 = ring2 + 2;
+        int[][] shopCandidates = new int[][]{
+            {3, band1},
+            {-13, band1},
+            {3, -band1 - 10},
+            {-13, -band1 - 10},
+            {band1, 3},
+            {band1, -13},
+            {-band1 - 10, 3},
+            {-band1 - 10, -13},
+            {3, band2},
+            {-13, band2},
+            {3, -band2 - 10},
+            {-13, -band2 - 10},
+            {band2, 3},
+            {band2, -13},
+            {-band2 - 10, 3},
+            {-band2 - 10, -13}
+        };
 
         for (int i = shopCandidates.length - 1; i > 0; i--) {
             int j = rng.nextInt(i + 1);
@@ -296,7 +386,7 @@ public final class MageIslandPlan {
                         maxZ++;
                     }
 
-                    if (maxX - dx + 1 >= 4 && maxZ - dz + 1 >= 4 || maxX - dx + 1 >= 3 && maxZ - dz + 1 >= 3) {
+                    if (maxX - dx + 1 >= 3 && maxZ - dz + 1 >= 3) {
                         this.markOccupied(occupied, dx, dz, maxX, maxZ, MageIslandPlan.CellType.BUILDING);
                         MageIslandPlan.Facing doorFacing = this.pickRoadFacing(dx, dz, maxX, maxZ);
                         int baseY = this.computeDoorBaseY(dx, dz, maxX, maxZ, doorFacing);
@@ -473,6 +563,9 @@ public final class MageIslandPlan {
             this.dx = dx;
             this.dz = dz;
         }
+    }
+
+    public record PierSpec(MageIslandPlan.Facing direction, int startDist, int length, int deckY) {
     }
 
     public enum PlotKind {

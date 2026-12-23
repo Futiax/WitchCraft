@@ -40,6 +40,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
@@ -65,10 +66,10 @@ public final class MageIslandPiece extends StructurePiece {
             0,
             new BoundingBox(
                 centerX - plan.gridHalf(),
-                seaLevel - 28,
+                seaLevel - 48,
                 centerZ - plan.gridHalf(),
                 centerX + plan.gridHalf(),
-                plan.summitY() + plan.towerHeight() + 18,
+                plan.summitY() + plan.towerHeight() + 20,
                 centerZ + plan.gridHalf()
             )
         );
@@ -135,6 +136,10 @@ public final class MageIslandPiece extends StructurePiece {
         for (MageIslandPlan.StallSpec stall : p.stalls()) {
             this.buildMarketStall(level, chunkBox, stall);
         }
+
+        for (MageIslandPlan.PierSpec pier : p.piers()) {
+            this.buildWoodenPier(level, chunkBox, pier, random);
+        }
     }
 
     private boolean plotIntersectsChunk(MageIslandPlan.BuildingPlot plot, BoundingBox chunkBox) {
@@ -150,6 +155,7 @@ public final class MageIslandPiece extends StructurePiece {
         int maxWx = Math.min(chunkBox.maxX(), this.centerX + p.gridHalf());
         int minWz = Math.max(chunkBox.minZ(), this.centerZ - p.gridHalf());
         int maxWz = Math.min(chunkBox.maxZ(), this.centerZ + p.gridHalf());
+        int vanillaTransitionY = this.seaLevel - 3;
         MutableBlockPos cursor = new MutableBlockPos();
 
         for (int wx = minWx; wx <= maxWx; wx++) {
@@ -158,10 +164,28 @@ public final class MageIslandPiece extends StructurePiece {
             for (int wz = minWz; wz <= maxWz; wz++) {
                 int dz = wz - this.centerZ;
                 MageIslandPlan.CellType cell = p.cellAt(dx, dz);
-                if (cell != MageIslandPlan.CellType.OCEAN) {
+                int h = hash(dx, dz);
+                int vanillaFloorY = level.getHeight(Types.OCEAN_FLOOR_WG, wx, wz) - 1;
+                vanillaFloorY = Math.max(level.getMinY() + 1, Math.min(vanillaTransitionY, vanillaFloorY));
+                if (cell == MageIslandPlan.CellType.OCEAN) {
+                    double slope = p.underwaterSlopeFactor(dx, dz);
+                    if (!(slope <= 0.01)) {
+                        int slopeTopY = vanillaFloorY + (int)Math.round((vanillaTransitionY - vanillaFloorY) * slope);
+                        if (slopeTopY > vanillaFloorY) {
+                            for (int y = slopeTopY; y > vanillaFloorY; y--) {
+                                cursor.set(wx, y, wz);
+                                if (!isReplaceableWaterOrPlant(level.getBlockState(cursor))) {
+                                    break;
+                                }
+
+                                int depthFromTop = slopeTopY - y;
+                                setIfInside(level, chunkBox, cursor, this.pickVanillaUnderwaterBlock(wx, y, wz, depthFromTop, h));
+                            }
+                        }
+                    }
+                } else {
                     int crustY = p.crustBottomYAt(dx, dz);
                     int surfaceY = p.surfaceYAt(dx, dz);
-                    int h = hash(dx, dz);
                     if (cell == MageIslandPlan.CellType.ROAD_MAIN
                         || cell == MageIslandPlan.CellType.ROAD_RING
                         || cell == MageIslandPlan.CellType.PLAZA
@@ -172,21 +196,23 @@ public final class MageIslandPiece extends StructurePiece {
                     }
 
                     int fillTop = cell == MageIslandPlan.CellType.SEAWALL ? surfaceY + 2 : Math.max(crustY, surfaceY) - 1;
-                    int minFillY = Math.max(level.getMinY() + 1, this.seaLevel - 26);
 
-                    for (int y = fillTop; y >= minFillY; y--) {
+                    for (int y = fillTop; y > vanillaFloorY; y--) {
                         cursor.set(wx, y, wz);
-                        if (y < this.seaLevel - 8 && !level.getBlockState(cursor).isAir() && !level.getBlockState(cursor).is(Blocks.WATER)) {
+                        if (y <= vanillaTransitionY && !isReplaceableWaterOrPlant(level.getBlockState(cursor))) {
                             break;
                         }
 
                         BlockState soil;
-                        if (cell == MageIslandPlan.CellType.SEAWALL) {
+                        if (y <= vanillaTransitionY) {
+                            int depthBelowTransition = vanillaTransitionY - y;
+                            soil = this.pickVanillaUnderwaterBlock(
+                                wx, y, wz, cell == MageIslandPlan.CellType.SEAWALL ? depthBelowTransition : depthBelowTransition + 3, h
+                            );
+                        } else if (cell == MageIslandPlan.CellType.SEAWALL) {
                             soil = this.pickSeawallBlock(dx, y, dz, surfaceY, h);
                         } else if (y > fillTop - 3) {
                             soil = h % 3 == 0 ? Blocks.COBBLESTONE.defaultBlockState() : Blocks.STONE.defaultBlockState();
-                        } else if (y < this.seaLevel - 6) {
-                            soil = h % 4 == 0 ? Blocks.DEEPSLATE.defaultBlockState() : Blocks.STONE.defaultBlockState();
                         } else {
                             soil = h % 5 == 0 ? Blocks.ANDESITE.defaultBlockState() : Blocks.STONE.defaultBlockState();
                         }
@@ -199,17 +225,11 @@ public final class MageIslandPiece extends StructurePiece {
                             setIfInside(level, chunkBox, cursor.set(wx, surfaceY + 3, wz), Blocks.STONE_BRICK_SLAB.defaultBlockState());
                         }
                     } else if (cell == MageIslandPlan.CellType.HARBOR) {
-                        BlockState dock = (dx + dz & 1) == 0 ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.DARK_OAK_PLANKS.defaultBlockState();
+                        BlockState dock = (dx + dz & 1) == 0 ? Blocks.SPRUCE_PLANKS.defaultBlockState() : Blocks.DARK_OAK_PLANKS.defaultBlockState();
                         setIfInside(level, chunkBox, cursor.set(wx, surfaceY, wz), dock);
-                        if (Math.abs(dx) == 2 || Math.abs(dz) == 2) {
-                            setIfInside(level, chunkBox, cursor.set(wx, surfaceY + 1, wz), Blocks.DARK_OAK_FENCE.defaultBlockState());
-                            if ((Math.abs(dx) + Math.abs(dz)) % 4 == 0) {
-                                setIfInside(level, chunkBox, cursor.set(wx, surfaceY + 2, wz), Blocks.LANTERN.defaultBlockState());
-                            }
-                        }
                     } else if (cell == MageIslandPlan.CellType.PLAZA) {
                         BlockState tile = (dx + dz & 1) == 0 ? Blocks.SMOOTH_STONE.defaultBlockState() : Blocks.STONE_BRICKS.defaultBlockState();
-                        if (Math.hypot(dx, dz) > 9.5) {
+                        if (Math.hypot(dx, dz) > 10.5) {
                             tile = Blocks.POLISHED_DEEPSLATE.defaultBlockState();
                         }
 
@@ -221,6 +241,46 @@ public final class MageIslandPiece extends StructurePiece {
                     }
                 }
             }
+        }
+    }
+
+    private static boolean isReplaceableWaterOrPlant(BlockState state) {
+        return state.isAir()
+            || state.is(Blocks.WATER)
+            || state.is(Blocks.KELP)
+            || state.is(Blocks.KELP_PLANT)
+            || state.is(Blocks.SEAGRASS)
+            || state.is(Blocks.TALL_SEAGRASS);
+    }
+
+    private BlockState pickVanillaUnderwaterBlock(int wx, int y, int wz, int depthFromTop, int h) {
+        double patch = Math.sin(wx * 0.09) * Math.cos(wz * 0.09) + 0.5 * Math.sin((wx + wz) * 0.05);
+        if (depthFromTop == 0) {
+            if (y >= this.seaLevel - 7) {
+                return patch > -0.25 ? Blocks.SAND.defaultBlockState() : Blocks.GRAVEL.defaultBlockState();
+            } else if (patch > 0.65) {
+                return Blocks.CLAY.defaultBlockState();
+            } else if (patch > 0.05) {
+                return Blocks.SAND.defaultBlockState();
+            } else {
+                return patch > -0.55 ? Blocks.GRAVEL.defaultBlockState() : Blocks.DIRT.defaultBlockState();
+            }
+        } else if (depthFromTop <= 2) {
+            if (patch > 0.15) {
+                return y >= this.seaLevel - 8 ? Blocks.SANDSTONE.defaultBlockState() : Blocks.GRAVEL.defaultBlockState();
+            } else {
+                return h % 3 == 0 ? Blocks.DIRT.defaultBlockState() : Blocks.STONE.defaultBlockState();
+            }
+        } else {
+            int strata = hash(wx >> 2, (y >> 2) * 31 + (wz >> 2)) & 15;
+
+            return switch (strata) {
+                case 0 -> Blocks.ANDESITE.defaultBlockState();
+                case 1 -> Blocks.DIORITE.defaultBlockState();
+                case 2 -> Blocks.GRANITE.defaultBlockState();
+                case 3 -> Blocks.GRAVEL.defaultBlockState();
+                default -> Blocks.STONE.defaultBlockState();
+            };
         }
     }
 
@@ -430,7 +490,7 @@ public final class MageIslandPiece extends StructurePiece {
                         } else if (floorBeam && y == wallTopY) {
                             setIfInside(level, chunkBox, pos, Blocks.DARK_OAK_PLANKS.defaultBlockState());
                         } else if ((localY % 4 == 2 || localY % 4 == 3) && localY >= 2 && isWindowSlot(wx, wz, x0, z0, x1, z1)) {
-                            setIfInside(level, chunkBox, pos, Blocks.STAINED_GLASS_PANE.gray().defaultBlockState());
+                            setIfInside(level, chunkBox, pos, Blocks.STAINED_GLASS.gray().defaultBlockState());
                         } else {
                             setIfInside(level, chunkBox, pos, pickWhitePlaster(wx, y, wz, localY <= 2));
                         }
@@ -511,7 +571,7 @@ public final class MageIslandPiece extends StructurePiece {
                         } else if (ly == 4 || ly == 8 || ly == 12) {
                             setIfInside(level, chunkBox, pos, Blocks.DARK_OAK_PLANKS.defaultBlockState());
                         } else if ((ly % 4 == 2 || ly % 4 == 3) && isWindowSlot(wx, wz, x0, z0, x1, z1)) {
-                            setIfInside(level, chunkBox, pos, Blocks.STAINED_GLASS_PANE.lightBlue().defaultBlockState());
+                            setIfInside(level, chunkBox, pos, Blocks.STAINED_GLASS.lightBlue().defaultBlockState());
                         } else {
                             setIfInside(level, chunkBox, pos, pickWhitePlaster(wx, y, wz, ly <= 2));
                         }
@@ -777,6 +837,108 @@ public final class MageIslandPiece extends StructurePiece {
         setIfInside(level, chunkBox, pos.set(wx, baseY + 1, wz), Blocks.BARREL.defaultBlockState());
         setIfInside(level, chunkBox, pos.set(wx, baseY + 2, wz), Blocks.DARK_OAK_FENCE.defaultBlockState());
         setIfInside(level, chunkBox, pos.set(wx, baseY + 3, wz), awning.defaultBlockState());
+    }
+
+    private void buildWoodenPier(WorldGenLevel level, BoundingBox chunkBox, MageIslandPlan.PierSpec pier, RandomSource random) {
+        MageIslandPlan.Facing dir = pier.direction();
+        int perpX = -dir.dz;
+        int perpZ = dir.dx;
+        int deckY = pier.deckY();
+        int startDist = pier.startDist();
+        int endDist = startDist + pier.length();
+        int minWx = Math.min(this.centerX + dir.dx * (startDist - 3), this.centerX + dir.dx * (endDist + 1)) - 6;
+        int maxWx = Math.max(this.centerX + dir.dx * (startDist - 3), this.centerX + dir.dx * (endDist + 1)) + 6;
+        int minWz = Math.min(this.centerZ + dir.dz * (startDist - 3), this.centerZ + dir.dz * (endDist + 1)) - 6;
+        int maxWz = Math.max(this.centerZ + dir.dz * (startDist - 3), this.centerZ + dir.dz * (endDist + 1)) + 6;
+        if (maxWx >= chunkBox.minX() && minWx <= chunkBox.maxX() && maxWz >= chunkBox.minZ() && minWz <= chunkBox.maxZ()) {
+            MutableBlockPos pos = new MutableBlockPos();
+            BlockState darkLog = Blocks.DARK_OAK_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Axis.Y);
+            BlockState sprucePlank = Blocks.SPRUCE_PLANKS.defaultBlockState();
+            BlockState darkPlank = Blocks.DARK_OAK_PLANKS.defaultBlockState();
+            BlockState spruceSlabTop = Blocks.SPRUCE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
+            BlockState darkFence = Blocks.DARK_OAK_FENCE.defaultBlockState();
+            int midPierDist = startDist + pier.length() / 2;
+
+            for (int dist = startDist - 1; dist <= endDist; dist++) {
+                boolean isQuay = dist <= startDist + 1;
+                boolean isTHead = dist >= endDist - 2;
+                boolean isMidDock = Math.abs(dist - midPierDist) <= 1;
+                int halfW = isTHead ? 5 : (isQuay ? 3 : (isMidDock ? 4 : 2));
+
+                for (int side = -halfW; side <= halfW; side++) {
+                    int wx = this.centerX + dir.dx * dist + perpX * side;
+                    int wz = this.centerZ + dir.dz * dist + perpZ * side;
+                    if (wx >= chunkBox.minX() && wx <= chunkBox.maxX() && wz >= chunkBox.minZ() && wz <= chunkBox.maxZ()) {
+                        for (int y = deckY + 1; y <= deckY + 6; y++) {
+                            setIfInside(level, chunkBox, pos.set(wx, y, wz), Blocks.AIR.defaultBlockState());
+                        }
+
+                        boolean isEdge = Math.abs(side) == halfW || dist == endDist;
+                        boolean isPiling = Math.abs(side) == halfW && ((dist - startDist) % 4 == 0 || dist == endDist)
+                            || isTHead && dist == endDist && Math.abs(side) == 2;
+                        if (!isPiling) {
+                            if (isEdge && !isQuay && !isMidDock && !isTHead) {
+                                setIfInside(level, chunkBox, pos.set(wx, deckY, wz), darkPlank);
+                            } else {
+                                BlockState deck = (dist + side & 1) == 0 ? sprucePlank : spruceSlabTop;
+                                setIfInside(level, chunkBox, pos.set(wx, deckY, wz), isQuay ? darkPlank : deck);
+                            }
+                        } else {
+                            setIfInside(level, chunkBox, pos.set(wx, deckY, wz), darkLog);
+                            setIfInside(level, chunkBox, pos.set(wx, deckY + 1, wz), darkLog);
+                            boolean hasLantern = dist == endDist && Math.abs(side) == halfW
+                                || dist == startDist + 4 && Math.abs(side) == halfW
+                                || isMidDock && dist == midPierDist && Math.abs(side) == halfW;
+                            if (hasLantern) {
+                                setIfInside(level, chunkBox, pos.set(wx, deckY + 2, wz), darkFence);
+                                setIfInside(level, chunkBox, pos.set(wx, deckY + 3, wz), Blocks.LANTERN.defaultBlockState());
+                            }
+
+                            int minY = Math.max(level.getMinY() + 1, this.seaLevel - 38);
+
+                            for (int y = deckY - 1; y >= minY; y--) {
+                                pos.set(wx, y, wz);
+                                if (!isReplaceableWaterOrPlant(level.getBlockState(pos))) {
+                                    break;
+                                }
+
+                                setIfInside(level, chunkBox, pos, darkLog);
+                            }
+                        }
+                    }
+                }
+            }
+
+            for (int side = -3; side <= 3; side++) {
+                int wx = this.centerX + dir.dx * startDist + perpX * side;
+                int wz = this.centerZ + dir.dz * startDist + perpZ * side;
+                if (wx >= chunkBox.minX() && wx <= chunkBox.maxX() && wz >= chunkBox.minZ() && wz <= chunkBox.maxZ()) {
+                    int abs = Math.abs(side);
+                    if (abs == 3) {
+                        for (int dy = 1; dy <= 4; dy++) {
+                            setIfInside(level, chunkBox, pos.set(wx, deckY + dy, wz), darkLog);
+                        }
+                    } else if (abs == 2) {
+                        setIfInside(
+                            level, chunkBox, pos.set(wx, deckY + 4, wz), Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP)
+                        );
+                    }
+
+                    setIfInside(level, chunkBox, pos.set(wx, deckY + 5, wz), darkPlank);
+                    if (side == 0) {
+                        setIfInside(level, chunkBox, pos.set(wx, deckY + 4, wz), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+                    }
+                }
+            }
+
+            int barrelX = this.centerX + dir.dx * (startDist + 1) + perpX * 2;
+            int barrelZ = this.centerZ + dir.dz * (startDist + 1) + perpZ * 2;
+            setIfInside(level, chunkBox, pos.set(barrelX, deckY + 1, barrelZ), Blocks.BARREL.defaultBlockState());
+            setIfInside(level, chunkBox, pos.set(barrelX, deckY + 2, barrelZ), Blocks.BARREL.defaultBlockState());
+            int chestX = this.centerX + dir.dx * (startDist + 1) - perpX * 2;
+            int chestZ = this.centerZ + dir.dz * (startDist + 1) - perpZ * 2;
+            this.placeLootChest(level, chunkBox, chestX, deckY + 1, chestZ, toDirection(dir), SHOP_LOOT, random);
+        }
     }
 
     private void placeLootChest(
