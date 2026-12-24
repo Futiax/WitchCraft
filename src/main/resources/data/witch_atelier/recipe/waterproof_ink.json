@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "witch_atelier_magic_ink",
+  "ingredients": [
+    "witch_atelier:magic_ink",
+    "witch_atelier:seabriar",
+    "minecraft:kelp"
+  ],
+  "result": {
+    "id": "witch_atelier:waterproof_ink",
+    "count": 1
+  }
+}

@@ -19,7 +19,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
@@ -102,8 +101,18 @@ public class InkwellBlock extends Block implements EntityBlock, SimpleWaterlogge
                 }
 
                 return InteractionResult.SUCCESS;
-            } else if (stack.is((Item)ModItems.MAGIC_INK.get())) {
+            } else if (stack.getItem() instanceof MagicInkItem magicInk) {
                 if (!level.isClientSide()) {
+                    if (!inkwell.canAcceptInk(magicInk)) {
+                        player.sendOverlayMessage(
+                            Component.translatable(
+                                    "block.witch_atelier.inkwell.mismatch", inkwell.getStoredInkItem().getName(new ItemStack(inkwell.getStoredInkItem()))
+                                )
+                                .withStyle(ChatFormatting.YELLOW)
+                        );
+                        return InteractionResult.SUCCESS;
+                    }
+
                     if (player.isShiftKeyDown()) {
                         int needed = 1000 - MagicInkItem.getInk(stack);
                         int drained = inkwell.drainInk(needed);
@@ -113,7 +122,7 @@ public class InkwellBlock extends Block implements EntityBlock, SimpleWaterlogge
                         }
                     } else {
                         int bottleInk = MagicInkItem.getInk(stack);
-                        int transferred = inkwell.addInk(bottleInk);
+                        int transferred = inkwell.addInk(magicInk, bottleInk);
                         if (transferred > 0) {
                             if (!player.getAbilities().instabuild) {
                                 int remaining = bottleInk - transferred;
@@ -134,12 +143,13 @@ public class InkwellBlock extends Block implements EntityBlock, SimpleWaterlogge
                 return InteractionResult.SUCCESS;
             } else if (stack.is(Items.GLASS_BOTTLE) && inkwell.getInkAmount() >= 1000) {
                 if (!level.isClientSide()) {
+                    MagicInkItem storedInk = inkwell.getStoredInkItem();
                     inkwell.drainInk(1000);
                     if (!player.getAbilities().instabuild) {
                         stack.shrink(1);
                     }
 
-                    ItemStack filled = new ItemStack((ItemLike)ModItems.MAGIC_INK.get());
+                    ItemStack filled = new ItemStack(storedInk);
                     if (!player.getInventory().add(filled)) {
                         player.drop(filled, false, Prediction.SERVER_ONLY);
                     }
@@ -167,7 +177,15 @@ public class InkwellBlock extends Block implements EntityBlock, SimpleWaterlogge
     }
 
     private static void sendLevelMessage(Player player, InkwellBlockEntity inkwell) {
-        player.sendOverlayMessage(Component.translatable("block.witch_atelier.inkwell.tooltip", inkwell.getInkAmount(), 4000).withStyle(ChatFormatting.AQUA));
+        MagicInkItem stored = inkwell.getStoredInkItem();
+        if (inkwell.getInkAmount() <= 0) {
+            player.sendOverlayMessage(Component.translatable("block.witch_atelier.inkwell.tooltip", 0, 4000).withStyle(ChatFormatting.AQUA));
+        } else {
+            player.sendOverlayMessage(
+                Component.translatable("block.witch_atelier.inkwell.tooltip_typed", stored.getName(new ItemStack(stored)), inkwell.getInkAmount(), 4000)
+                    .withStyle(stored.getAccentColor())
+            );
+        }
     }
 
     @Override

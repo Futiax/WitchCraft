@@ -1,6 +1,9 @@
 {
   "values": [
+    "witch_atelier:atelier_merchant/5/emerald_double_ink",
     "witch_atelier:atelier_merchant/5/emerald_silverwood_sapling",
-    "witch_atelier:atelier_merchant/5/emerald_double_ink"
+    "witch_atelier:atelier_merchant/5/emerald_invisible_ink",
+    "witch_atelier:atelier_merchant/5/emerald_gilded_ink",
+    "witch_atelier:atelier_merchant/5/emerald_amethyst_ink"
   ]
 }

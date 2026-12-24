@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "witch_atelier:block/sleeping_willow"
+  },
+  "render_type": "cutout"
+}

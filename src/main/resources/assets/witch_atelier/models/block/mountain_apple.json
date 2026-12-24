@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "witch_atelier:block/mountain_apple"
+  },
+  "render_type": "cutout"
+}

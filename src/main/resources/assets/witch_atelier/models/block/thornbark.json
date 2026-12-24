@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "witch_atelier:block/thornbark"
+  },
+  "render_type": "cutout"
+}

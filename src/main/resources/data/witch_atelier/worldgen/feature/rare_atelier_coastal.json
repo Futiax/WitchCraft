@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:simple_block",
+  "to_place": {
+    "type": "minecraft:weighted",
+    "entries": [
+      {
+        "data": "witch_atelier:seabriar",
+        "weight": 1
+      },
+      {
+        "data": "witch_atelier:climbing_dewberry",
+        "weight": 1
+      },
+      {
+        "data": "witch_atelier:willowgrape",
+        "weight": 1
+      }
+    ]
+  }
+}

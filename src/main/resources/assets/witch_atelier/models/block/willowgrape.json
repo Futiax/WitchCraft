@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "witch_atelier:block/willowgrape"
+  },
+  "render_type": "cutout"
+}

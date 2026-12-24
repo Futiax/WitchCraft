@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "witch_atelier:block/guard_briar"
+  },
+  "render_type": "cutout"
+}

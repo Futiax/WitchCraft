@@ -1,5 +1,6 @@
 package com.witchatelier.mc.registry;
 
+import com.witchatelier.mc.block.AtelierPlantBlock;
 import com.witchatelier.mc.block.EvaporationFlaskBlock;
 import com.witchatelier.mc.block.InkwellBlock;
 import com.witchatelier.mc.block.SilverwoodBranchMatureBlock;
@@ -7,8 +8,13 @@ import com.witchatelier.mc.block.SilverwoodBranchYoungBlock;
 import com.witchatelier.mc.block.SilverwoodLeavesBlock;
 import com.witchatelier.mc.block.SilverwoodLogBlock;
 import com.witchatelier.mc.block.SilverwoodSaplingBlock;
+import net.minecraft.core.Holder;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.BlockBehaviour.OffsetType;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -74,6 +80,39 @@ public final class ModBlocks {
     public static final DeferredBlock<InkwellBlock> INKWELL = BLOCKS.registerBlock(
         "inkwell", InkwellBlock::new, props -> props.mapColor(MapColor.COLOR_BLACK).strength(0.6F).sound(BlockSoundSets.GLASS).noOcclusion()
     );
+    public static final DeferredBlock<AtelierPlantBlock> AZUREMOON_FLOWER = registerPlant("azuremoon_flower", MobEffects.NIGHT_VISION, 8.0F, false, 6);
+    public static final DeferredBlock<AtelierPlantBlock> DIADEM_HERB = registerPlant("diadem_herb", MobEffects.LUCK, 10.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> GUARD_BRIAR = registerPlant("guard_briar", MobEffects.RESISTANCE, 6.0F, true, 0);
+    public static final DeferredBlock<AtelierPlantBlock> MILLFLOWER = registerPlant("millflower", MobEffects.INVISIBILITY, 6.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> SEABRIAR = registerPlant("seabriar", MobEffects.WATER_BREATHING, 8.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> SLEEPING_WILLOW = registerPlant("sleeping_willow", MobEffects.SLOW_FALLING, 8.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> THORNBARK = registerPlant("thornbark", MobEffects.STRENGTH, 6.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> TRANQUILEAF = registerPlant("tranquileaf", MobEffects.REGENERATION, 8.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> HORNCAPS = registerPlant("horncaps", MobEffects.SATURATION, 4.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> BLAZE_BEAN = registerPlant("blaze_bean", MobEffects.FIRE_RESISTANCE, 8.0F, false, 5);
+    public static final DeferredBlock<AtelierPlantBlock> CARAPACE_YAM = registerPlant("carapace_yam", MobEffects.ABSORPTION, 6.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> CLIMBING_DEWBERRY = registerPlant("climbing_dewberry", MobEffects.SPEED, 6.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> WILLOWGRAPE = registerPlant("willowgrape", MobEffects.JUMP_BOOST, 6.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> MOUNTAIN_APPLE = registerPlant("mountain_apple", MobEffects.REGENERATION, 5.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> HONEYTREE_BULB = registerPlant("honeytree_bulb", MobEffects.SATURATION, 6.0F, false, 0);
+
+    private static DeferredBlock<AtelierPlantBlock> registerPlant(
+        String name, Holder<MobEffect> stewEffect, float durationSeconds, boolean thorny, int lightLevel
+    ) {
+        return BLOCKS.registerBlock(
+            name,
+            props -> new AtelierPlantBlock(stewEffect, durationSeconds, thorny, props),
+            props -> {
+                Properties p = props.mapColor(MapColor.PLANT)
+                    .noCollision()
+                    .instabreak()
+                    .sound(BlockSoundSets.GRASS)
+                    .offsetType(OffsetType.XZ)
+                    .pushReaction(PushReaction.POPPED);
+                return lightLevel > 0 ? p.lightLevel(state -> lightLevel) : p;
+            }
+        );
+    }
 
     private ModBlocks() {
     }

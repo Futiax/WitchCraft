@@ -1,0 +1,13 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 10
+  },
+  "gives": {
+    "id": "witch_atelier:crimson_ink",
+    "count": 1
+  },
+  "max_uses": 6,
+  "xp": 12,
+  "reputation_discount": 0.05
+}

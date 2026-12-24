@@ -1,6 +1,14 @@
 {
   "values": [
+    "witch_atelier:atelier_merchant/4/emerald_magic_pen",
     "witch_atelier:atelier_merchant/4/emerald_wood_blood_stick",
-    "witch_atelier:atelier_merchant/4/emerald_magic_pen"
+    "witch_atelier:atelier_merchant/4/emerald_diadem_herb",
+    "witch_atelier:atelier_merchant/4/emerald_willowgrape",
+    "witch_atelier:atelier_merchant/4/emerald_climbing_dewberry",
+    "witch_atelier:atelier_merchant/4/emerald_carapace_yam",
+    "witch_atelier:atelier_merchant/4/emerald_mountain_apple",
+    "witch_atelier:atelier_merchant/4/emerald_azuremoon_ink",
+    "witch_atelier:atelier_merchant/4/emerald_luminous_ink",
+    "witch_atelier:atelier_merchant/4/emerald_amber_honey_ink"
   ]
 }

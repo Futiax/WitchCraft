@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "witch_atelier_magic_ink",
+  "ingredients": [
+    "witch_atelier:magic_ink",
+    "witch_atelier:guard_briar",
+    "witch_atelier:tranquileaf"
+  ],
+  "result": {
+    "id": "witch_atelier:verdant_ink",
+    "count": 1
+  }
+}

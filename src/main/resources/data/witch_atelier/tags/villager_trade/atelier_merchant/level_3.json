@@ -2,6 +2,12 @@
   "values": [
     "witch_atelier:atelier_merchant/3/leather_emerald",
     "witch_atelier:atelier_merchant/3/emerald_magic_ink",
-    "witch_atelier:atelier_merchant/3/emerald_silverwood_stick"
+    "witch_atelier:atelier_merchant/3/emerald_silverwood_stick",
+    "witch_atelier:atelier_merchant/3/emerald_azuremoon_flower",
+    "witch_atelier:atelier_merchant/3/emerald_blaze_bean",
+    "witch_atelier:atelier_merchant/3/emerald_thornbark",
+    "witch_atelier:atelier_merchant/3/emerald_waterproof_ink",
+    "witch_atelier:atelier_merchant/3/emerald_crimson_ink",
+    "witch_atelier:atelier_merchant/3/emerald_somnus_ink"
   ]
 }

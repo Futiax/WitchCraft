@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:simple_block",
+  "to_place": {
+    "type": "minecraft:weighted",
+    "entries": [
+      {
+        "data": "witch_atelier:horncaps",
+        "weight": 1
+      },
+      {
+        "data": "witch_atelier:blaze_bean",
+        "weight": 1
+      },
+      {
+        "data": "witch_atelier:carapace_yam",
+        "weight": 1
+      },
+      {
+        "data": "witch_atelier:honeytree_bulb",
+        "weight": 1
+      }
+    ]
+  }
+}

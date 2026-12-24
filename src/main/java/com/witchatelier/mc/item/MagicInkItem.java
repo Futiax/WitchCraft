@@ -9,12 +9,25 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.item.Item.TooltipContext;
 import net.minecraft.world.item.component.TooltipDisplay;
+import org.jspecify.annotations.Nullable;
 
 public class MagicInkItem extends Item {
     public static final int MAX_INK = 1000;
+    private final ChatFormatting accentColor;
+    private final @Nullable String effectTooltipKey;
 
     public MagicInkItem(Properties properties) {
+        this(properties, ChatFormatting.AQUA, null);
+    }
+
+    public MagicInkItem(Properties properties, ChatFormatting accentColor, @Nullable String effectTooltipKey) {
         super(properties);
+        this.accentColor = accentColor;
+        this.effectTooltipKey = effectTooltipKey;
+    }
+
+    public ChatFormatting getAccentColor() {
+        return this.accentColor;
     }
 
     public static int getInk(ItemStack stack) {
@@ -48,6 +61,9 @@ public class MagicInkItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay tooltipDisplay, Consumer<Component> tooltipAdder, TooltipFlag flag) {
-        tooltipAdder.accept(Component.translatable("item.witch_atelier.magic_ink.tooltip", getInk(stack), stack.getMaxDamage()).withStyle(ChatFormatting.AQUA));
+        tooltipAdder.accept(Component.translatable("item.witch_atelier.magic_ink.tooltip", getInk(stack), stack.getMaxDamage()).withStyle(this.accentColor));
+        if (this.effectTooltipKey != null) {
+            tooltipAdder.accept(Component.translatable(this.effectTooltipKey).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        }
     }
 }

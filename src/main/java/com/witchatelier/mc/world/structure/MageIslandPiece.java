@@ -1,6 +1,7 @@
 package com.witchatelier.mc.world.structure;
 
 import com.witchatelier.core.worldgen.MageIslandPlan;
+import com.witchatelier.mc.block.AtelierPlantBlock;
 import com.witchatelier.mc.block.EvaporationFlaskBlock;
 import com.witchatelier.mc.block.InkwellBlock;
 import com.witchatelier.mc.block.SilverwoodBranchMatureBlock;
@@ -28,13 +29,16 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
@@ -53,6 +57,9 @@ public final class MageIslandPiece extends StructurePiece {
     );
     private static final ResourceKey<LootTable> SHOP_RARE_LOOT = ResourceKey.create(
         Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath("witch_atelier", "chests/mage_shop_rare")
+    );
+    private static final ResourceKey<LootTable> SHOP_BASEMENT_LOOT = ResourceKey.create(
+        Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath("witch_atelier", "chests/mage_shop_basement")
     );
     private final int centerX;
     private final int centerZ;
@@ -515,22 +522,63 @@ public final class MageIslandPiece extends StructurePiece {
         int x1 = this.centerX + plot.maxX();
         int z1 = this.centerZ + plot.maxZ();
         int baseY = plot.baseY();
-        int wallTopY = baseY + 12;
+        int floorH = 5;
+        int wallTopY = baseY + floorH * 3;
+        int basementFloorY = baseY - 6;
         int cx = (x0 + x1) / 2;
         int cz = (z0 + z1) / 2;
         MutableBlockPos pos = new MutableBlockPos();
+        BlockState tealPlaster = Blocks.DYED_TERRACOTTA.cyan().defaultBlockState();
+        BlockState emeraldAccent = Blocks.DARK_PRISMARINE.defaultBlockState();
+        BlockState warpedTrim = Blocks.WARPED_PLANKS.defaultBlockState();
 
         for (int wx = Math.max(x0, chunkBox.minX()); wx <= Math.min(x1, chunkBox.maxX()); wx++) {
             for (int wz = Math.max(z0, chunkBox.minZ()); wz <= Math.min(z1, chunkBox.maxZ()); wz++) {
                 boolean border = wx == x0 || wx == x1 || wz == z0 || wz == z1;
+                boolean innerWall = !border && (wx == x0 + 1 || wx == x1 - 1 || wz == z0 + 1 || wz == z1 - 1);
 
-                for (int y = baseY - 1; y >= baseY - 7; y--) {
+                for (int y = basementFloorY - 1; y >= basementFloorY - 5; y--) {
                     pos.set(wx, y, wz);
-                    if (y < baseY - 1 && !level.getBlockState(pos).isAir() && !level.getBlockState(pos).is(Blocks.WATER)) {
+                    if (y < basementFloorY - 1 && !level.getBlockState(pos).isAir() && !level.getBlockState(pos).is(Blocks.WATER)) {
                         break;
                     }
 
-                    setIfInside(level, chunkBox, pos, border ? Blocks.DEEPSLATE_BRICKS.defaultBlockState() : Blocks.COBBLESTONE.defaultBlockState());
+                    setIfInside(level, chunkBox, pos, border ? Blocks.DEEPSLATE_BRICKS.defaultBlockState() : Blocks.COBBLED_DEEPSLATE.defaultBlockState());
+                }
+
+                BlockState bFloor = border
+                    ? Blocks.DEEPSLATE_BRICKS.defaultBlockState()
+                    : ((wx + wz & 1) == 0 ? Blocks.DARK_OAK_PLANKS.defaultBlockState() : Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+                setIfInside(level, chunkBox, pos.set(wx, basementFloorY, wz), bFloor);
+
+                for (int y = basementFloorY + 1; y <= baseY - 1; y++) {
+                    pos.set(wx, y, wz);
+                    if (border) {
+                        setIfInside(level, chunkBox, pos, Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+                    } else if (!innerWall || wx != x0 + 1 && wx != x1 - 1 && wz != z0 + 1 && wz != z1 - 1) {
+                        setIfInside(level, chunkBox, pos, Blocks.AIR.defaultBlockState());
+                    } else {
+                        setIfInside(level, chunkBox, pos, Blocks.AIR.defaultBlockState());
+                    }
+                }
+
+                if (border) {
+                    boolean corner = (wx == x0 || wx == x1) && (wz == z0 || wz == z1);
+
+                    for (int y = basementFloorY + 1; y <= baseY - 1; y++) {
+                        BlockState wallMat;
+                        if (corner) {
+                            wallMat = Blocks.STONE_BRICKS.defaultBlockState();
+                        } else if (y == basementFloorY + 1) {
+                            wallMat = emeraldAccent;
+                        } else if (y == baseY - 1) {
+                            wallMat = warpedTrim;
+                        } else {
+                            wallMat = (wx + wz + y) % 5 == 0 ? emeraldAccent : tealPlaster;
+                        }
+
+                        setIfInside(level, chunkBox, pos.set(wx, y, wz), wallMat);
+                    }
                 }
 
                 double distCenter = Math.hypot(wx - cx, wz - cz);
@@ -539,10 +587,10 @@ public final class MageIslandPiece extends StructurePiece {
                     floorBlock = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
                 } else if (distCenter <= 3.1) {
                     floorBlock = Blocks.MOSS_BLOCK.defaultBlockState();
+                } else if (distCenter <= 4.0) {
+                    floorBlock = Blocks.CHISELED_STONE_BRICKS.defaultBlockState();
                 } else {
-                    floorBlock = (wx + wz & 1) == 0
-                        ? ((Block)ModBlocks.SILVERWOOD_PLANKS.get()).defaultBlockState()
-                        : Blocks.DARK_OAK_PLANKS.defaultBlockState();
+                    floorBlock = (wx + wz & 1) == 0 ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.POLISHED_ANDESITE.defaultBlockState();
                 }
 
                 setIfInside(level, chunkBox, pos.set(wx, baseY, wz), floorBlock);
@@ -551,7 +599,8 @@ public final class MageIslandPiece extends StructurePiece {
 
         for (int y = baseY + 1; y <= wallTopY; y++) {
             int ly = y - baseY;
-            boolean isBalconyFloor = ly == 4 || ly == 8;
+            boolean isBalconyFloor = ly == floorH || ly == floorH * 2;
+            int floorLocalY = (ly - 1) % floorH + 1;
 
             for (int wx = Math.max(x0, chunkBox.minX()); wx <= Math.min(x1, chunkBox.maxX()); wx++) {
                 for (int wz = Math.max(z0, chunkBox.minZ()); wz <= Math.min(z1, chunkBox.maxZ()); wz++) {
@@ -559,35 +608,49 @@ public final class MageIslandPiece extends StructurePiece {
                     boolean onZ = wz == z0 || wz == z1;
                     pos.set(wx, y, wz);
                     if (!onX && !onZ) {
-                        boolean inAtrium = Math.abs(wx - cx) <= 2 && Math.abs(wz - cz) <= 2;
+                        boolean inAtrium = Math.abs(wx - cx) <= 3 && Math.abs(wz - cz) <= 3;
                         if (isBalconyFloor && !inAtrium) {
-                            setIfInside(level, chunkBox, pos, ((Block)ModBlocks.SILVERWOOD_PLANKS.get()).defaultBlockState());
+                            BlockState deck = (wx + wz & 1) == 0
+                                ? ((Block)ModBlocks.SILVERWOOD_PLANKS.get()).defaultBlockState()
+                                : Blocks.DARK_OAK_PLANKS.defaultBlockState();
+                            setIfInside(level, chunkBox, pos, deck);
                         } else {
                             setIfInside(level, chunkBox, pos, Blocks.AIR.defaultBlockState());
                         }
-                    } else if (!isDoorPos(wx, wz, x0, z0, x1, z1, cx, cz, plot.doorFacing()) || ly != 1 && ly != 2) {
-                        if (onX && onZ) {
-                            setIfInside(level, chunkBox, pos, ((SilverwoodLogBlock)ModBlocks.SILVERWOOD_LOG.get()).defaultBlockState());
-                        } else if (ly == 4 || ly == 8 || ly == 12) {
-                            setIfInside(level, chunkBox, pos, Blocks.DARK_OAK_PLANKS.defaultBlockState());
-                        } else if ((ly % 4 == 2 || ly % 4 == 3) && isWindowSlot(wx, wz, x0, z0, x1, z1)) {
-                            setIfInside(level, chunkBox, pos, Blocks.STAINED_GLASS.lightBlue().defaultBlockState());
+                    } else if (isShopDoubleDoor(wx, wz, x0, z0, x1, z1, cx, cz, plot.doorFacing()) && ly >= 1 && ly <= 3) {
+                        if (ly <= 2) {
+                            Direction facing = toDirection(plot.doorFacing()).getOpposite();
+                            setIfInside(
+                                level,
+                                chunkBox,
+                                pos,
+                                Blocks.DARK_OAK_DOOR
+                                    .defaultBlockState()
+                                    .setValue(DoorBlock.FACING, facing)
+                                    .setValue(DoorBlock.HALF, ly == 1 ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER)
+                            );
                         } else {
-                            setIfInside(level, chunkBox, pos, pickWhitePlaster(wx, y, wz, ly <= 2));
+                            setIfInside(level, chunkBox, pos, Blocks.STAINED_GLASS.lightBlue().defaultBlockState());
                         }
+                    } else if (onX && onZ) {
+                        setIfInside(level, chunkBox, pos, ((SilverwoodLogBlock)ModBlocks.SILVERWOOD_LOG.get()).defaultBlockState());
+                    } else if (ly == floorH || ly == floorH * 2 || ly == wallTopY) {
+                        setIfInside(level, chunkBox, pos, Blocks.DARK_OAK_PLANKS.defaultBlockState());
+                    } else if (floorLocalY >= 2 && floorLocalY <= 4 && isShopTallWindow(wx, wz, x0, z0, x1, z1, cx, cz)) {
+                        setIfInside(level, chunkBox, pos, Blocks.STAINED_GLASS.lightBlue().defaultBlockState());
                     } else {
-                        Direction facing = toDirection(plot.doorFacing()).getOpposite();
-                        setIfInside(
-                            level,
-                            chunkBox,
-                            pos,
-                            Blocks.DARK_OAK_DOOR
-                                .defaultBlockState()
-                                .setValue(DoorBlock.FACING, facing)
-                                .setValue(DoorBlock.HALF, ly == 1 ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER)
-                        );
+                        setIfInside(level, chunkBox, pos, pickWhitePlaster(wx, y, wz, ly <= 2));
                     }
                 }
+            }
+        }
+
+        for (int balconyY : new int[]{baseY + floorH + 1, baseY + floorH * 2 + 1}) {
+            for (int d = -4; d <= 4; d++) {
+                setIfInside(level, chunkBox, pos.set(cx + d, balconyY, cz - 4), Blocks.DARK_OAK_FENCE.defaultBlockState());
+                setIfInside(level, chunkBox, pos.set(cx + d, balconyY, cz + 4), Blocks.DARK_OAK_FENCE.defaultBlockState());
+                setIfInside(level, chunkBox, pos.set(cx - 4, balconyY, cz + d), Blocks.DARK_OAK_FENCE.defaultBlockState());
+                setIfInside(level, chunkBox, pos.set(cx + 4, balconyY, cz + d), Blocks.DARK_OAK_FENCE.defaultBlockState());
             }
         }
 
@@ -597,52 +660,59 @@ public final class MageIslandPiece extends StructurePiece {
         BlockState logZ = ((SilverwoodLogBlock)ModBlocks.SILVERWOOD_LOG.get()).defaultBlockState().setValue(RotatedPillarBlock.AXIS, Axis.Z);
         BlockState leaves = ((SilverwoodLeavesBlock)ModBlocks.SILVERWOOD_LEAVES.get()).defaultBlockState();
 
-        for (int rdx = -2; rdx <= 2; rdx++) {
-            for (int rdz = -2; rdz <= 2; rdz++) {
+        for (int rdx = -3; rdx <= 3; rdx++) {
+            for (int rdz = -3; rdz <= 3; rdz++) {
                 int distSq = rdx * rdx + rdz * rdz;
                 if (distSq <= 2) {
                     setIfInside(level, chunkBox, pos.set(cx + rdx, baseY + 1, cz + rdz), logY);
-                } else if (distSq == 4 && (rdx + rdz & 1) == 0) {
-                    setIfInside(level, chunkBox, pos.set(cx + rdx, baseY + 1, cz + rdz), rdx != 0 ? logX : logZ);
+                    if (distSq <= 1) {
+                        setIfInside(level, chunkBox, pos.set(cx + rdx, baseY + 2, cz + rdz), logY);
+                    }
+                } else if (distSq <= 5 && (rdx + rdz & 1) == 0) {
+                    setIfInside(level, chunkBox, pos.set(cx + rdx, baseY + 1, cz + rdz), Math.abs(rdx) >= Math.abs(rdz) ? logX : logZ);
                 }
             }
         }
 
-        for (int dy = 2; dy <= 12; dy++) {
-            int twistX = dy >= 5 && dy <= 9 ? 1 : 0;
-            int twistZ = dy >= 7 && dy <= 11 ? -1 : 0;
+        for (int dy = 2; dy <= 16; dy++) {
+            int twistX = dy >= 5 && dy <= 11 ? 1 : (dy >= 12 ? -1 : 0);
+            int twistZ = dy >= 7 && dy <= 13 ? -1 : (dy >= 14 ? 1 : 0);
             setIfInside(level, chunkBox, pos.set(cx, baseY + dy, cz), logY);
             setIfInside(level, chunkBox, pos.set(cx + twistX, baseY + dy, cz), logY);
             setIfInside(level, chunkBox, pos.set(cx, baseY + dy, cz + twistZ), logY);
         }
 
         int[][] limbs = new int[][]{
-            {-1, 10, 0, 1},
-            {-2, 11, 0, 1},
-            {-3, 12, 0, 1},
-            {1, 10, 0, 1},
-            {2, 11, 0, 1},
-            {3, 12, 0, 1},
-            {0, 10, -1, 0},
-            {0, 11, -2, 0},
-            {0, 12, -3, 0},
-            {0, 10, 1, 0},
-            {0, 11, 2, 0},
-            {0, 12, 3, 0}
+            {-1, 13, 0, 1},
+            {-2, 14, 0, 1},
+            {-3, 15, 0, 1},
+            {-4, 15, 0, 1},
+            {1, 13, 0, 1},
+            {2, 14, 0, 1},
+            {3, 15, 0, 1},
+            {4, 15, 0, 1},
+            {0, 13, -1, 0},
+            {0, 14, -2, 0},
+            {0, 15, -3, 0},
+            {0, 15, -4, 0},
+            {0, 13, 1, 0},
+            {0, 14, 2, 0},
+            {0, 15, 3, 0},
+            {0, 15, 4, 0}
         };
 
         for (int[] limb : limbs) {
             setIfInside(level, chunkBox, pos.set(cx + limb[0], baseY + limb[1], cz + limb[2]), limb[3] == 1 ? logX : logZ);
         }
 
-        for (int dy = 11; dy <= 14; dy++) {
-            int rad = dy <= 12 ? 4 : 3;
+        for (int dy = 14; dy <= 18; dy++) {
+            int rad = dy <= 16 ? 5 : 4;
 
             for (int ldx = -rad; ldx <= rad; ldx++) {
                 for (int ldz = -rad; ldz <= rad; ldz++) {
                     int wx = cx + ldx;
                     int wz = cz + ldz;
-                    if (wx > x0 && wx < x1 && wz > z0 && wz < z1 && Math.abs(ldx) + Math.abs(ldz) <= rad + 1) {
+                    if (wx > x0 && wx < x1 && wz > z0 && wz < z1 && Math.abs(ldx) + Math.abs(ldz) <= rad + 2) {
                         pos.set(wx, baseY + dy, wz);
                         if (isInside(chunkBox, pos) && level.getBlockState(pos).isAir()) {
                             setIfInside(level, chunkBox, pos, leaves);
@@ -653,14 +723,39 @@ public final class MageIslandPiece extends StructurePiece {
         }
 
         setIfInside(
-            level, chunkBox, pos.set(cx - 2, baseY + 10, cz - 1), ((SilverwoodBranchMatureBlock)ModBlocks.SILVERWOOD_BRANCH_MATURE.get()).defaultBlockState()
+            level, chunkBox, pos.set(cx - 3, baseY + 13, cz - 1), ((SilverwoodBranchMatureBlock)ModBlocks.SILVERWOOD_BRANCH_MATURE.get()).defaultBlockState()
         );
         setIfInside(
-            level, chunkBox, pos.set(cx + 2, baseY + 10, cz + 1), ((SilverwoodBranchYoungBlock)ModBlocks.SILVERWOOD_BRANCH_YOUNG.get()).defaultBlockState()
+            level, chunkBox, pos.set(cx + 3, baseY + 13, cz + 1), ((SilverwoodBranchMatureBlock)ModBlocks.SILVERWOOD_BRANCH_MATURE.get()).defaultBlockState()
         );
-        int[][] spiralRing = new int[][]{{-2, -1}, {-2, 0}, {-2, 1}, {-2, 2}, {-1, 2}, {0, 2}, {1, 2}, {2, 2}, {2, 1}, {2, 0}, {2, -1}, {2, -2}};
+        setIfInside(
+            level, chunkBox, pos.set(cx - 2, baseY + 13, cz + 2), ((SilverwoodBranchYoungBlock)ModBlocks.SILVERWOOD_BRANCH_YOUNG.get()).defaultBlockState()
+        );
+        setIfInside(
+            level, chunkBox, pos.set(cx + 2, baseY + 13, cz - 2), ((SilverwoodBranchYoungBlock)ModBlocks.SILVERWOOD_BRANCH_YOUNG.get()).defaultBlockState()
+        );
+        int[][] spiralRing = new int[][]{
+            {-3, -2},
+            {-3, -1},
+            {-3, 0},
+            {-3, 1},
+            {-3, 2},
+            {-3, 3},
+            {-2, 3},
+            {-1, 3},
+            {0, 3},
+            {1, 3},
+            {2, 3},
+            {3, 3},
+            {3, 2},
+            {3, 1},
+            {3, 0},
+            {3, -1},
+            {3, -2},
+            {3, -3}
+        };
 
-        for (int step = 0; step < 8; step++) {
+        for (int step = 0; step < 10; step++) {
             int[] offset = spiralRing[step % spiralRing.length];
             int sx = cx + offset[0];
             int sy = baseY + 1 + step;
@@ -668,32 +763,77 @@ public final class MageIslandPiece extends StructurePiece {
             setIfInside(level, chunkBox, pos.set(sx, sy, sz), Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
             setIfInside(level, chunkBox, pos.set(sx, sy + 1, sz), Blocks.AIR.defaultBlockState());
             setIfInside(level, chunkBox, pos.set(sx, sy + 2, sz), Blocks.AIR.defaultBlockState());
+            setIfInside(level, chunkBox, pos.set(sx, sy + 3, sz), Blocks.AIR.defaultBlockState());
         }
 
-        int counterX = x1 - 2;
+        setIfInside(level, chunkBox, pos.set(cx - 2, baseY + floorH + 1, cz + 4), Blocks.AIR.defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(cx - 1, baseY + floorH + 1, cz + 4), Blocks.AIR.defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(cx + 3, baseY + floorH * 2 + 1, cz + 4), Blocks.AIR.defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(cx + 2, baseY + floorH * 2 + 1, cz + 4), Blocks.AIR.defaultBlockState());
+        BlockState darkSlabTop = Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
+        BlockState chiseledShelf = Blocks.CHISELED_BOOKSHELF.defaultBlockState();
+        BlockState darkBarrel = Blocks.BARREL.defaultBlockState();
+        boolean eastDoor = plot.doorFacing() == MageIslandPlan.Facing.EAST;
+        int cabWallX = eastDoor ? x0 + 1 : x1 - 1;
+        int counterX = eastDoor ? x0 + 2 : x1 - 2;
+        int merchantX = eastDoor ? x0 + 3 : x1 - 3;
+        Direction cabFacing = eastDoor ? Direction.EAST : Direction.WEST;
+
+        for (int wz = cz - 2; wz <= cz + 2; wz++) {
+            setIfInside(level, chunkBox, pos.set(cabWallX, baseY + 1, wz), darkBarrel);
+            setIfInside(level, chunkBox, pos.set(cabWallX, baseY + 2, wz), chiseledShelf);
+            setIfInside(level, chunkBox, pos.set(cabWallX, baseY + 3, wz), Blocks.BOOKSHELF.defaultBlockState());
+            setIfInside(level, chunkBox, pos.set(cabWallX, baseY + 4, wz), chiseledShelf);
+        }
 
         for (int wz = z0 + 2; wz <= z1 - 2; wz++) {
-            setIfInside(level, chunkBox, pos.set(counterX, baseY + 1, wz), Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+            setIfInside(level, chunkBox, pos.set(counterX, baseY + 1, wz), wz % 2 == 0 ? darkBarrel : darkSlabTop);
         }
 
         setIfInside(
-            level, chunkBox, pos.set(counterX, baseY + 2, cz - 1), ((InkwellBlock)ModBlocks.INKWELL.get()).defaultBlockState().setValue(InkwellBlock.LEVEL, 4)
+            level, chunkBox, pos.set(counterX, baseY + 2, cz - 3), ((InkwellBlock)ModBlocks.INKWELL.get()).defaultBlockState().setValue(InkwellBlock.LEVEL, 4)
         );
         setIfInside(
-            level, chunkBox, pos.set(counterX, baseY + 2, cz + 1), ((InkwellBlock)ModBlocks.INKWELL.get()).defaultBlockState().setValue(InkwellBlock.LEVEL, 2)
+            level, chunkBox, pos.set(counterX, baseY + 2, cz - 1), ((InkwellBlock)ModBlocks.INKWELL.get()).defaultBlockState().setValue(InkwellBlock.LEVEL, 3)
         );
+        setIfInside(
+            level, chunkBox, pos.set(counterX, baseY + 2, cz + 1), ((InkwellBlock)ModBlocks.INKWELL.get()).defaultBlockState().setValue(InkwellBlock.LEVEL, 4)
+        );
+        setIfInside(
+            level,
+            chunkBox,
+            pos.set(counterX, baseY + 2, cz + 3),
+            ((EvaporationFlaskBlock)ModBlocks.EVAPORATION_FLASK.get()).defaultBlockState().setValue(EvaporationFlaskBlock.STAGE, 6)
+        );
+        setIfInside(level, chunkBox, pos.set(counterX, baseY + 2, cz - 4), candleCluster(Blocks.DYED_CANDLE.lightBlue(), 3));
+        setIfInside(level, chunkBox, pos.set(counterX, baseY + 2, cz), candleCluster(Blocks.DYED_CANDLE.purple(), 4));
+        setIfInside(level, chunkBox, pos.set(counterX, baseY + 2, cz + 4), candleCluster(Blocks.DYED_CANDLE.yellow(), 3));
+        this.placeLootChest(level, chunkBox, cabWallX, baseY + 1, cz, cabFacing, SHOP_LOOT, random);
 
-        for (int wz = z0 + 2; wz <= z1 - 2; wz++) {
-            if (wz != cz) {
-                setIfInside(level, chunkBox, pos.set(x1 - 1, baseY + 1, wz), Blocks.BOOKSHELF.defaultBlockState());
-                setIfInside(level, chunkBox, pos.set(x1 - 1, baseY + 2, wz), Blocks.BOOKSHELF.defaultBlockState());
+        for (int wx = x0 + 3; wx <= x1 - 3; wx++) {
+            if (Math.abs(wx - cx) > 1) {
+                setIfInside(level, chunkBox, pos.set(wx, baseY + 1, z0 + 1), darkBarrel);
+                setIfInside(level, chunkBox, pos.set(wx, baseY + 2, z0 + 1), chiseledShelf);
+                setIfInside(level, chunkBox, pos.set(wx, baseY + 1, z1 - 1), darkBarrel);
+                setIfInside(level, chunkBox, pos.set(wx, baseY + 2, z1 - 1), chiseledShelf);
             }
         }
 
-        this.placeLootChest(level, chunkBox, x1 - 1, baseY + 1, cz, Direction.WEST, SHOP_LOOT, random);
-        setIfInside(level, chunkBox, pos.set(x0 + 2, baseY + 3, z0 + 2), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
-        setIfInside(level, chunkBox, pos.set(x1 - 2, baseY + 3, z1 - 2), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
-        BlockPos villagerPos = new BlockPos(x0 + 2, baseY + 1, cz);
+        setIfInside(level, chunkBox, pos.set(x0 + 4, baseY + 3, z0 + 1), candleCluster(Blocks.DYED_CANDLE.cyan(), 4));
+        setIfInside(level, chunkBox, pos.set(x1 - 4, baseY + 3, z0 + 1), candleCluster(Blocks.DYED_CANDLE.red(), 3));
+        setIfInside(level, chunkBox, pos.set(x0 + 4, baseY + 3, z1 - 1), Blocks.DECORATED_POT.defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(x1 - 4, baseY + 3, z1 - 1), candleCluster(Blocks.DYED_CANDLE.lime(), 4));
+        this.placePlanterBox(
+            level, chunkBox, eastDoor ? x1 - 2 : x0 + 2, baseY + 1, z1 - 2, ((AtelierPlantBlock)ModBlocks.AZUREMOON_FLOWER.get()).defaultBlockState()
+        );
+        this.placePlanterBox(level, chunkBox, merchantX, baseY + 1, z0 + 2, ((AtelierPlantBlock)ModBlocks.TRANQUILEAF.get()).defaultBlockState());
+        this.placePlanterBox(level, chunkBox, merchantX, baseY + 1, z1 - 2, ((AtelierPlantBlock)ModBlocks.SLEEPING_WILLOW.get()).defaultBlockState());
+
+        for (int[] lp : new int[][]{{x0 + 3, z0 + 3}, {x1 - 3, z0 + 3}, {x0 + 3, z1 - 3}, {x1 - 3, z1 - 3}}) {
+            setIfInside(level, chunkBox, pos.set(lp[0], baseY + 4, lp[1]), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        }
+
+        BlockPos villagerPos = new BlockPos(merchantX, baseY + 1, cz);
         if (isInside(chunkBox, villagerPos)) {
             setIfInside(level, chunkBox, villagerPos, Blocks.AIR.defaultBlockState());
             setIfInside(level, chunkBox, villagerPos.above(), Blocks.AIR.defaultBlockState());
@@ -705,39 +845,196 @@ public final class MageIslandPiece extends StructurePiece {
             }
         }
 
-        setIfInside(level, chunkBox, pos.set(x0 + 2, baseY + 5, z0 + 1), Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true));
+        int stairX = eastDoor ? x1 - 2 : x0 + 2;
+        int railX = eastDoor ? x1 - 3 : x0 + 3;
+
+        for (int step = 0; step < 6; step++) {
+            int wz = z0 + 2 + step;
+            int stepY = baseY - step;
+
+            for (int clearY = stepY + 1; clearY <= baseY + 3; clearY++) {
+                setIfInside(level, chunkBox, pos.set(stairX, clearY, wz), Blocks.AIR.defaultBlockState());
+            }
+
+            BlockState stepStair = Blocks.DARK_OAK_STAIRS
+                .defaultBlockState()
+                .setValue(StairBlock.FACING, Direction.NORTH)
+                .setValue(StairBlock.HALF, Half.BOTTOM);
+            setIfInside(level, chunkBox, pos.set(stairX, stepY, wz), stepStair);
+        }
+
+        for (int wz = z0 + 2; wz <= z0 + 6; wz++) {
+            setIfInside(level, chunkBox, pos.set(railX, baseY + 1, wz), Blocks.DARK_OAK_FENCE.defaultBlockState());
+        }
+
+        for (int wz = z0 + 1; wz <= z1 - 1; wz++) {
+            for (int y = basementFloorY + 1; y <= baseY - 1; y++) {
+                int relY = y - basementFloorY;
+                boolean inArchOpening = wz >= cz - 1 && wz <= cz + 1 && relY <= 3 || wz == cz && relY == 4;
+                boolean inStairClear = wz >= z0 + 6 && wz <= z0 + 9 && relY <= 3;
+                if (!inArchOpening && !inStairClear) {
+                    if (Math.abs(wz - cz) != 2 && relY != 4) {
+                        setIfInside(level, chunkBox, pos.set(x0 + 4, y, wz), tealPlaster);
+                    } else {
+                        setIfInside(level, chunkBox, pos.set(x0 + 4, y, wz), Blocks.STONE_BRICKS.defaultBlockState());
+                    }
+                } else {
+                    setIfInside(level, chunkBox, pos.set(x0 + 4, y, wz), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+
+        for (int wx = x0 + 5; wx <= x1 - 2; wx++) {
+            for (int y = basementFloorY + 1; y <= baseY - 2; y++) {
+                BlockState shelf = (wx + y) % 3 == 0 ? chiseledShelf : Blocks.BOOKSHELF.defaultBlockState();
+                setIfInside(level, chunkBox, pos.set(wx, y, z1 - 1), shelf);
+            }
+        }
+
+        for (int y = basementFloorY + 1; y <= baseY - 2; y++) {
+            setIfInside(level, chunkBox, pos.set(cx + 2, y, z1 - 2), Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.NORTH));
+        }
+
+        for (int wx = x0 + 5; wx <= x0 + 7; wx++) {
+            for (int y = basementFloorY + 1; y <= basementFloorY + 2; y++) {
+                setIfInside(level, chunkBox, pos.set(wx, y, z0 + 1), Blocks.CHISELED_SANDSTONE.defaultBlockState());
+                setIfInside(
+                    level,
+                    chunkBox,
+                    pos.set(wx, y, z0 + 2),
+                    Blocks.BIRCH_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.FACING, Direction.SOUTH).setValue(TrapDoorBlock.OPEN, true)
+                );
+            }
+
+            setIfInside(level, chunkBox, pos.set(wx, basementFloorY + 3, z0 + 1), Blocks.MOSS_BLOCK.defaultBlockState());
+        }
+
+        setIfInside(level, chunkBox, pos.set(x0 + 5, basementFloorY + 4, z0 + 1), ((AtelierPlantBlock)ModBlocks.MILLFLOWER.get()).defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(x0 + 6, basementFloorY + 4, z0 + 1), ((AtelierPlantBlock)ModBlocks.AZUREMOON_FLOWER.get()).defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(x0 + 7, basementFloorY + 4, z0 + 1), ((AtelierPlantBlock)ModBlocks.DIADEM_HERB.get()).defaultBlockState());
+        Block[] pastelJars = new Block[]{
+            Blocks.DYED_CANDLE.pink(),
+            Blocks.DYED_CANDLE.purple(),
+            Blocks.DYED_CANDLE.lightBlue(),
+            Blocks.DYED_CANDLE.lime(),
+            Blocks.DYED_CANDLE.yellow(),
+            Blocks.DYED_CANDLE.magenta()
+        };
+
+        for (int wx = x0 + 8; wx <= x1 - 2; wx++) {
+            setIfInside(level, chunkBox, pos.set(wx, basementFloorY + 1, z0 + 1), darkBarrel);
+            setIfInside(level, chunkBox, pos.set(wx, basementFloorY + 2, z0 + 1), candleCluster(pastelJars[(wx - x0) % pastelJars.length], 4));
+            setIfInside(level, chunkBox, pos.set(wx, basementFloorY + 3, z0 + 1), chiseledShelf);
+        }
+
+        for (int wz = z0 + 2; wz <= z1 - 2; wz++) {
+            setIfInside(level, chunkBox, pos.set(x1 - 1, basementFloorY + 1, wz), darkBarrel);
+            setIfInside(level, chunkBox, pos.set(x1 - 1, basementFloorY + 2, wz), chiseledShelf);
+            setIfInside(level, chunkBox, pos.set(x1 - 1, basementFloorY + 3, wz), Blocks.BOOKSHELF.defaultBlockState());
+        }
+
+        this.placeLootChest(level, chunkBox, x1 - 2, basementFloorY + 1, cz - 2, Direction.WEST, SHOP_BASEMENT_LOOT, random);
+        this.placeLootChest(level, chunkBox, x1 - 2, basementFloorY + 1, cz + 2, Direction.WEST, SHOP_BASEMENT_LOOT, random);
+        setIfInside(level, chunkBox, pos.set(x1 - 2, basementFloorY + 1, cz), darkSlabTop);
         setIfInside(
             level,
             chunkBox,
-            pos.set(x0 + 2, baseY + 6, z0 + 1),
+            pos.set(x1 - 2, basementFloorY + 2, cz),
+            ((InkwellBlock)ModBlocks.INKWELL.get()).defaultBlockState().setValue(InkwellBlock.LEVEL, 4)
+        );
+        int bowlX = cx + 2;
+        setIfInside(level, chunkBox, pos.set(bowlX, baseY - 1, cz), Blocks.IRON_CHAIN.defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(bowlX, baseY - 2, cz), Blocks.SEA_LANTERN.defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(bowlX - 1, baseY - 2, cz), Blocks.STAINED_GLASS.lightBlue().defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(bowlX + 1, baseY - 2, cz), Blocks.STAINED_GLASS.lightBlue().defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(bowlX, baseY - 2, cz - 1), Blocks.STAINED_GLASS.lightBlue().defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(bowlX, baseY - 2, cz + 1), Blocks.STAINED_GLASS.lightBlue().defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(bowlX, baseY - 3, cz), darkSlabTop);
+        setIfInside(level, chunkBox, pos.set(x0 + 2, baseY - 1, cz), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        setIfInside(level, chunkBox, pos.set(x1 - 3, baseY - 1, z0 + 3), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        setIfInside(level, chunkBox, pos.set(x1 - 3, baseY - 1, z1 - 3), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        int f2Y = baseY + floorH + 1;
+        setIfInside(level, chunkBox, pos.set(x0 + 2, f2Y, z0 + 1), Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true));
+        setIfInside(
+            level,
+            chunkBox,
+            pos.set(x0 + 2, f2Y + 1, z0 + 1),
             ((EvaporationFlaskBlock)ModBlocks.EVAPORATION_FLASK.get())
                 .defaultBlockState()
                 .setValue(EvaporationFlaskBlock.BOILING, true)
                 .setValue(EvaporationFlaskBlock.STAGE, 3)
         );
-        setIfInside(level, chunkBox, pos.set(x1 - 2, baseY + 5, z0 + 1), Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true));
+        setIfInside(level, chunkBox, pos.set(cx, f2Y, z0 + 1), Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true));
         setIfInside(
             level,
             chunkBox,
-            pos.set(x1 - 2, baseY + 6, z0 + 1),
+            pos.set(cx, f2Y + 1, z0 + 1),
             ((EvaporationFlaskBlock)ModBlocks.EVAPORATION_FLASK.get())
                 .defaultBlockState()
                 .setValue(EvaporationFlaskBlock.BOILING, true)
                 .setValue(EvaporationFlaskBlock.STAGE, 6)
         );
-        setIfInside(level, chunkBox, pos.set(cx, baseY + 5, z0 + 1), Blocks.WATER_CAULDRON.defaultBlockState());
-        setIfInside(level, chunkBox, pos.set(x1 - 1, baseY + 5, cz), Blocks.CRAFTING_TABLE.defaultBlockState());
-        setIfInside(level, chunkBox, pos.set(x1 - 1, baseY + 9, cz - 1), Blocks.BOOKSHELF.defaultBlockState());
-        setIfInside(level, chunkBox, pos.set(x1 - 1, baseY + 9, cz + 1), Blocks.BOOKSHELF.defaultBlockState());
-        setIfInside(level, chunkBox, pos.set(x1 - 2, baseY + 9, cz), Blocks.LECTERN.defaultBlockState().setValue(LecternBlock.FACING, Direction.WEST));
-        this.placeLootChest(level, chunkBox, x1 - 1, baseY + 9, cz, Direction.WEST, SHOP_RARE_LOOT, random);
+        setIfInside(level, chunkBox, pos.set(x1 - 2, f2Y, z0 + 1), Blocks.WATER_CAULDRON.defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(x1 - 1, f2Y, cz - 2), Blocks.BREWING_STAND.defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(x1 - 1, f2Y, cz), Blocks.CRAFTING_TABLE.defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(x1 - 1, f2Y, cz + 2), ((InkwellBlock)ModBlocks.INKWELL.get()).defaultBlockState().setValue(InkwellBlock.LEVEL, 4));
+        this.placeLootChest(level, chunkBox, x1 - 1, f2Y, cz + 4, Direction.WEST, SHOP_LOOT, random);
+        this.placePlanterBox(level, chunkBox, x0 + 1, f2Y, cz - 2, ((AtelierPlantBlock)ModBlocks.BLAZE_BEAN.get()).defaultBlockState());
+        this.placePlanterBox(level, chunkBox, x0 + 1, f2Y, cz + 2, ((AtelierPlantBlock)ModBlocks.SEABRIAR.get()).defaultBlockState());
+        this.placePlanterBox(level, chunkBox, x0 + 3, f2Y, z1 - 1, ((AtelierPlantBlock)ModBlocks.WILLOWGRAPE.get()).defaultBlockState());
+        this.placePlanterBox(level, chunkBox, x1 - 3, f2Y, z1 - 1, ((AtelierPlantBlock)ModBlocks.HONEYTREE_BULB.get()).defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(x0 + 2, f2Y + 3, z0 + 2), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        setIfInside(level, chunkBox, pos.set(x1 - 2, f2Y + 3, z1 - 2), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        int f3Y = baseY + floorH * 2 + 1;
+
+        for (int wz = cz - 3; wz <= cz + 3; wz++) {
+            if (wz != cz) {
+                setIfInside(level, chunkBox, pos.set(x1 - 1, f3Y, wz), Blocks.BOOKSHELF.defaultBlockState());
+                setIfInside(level, chunkBox, pos.set(x1 - 1, f3Y + 1, wz), chiseledShelf);
+            }
+        }
+
+        setIfInside(level, chunkBox, pos.set(x1 - 2, f3Y, cz), Blocks.LECTERN.defaultBlockState().setValue(LecternBlock.FACING, Direction.WEST));
+        setIfInside(level, chunkBox, pos.set(x1 - 2, f3Y, cz - 2), darkSlabTop);
+        setIfInside(
+            level, chunkBox, pos.set(x1 - 2, f3Y + 1, cz - 2), ((InkwellBlock)ModBlocks.INKWELL.get()).defaultBlockState().setValue(InkwellBlock.LEVEL, 4)
+        );
+        this.placeLootChest(level, chunkBox, x1 - 1, f3Y, cz, Direction.WEST, SHOP_RARE_LOOT, random);
+        this.placePlanterBox(level, chunkBox, x0 + 1, f3Y, cz, ((AtelierPlantBlock)ModBlocks.DIADEM_HERB.get()).defaultBlockState());
+        this.placePlanterBox(level, chunkBox, x0 + 2, f3Y, z0 + 1, ((AtelierPlantBlock)ModBlocks.MOUNTAIN_APPLE.get()).defaultBlockState());
+        this.placePlanterBox(level, chunkBox, x1 - 2, f3Y, z1 - 1, ((AtelierPlantBlock)ModBlocks.HORNCAPS.get()).defaultBlockState());
+    }
+
+    private void placePlanterBox(WorldGenLevel level, BoundingBox chunkBox, int wx, int wy, int wz, BlockState plantState) {
+        MutableBlockPos pos = new MutableBlockPos(wx, wy, wz);
+        setIfInside(level, chunkBox, pos, Blocks.MOSS_BLOCK.defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(wx, wy + 1, wz), plantState);
+    }
+
+    private static BlockState candleCluster(Block candleBlock, int count) {
+        return candleBlock.defaultBlockState().setValue(CandleBlock.CANDLES, Math.max(1, Math.min(4, count))).setValue(CandleBlock.LIT, false);
+    }
+
+    private static boolean isShopDoubleDoor(int wx, int wz, int x0, int z0, int x1, int z1, int cx, int cz, MageIslandPlan.Facing facing) {
+        return switch (facing) {
+            case WEST -> wx == x0 && (wz == cz || wz == cz + 1);
+            case EAST -> wx == x1 && (wz == cz || wz == cz + 1);
+            case NORTH -> wz == z0 && (wx == cx || wx == cx + 1);
+            case SOUTH -> wz == z1 && (wx == cx || wx == cx + 1);
+        };
+    }
+
+    private static boolean isShopTallWindow(int wx, int wz, int x0, int z0, int x1, int z1, int cx, int cz) {
+        return wx != x0 && wx != x1
+            ? wx >= x0 + 2 && wx <= x0 + 4 || wx >= x1 - 4 && wx <= x1 - 2
+            : wz >= z0 + 2 && wz <= z0 + 4 || wz >= z1 - 4 && wz <= z1 - 2;
     }
 
     private void buildGableRoof(
         WorldGenLevel level, BoundingBox chunkBox, int x0, int z0, int x1, int z1, int startY, boolean ridgeAlongX, boolean withSkylights
     ) {
         int span = ridgeAlongX ? z1 - z0 + 1 : x1 - x0 + 1;
-        int maxLayers = Math.min(6, (span + 1) / 2);
+        int maxLayers = Math.min(withSkylights ? 8 : 6, (span + 1) / 2);
         MutableBlockPos pos = new MutableBlockPos();
 
         for (int layer = 0; layer < maxLayers; layer++) {

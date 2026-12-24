@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "witch_atelier:block/carapace_yam"
+  },
+  "render_type": "cutout"
+}

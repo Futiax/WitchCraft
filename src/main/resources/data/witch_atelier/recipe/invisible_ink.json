@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "witch_atelier_magic_ink",
+  "ingredients": [
+    "witch_atelier:magic_ink",
+    "witch_atelier:millflower",
+    "minecraft:glass_pane"
+  ],
+  "result": {
+    "id": "witch_atelier:invisible_ink",
+    "count": 1
+  }
+}

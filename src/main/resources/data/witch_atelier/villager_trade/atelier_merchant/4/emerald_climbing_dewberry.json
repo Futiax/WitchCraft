@@ -1,0 +1,13 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 8
+  },
+  "gives": {
+    "id": "witch_atelier:climbing_dewberry",
+    "count": 1
+  },
+  "max_uses": 5,
+  "xp": 12,
+  "reputation_discount": 0.05
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "witch_atelier:block/diadem_herb"
+  },
+  "render_type": "cutout"
+}

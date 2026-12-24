@@ -187,9 +187,9 @@ public final class MageIslandPlan {
     }
 
     private void buildTerrainAndRoads(Random rng) {
-        int ring1 = Math.round(this.baseRadius * 0.36F);
-        int ring2 = Math.round(this.baseRadius * 0.62F);
-        int ring3 = Math.round(this.baseRadius * 0.84F);
+        int ring1 = Math.round(this.baseRadius * 0.28F);
+        int ring2 = Math.round(this.baseRadius * 0.61F);
+        int ring3 = Math.round(this.baseRadius * 0.86F);
 
         for (int dx = -this.gridHalf; dx <= this.gridHalf; dx++) {
             for (int dz = -this.gridHalf; dz <= this.gridHalf; dz++) {
@@ -318,27 +318,28 @@ public final class MageIslandPlan {
         }
 
         int shopTarget = 2 + (rng.nextInt(3) == 0 ? 1 : 0);
-        int ring1 = Math.round(this.baseRadius * 0.36F);
-        int ring2 = Math.round(this.baseRadius * 0.62F);
+        int shopSpan = 14;
+        int ring1 = Math.round(this.baseRadius * 0.28F);
+        int ring2 = Math.round(this.baseRadius * 0.61F);
         int band1 = ring1 + 2;
         int band2 = ring2 + 2;
         int[][] shopCandidates = new int[][]{
             {3, band1},
-            {-13, band1},
-            {3, -band1 - 10},
-            {-13, -band1 - 10},
+            {-3 - shopSpan, band1},
+            {3, -band1 - shopSpan},
+            {-3 - shopSpan, -band1 - shopSpan},
             {band1, 3},
-            {band1, -13},
-            {-band1 - 10, 3},
-            {-band1 - 10, -13},
+            {band1, -3 - shopSpan},
+            {-band1 - shopSpan, 3},
+            {-band1 - shopSpan, -3 - shopSpan},
             {3, band2},
-            {-13, band2},
-            {3, -band2 - 10},
-            {-13, -band2 - 10},
+            {-3 - shopSpan, band2},
+            {3, -band2 - shopSpan},
+            {-3 - shopSpan, -band2 - shopSpan},
             {band2, 3},
-            {band2, -13},
-            {-band2 - 10, 3},
-            {-band2 - 10, -13}
+            {band2, -3 - shopSpan},
+            {-band2 - shopSpan, 3},
+            {-band2 - shopSpan, -3 - shopSpan}
         };
 
         for (int i = shopCandidates.length - 1; i > 0; i--) {
@@ -357,8 +358,8 @@ public final class MageIslandPlan {
 
             int x0 = cand[0];
             int z0 = cand[1];
-            int x1 = x0 + 10;
-            int z1 = z0 + 10;
+            int x1 = x0 + shopSpan;
+            int z1 = z0 + shopSpan;
             if (this.canReserveRect(occupied, x0, z0, x1, z1)) {
                 this.markOccupied(occupied, x0, z0, x1, z1, MageIslandPlan.CellType.SHOP);
                 MageIslandPlan.Facing doorFacing = this.pickRoadFacing(x0, z0, x1, z1);
@@ -500,10 +501,12 @@ public final class MageIslandPlan {
         }
 
         for (MageIslandPlan.BuildingPlot plot : this.plots) {
+            int bottom = plot.kind() == MageIslandPlan.PlotKind.STARRY_SHOP ? plot.baseY() - 7 : plot.baseY();
+
             for (int x = plot.minX(); x <= plot.maxX(); x++) {
                 for (int z = plot.minZ(); z <= plot.maxZ(); z++) {
                     if (this.inBounds(x, z)) {
-                        this.crustBottomY[x + this.gridHalf][z + this.gridHalf] = plot.baseY();
+                        this.crustBottomY[x + this.gridHalf][z + this.gridHalf] = bottom;
                     }
                 }
             }
@@ -534,7 +537,8 @@ public final class MageIslandPlan {
         }
 
         public int roofBaseY() {
-            return this.baseY + this.floors * 4;
+            int floorHeight = this.kind == MageIslandPlan.PlotKind.STARRY_SHOP ? 5 : 4;
+            return this.baseY + this.floors * floorHeight;
         }
     }
 

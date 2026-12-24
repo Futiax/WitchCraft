@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:simple_block",
+  "to_place": {
+    "type": "minecraft:weighted",
+    "entries": [
+      {
+        "data": "witch_atelier:azuremoon_flower",
+        "weight": 1
+      },
+      {
+        "data": "witch_atelier:millflower",
+        "weight": 1
+      },
+      {
+        "data": "witch_atelier:sleeping_willow",
+        "weight": 1
+      },
+      {
+        "data": "witch_atelier:tranquileaf",
+        "weight": 1
+      },
+      {
+        "data": "witch_atelier:guard_briar",
+        "weight": 1
+      }
+    ]
+  }
+}

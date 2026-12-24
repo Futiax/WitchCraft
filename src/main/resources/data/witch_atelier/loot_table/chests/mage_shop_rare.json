@@ -4,19 +4,44 @@
     {
       "rolls": {
         "type": "minecraft:uniform",
-        "min": 3,
-        "max": 5
+        "min": 4,
+        "max": 6
       },
       "entries": [
         {
           "type": "minecraft:item",
           "name": "witch_atelier:magic_pen",
-          "weight": 8
+          "weight": 10
         },
         {
           "type": "minecraft:item",
           "name": "witch_atelier:magic_ink",
-          "weight": 12
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:azuremoon_ink",
+          "weight": 7
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:invisible_ink",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:gilded_ink",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:amethyst_ink",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:luminous_ink",
+          "weight": 6
         },
         {
           "type": "minecraft:item",
@@ -84,6 +109,105 @@
                 "type": "minecraft:uniform",
                 "min": 3,
                 "max": 7
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:azuremoon_flower",
+          "weight": 6,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:diadem_herb",
+          "weight": 6,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:tranquileaf",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:millflower",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:sleeping_willow",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:blaze_bean",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
               }
             }
           ]

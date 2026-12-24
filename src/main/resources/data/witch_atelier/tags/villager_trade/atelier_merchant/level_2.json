@@ -2,6 +2,11 @@
   "values": [
     "witch_atelier:atelier_merchant/2/fiber_emerald",
     "witch_atelier:atelier_merchant/2/emerald_flask",
-    "witch_atelier:atelier_merchant/2/emerald_inkwell"
+    "witch_atelier:atelier_merchant/2/emerald_inkwell",
+    "witch_atelier:atelier_merchant/2/emerald_seabriar",
+    "witch_atelier:atelier_merchant/2/emerald_sleeping_willow",
+    "witch_atelier:atelier_merchant/2/emerald_guard_briar",
+    "witch_atelier:atelier_merchant/2/emerald_honeytree_bulb",
+    "witch_atelier:atelier_merchant/2/emerald_verdant_ink"
   ]
 }

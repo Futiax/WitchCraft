@@ -17,12 +17,22 @@ public final class ModCreativeTabs {
             .icon(() -> new ItemStack((ItemLike)ModItems.MAGIC_PEN.get()))
             .displayItems((parameters, output) -> {
                 output.accept((ItemLike)ModItems.MAGIC_PEN.get());
-                output.accept((ItemLike)ModItems.MAGIC_INK.get());
-                output.accept((ItemLike)ModItems.CREATIVE_INK.get());
                 output.accept((ItemLike)ModItems.INKWELL.get());
                 output.accept((ItemLike)ModItems.EVAPORATION_FLASK.get());
                 output.accept((ItemLike)ModItems.WOOD_BLOOD_STICK.get());
                 output.accept((ItemLike)ModItems.SILVERWOOD_KNIFE.get());
+                output.accept((ItemLike)ModItems.MAGIC_INK.get());
+                output.accept((ItemLike)ModItems.AZUREMOON_INK.get());
+                output.accept((ItemLike)ModItems.WATERPROOF_INK.get());
+                output.accept((ItemLike)ModItems.LUMINOUS_INK.get());
+                output.accept((ItemLike)ModItems.INVISIBLE_INK.get());
+                output.accept((ItemLike)ModItems.CRIMSON_INK.get());
+                output.accept((ItemLike)ModItems.VERDANT_INK.get());
+                output.accept((ItemLike)ModItems.SOMNUS_INK.get());
+                output.accept((ItemLike)ModItems.GILDED_INK.get());
+                output.accept((ItemLike)ModItems.AMETHYST_INK.get());
+                output.accept((ItemLike)ModItems.AMBER_HONEY_INK.get());
+                output.accept((ItemLike)ModItems.CREATIVE_INK.get());
                 output.accept((ItemLike)ModItems.SILVERWOOD_SEED.get());
                 output.accept((ItemLike)ModItems.SILVERWOOD_FIBER.get());
                 output.accept((ItemLike)ModItems.SILVERWOOD_TWIG.get());
@@ -33,6 +43,21 @@ public final class ModCreativeTabs {
                 output.accept((ItemLike)ModItems.SILVERWOOD_LEAVES.get());
                 output.accept((ItemLike)ModItems.SILVERWOOD_BRANCH_YOUNG.get());
                 output.accept((ItemLike)ModItems.SILVERWOOD_BRANCH_MATURE.get());
+                output.accept((ItemLike)ModItems.AZUREMOON_FLOWER.get());
+                output.accept((ItemLike)ModItems.DIADEM_HERB.get());
+                output.accept((ItemLike)ModItems.GUARD_BRIAR.get());
+                output.accept((ItemLike)ModItems.MILLFLOWER.get());
+                output.accept((ItemLike)ModItems.SEABRIAR.get());
+                output.accept((ItemLike)ModItems.SLEEPING_WILLOW.get());
+                output.accept((ItemLike)ModItems.THORNBARK.get());
+                output.accept((ItemLike)ModItems.TRANQUILEAF.get());
+                output.accept((ItemLike)ModItems.HORNCAPS.get());
+                output.accept((ItemLike)ModItems.BLAZE_BEAN.get());
+                output.accept((ItemLike)ModItems.CARAPACE_YAM.get());
+                output.accept((ItemLike)ModItems.CLIMBING_DEWBERRY.get());
+                output.accept((ItemLike)ModItems.WILLOWGRAPE.get());
+                output.accept((ItemLike)ModItems.MOUNTAIN_APPLE.get());
+                output.accept((ItemLike)ModItems.HONEYTREE_BULB.get());
             })
             .build()
     );

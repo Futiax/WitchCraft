@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "witch_atelier_magic_ink",
+  "ingredients": [
+    "witch_atelier:magic_ink",
+    "witch_atelier:diadem_herb",
+    "minecraft:gold_nugget"
+  ],
+  "result": {
+    "id": "witch_atelier:gilded_ink",
+    "count": 1
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "witch_atelier:block/honeytree_bulb"
+  },
+  "render_type": "cutout"
+}

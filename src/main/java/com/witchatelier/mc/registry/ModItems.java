@@ -5,7 +5,9 @@ import com.witchatelier.mc.item.MagicInkItem;
 import com.witchatelier.mc.item.MagicPenItem;
 import com.witchatelier.mc.item.SilverwoodKnifeItem;
 import com.witchatelier.mc.item.SilverwoodSeedItem;
+import com.witchatelier.mc.item.TranquileafBlockItem;
 import com.witchatelier.mc.item.WoodBloodStickItem;
+import net.minecraft.ChatFormatting;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -16,6 +18,8 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.level.block.Block;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.DeferredRegister.Items;
@@ -30,6 +34,25 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> SILVERWOOD_BRANCH_MATURE = ITEMS.registerSimpleBlockItem(ModBlocks.SILVERWOOD_BRANCH_MATURE);
     public static final DeferredItem<BlockItem> EVAPORATION_FLASK = ITEMS.registerSimpleBlockItem(ModBlocks.EVAPORATION_FLASK);
     public static final DeferredItem<BlockItem> INKWELL = ITEMS.registerSimpleBlockItem(ModBlocks.INKWELL);
+    public static final DeferredItem<BlockItem> AZUREMOON_FLOWER = ITEMS.registerSimpleBlockItem(ModBlocks.AZUREMOON_FLOWER);
+    public static final DeferredItem<BlockItem> DIADEM_HERB = ITEMS.registerSimpleBlockItem(ModBlocks.DIADEM_HERB);
+    public static final DeferredItem<BlockItem> GUARD_BRIAR = ITEMS.registerSimpleBlockItem(ModBlocks.GUARD_BRIAR);
+    public static final DeferredItem<BlockItem> MILLFLOWER = ITEMS.registerSimpleBlockItem(ModBlocks.MILLFLOWER);
+    public static final DeferredItem<BlockItem> SEABRIAR = ITEMS.registerSimpleBlockItem(ModBlocks.SEABRIAR);
+    public static final DeferredItem<BlockItem> SLEEPING_WILLOW = ITEMS.registerSimpleBlockItem(ModBlocks.SLEEPING_WILLOW);
+    public static final DeferredItem<BlockItem> THORNBARK = ITEMS.registerSimpleBlockItem(ModBlocks.THORNBARK);
+    public static final DeferredItem<TranquileafBlockItem> TRANQUILEAF = ITEMS.registerItem(
+        "tranquileaf",
+        props -> new TranquileafBlockItem((Block)ModBlocks.TRANQUILEAF.get(), props),
+        props -> props.useBlockDescriptionPrefix().food(new Builder().nutrition(1).saturationModifier(0.2F).alwaysEdible().build())
+    );
+    public static final DeferredItem<BlockItem> HORNCAPS = registerEdiblePlant(ModBlocks.HORNCAPS, 3, 0.4F);
+    public static final DeferredItem<BlockItem> BLAZE_BEAN = registerEdiblePlant(ModBlocks.BLAZE_BEAN, 3, 0.5F);
+    public static final DeferredItem<BlockItem> CARAPACE_YAM = registerEdiblePlant(ModBlocks.CARAPACE_YAM, 5, 0.6F);
+    public static final DeferredItem<BlockItem> CLIMBING_DEWBERRY = registerEdiblePlant(ModBlocks.CLIMBING_DEWBERRY, 4, 0.5F);
+    public static final DeferredItem<BlockItem> WILLOWGRAPE = registerEdiblePlant(ModBlocks.WILLOWGRAPE, 3, 0.4F);
+    public static final DeferredItem<BlockItem> MOUNTAIN_APPLE = registerEdiblePlant(ModBlocks.MOUNTAIN_APPLE, 4, 0.4F);
+    public static final DeferredItem<BlockItem> HONEYTREE_BULB = registerEdiblePlant(ModBlocks.HONEYTREE_BULB, 5, 0.6F);
     public static final DeferredItem<SilverwoodSeedItem> SILVERWOOD_SEED = ITEMS.registerItem(
         "silverwood_seed", SilverwoodSeedItem::new, props -> props.food(new Builder().nutrition(2).saturationModifier(0.2F).alwaysEdible().build())
     );
@@ -60,10 +83,29 @@ public final class ModItems {
         "wood_blood_stick", WoodBloodStickItem::new, props -> props.durability(64).stacksTo(1)
     );
     public static final DeferredItem<MagicInkItem> MAGIC_INK = ITEMS.registerItem("magic_ink", MagicInkItem::new, props -> props.durability(1000).stacksTo(1));
+    public static final DeferredItem<MagicInkItem> AZUREMOON_INK = registerInkVariant("azuremoon_ink", ChatFormatting.AQUA);
+    public static final DeferredItem<MagicInkItem> WATERPROOF_INK = registerInkVariant("waterproof_ink", ChatFormatting.DARK_AQUA);
+    public static final DeferredItem<MagicInkItem> LUMINOUS_INK = registerInkVariant("luminous_ink", ChatFormatting.YELLOW);
+    public static final DeferredItem<MagicInkItem> INVISIBLE_INK = registerInkVariant("invisible_ink", ChatFormatting.WHITE);
+    public static final DeferredItem<MagicInkItem> CRIMSON_INK = registerInkVariant("crimson_ink", ChatFormatting.RED);
+    public static final DeferredItem<MagicInkItem> VERDANT_INK = registerInkVariant("verdant_ink", ChatFormatting.GREEN);
+    public static final DeferredItem<MagicInkItem> SOMNUS_INK = registerInkVariant("somnus_ink", ChatFormatting.BLUE);
+    public static final DeferredItem<MagicInkItem> GILDED_INK = registerInkVariant("gilded_ink", ChatFormatting.GOLD);
+    public static final DeferredItem<MagicInkItem> AMETHYST_INK = registerInkVariant("amethyst_ink", ChatFormatting.LIGHT_PURPLE);
+    public static final DeferredItem<MagicInkItem> AMBER_HONEY_INK = registerInkVariant("amber_honey_ink", ChatFormatting.GOLD);
     public static final DeferredItem<CreativeInkItem> CREATIVE_INK = ITEMS.registerItem(
         "creative_ink", CreativeInkItem::new, props -> props.stacksTo(1).rarity(Rarity.EPIC)
     );
     public static final DeferredItem<MagicPenItem> MAGIC_PEN = ITEMS.registerItem("magic_pen", MagicPenItem::new, props -> props.stacksTo(1));
+
+    private static DeferredItem<BlockItem> registerEdiblePlant(DeferredBlock<? extends Block> block, int nutrition, float saturation) {
+        return ITEMS.registerSimpleBlockItem(block, props -> props.food(new Builder().nutrition(nutrition).saturationModifier(saturation).build()));
+    }
+
+    private static DeferredItem<MagicInkItem> registerInkVariant(String name, ChatFormatting color) {
+        String effectKey = "item.witch_atelier." + name + ".effect";
+        return ITEMS.registerItem(name, props -> new MagicInkItem(props, color, effectKey), props -> props.durability(1000).stacksTo(1));
+    }
 
     private ModItems() {
     }
