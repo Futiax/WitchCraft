@@ -1,0 +1,103 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 4,
+        "max": 6
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:magic_ink",
+          "weight": 12
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:magic_pen",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:silverwood_knife",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:wood_blood_stick",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:silverwood_fiber",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 2, "max": 5 }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:silverwood_sapling",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 1, "max": 2 }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:azuremoon_ink",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:waterproof_ink",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:luminous_ink",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:evaporation_flask",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:inkwell",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:book",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 2, "max": 4 }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:glass_bottle",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 2, "max": 5 }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

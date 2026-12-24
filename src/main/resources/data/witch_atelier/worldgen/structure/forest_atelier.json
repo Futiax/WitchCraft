@@ -1,0 +1,7 @@
+{
+  "type": "witch_atelier:forest_atelier",
+  "biomes": "#witch_atelier:has_structure/forest_atelier",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_thin"
+}

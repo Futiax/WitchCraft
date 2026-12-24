@@ -44,6 +44,7 @@ public final class MageIslandPlan {
         this.crustBottomY = new int[this.gridSize][this.gridSize];
         this.chooseHarbors(rng);
         this.buildTerrainAndRoads(rng);
+        this.buildPierSpecs(rng);
         this.packBuildings(rng);
         this.computeCrustBottom();
     }
@@ -153,12 +154,31 @@ public final class MageIslandPlan {
         }
 
         for (int i = 0; i < pierCount; i++) {
-            MageIslandPlan.Facing dir = dirs[i];
-            this.harborSides.add(dir);
-            double angle = Math.atan2(dir.dz, dir.dx);
-            int shoreDist = (int)Math.floor(this.localRadius(angle));
+            this.harborSides.add(dirs[i]);
+        }
+    }
+
+    private void buildPierSpecs(Random rng) {
+        for (MageIslandPlan.Facing dir : this.harborSides) {
+            int harborDist = -1;
+
+            for (int dist = 12; dist <= this.baseRadius + 4; dist++) {
+                if (this.cellAt(dir.dx * dist, dir.dz * dist) == MageIslandPlan.CellType.HARBOR) {
+                    harborDist = dist;
+                    break;
+                }
+            }
+
+            int startDist;
+            if (harborDist > 0) {
+                startDist = harborDist + 1;
+            } else {
+                double angle = Math.atan2(dir.dz, dir.dx);
+                startDist = (int)Math.floor(this.localRadius(angle));
+            }
+
             int pierLength = 15 + rng.nextInt(5);
-            this.piers.add(new MageIslandPlan.PierSpec(dir, shoreDist - 1, pierLength, this.seaLevel + 1));
+            this.piers.add(new MageIslandPlan.PierSpec(dir, startDist, pierLength, this.seaLevel + 1));
         }
     }
 
@@ -387,6 +407,64 @@ public final class MageIslandPlan {
             }
         }
 
+        int rareSpan = 10;
+        int[][] rareCandidates = new int[][]{
+            {3, band1},
+            {-3 - rareSpan, band1},
+            {3, -band1 - rareSpan},
+            {-3 - rareSpan, -band1 - rareSpan},
+            {band1, 3},
+            {band1, -3 - rareSpan},
+            {-band1 - rareSpan, 3},
+            {-band1 - rareSpan, -3 - rareSpan},
+            {3, band2},
+            {-3 - rareSpan, band2},
+            {3, -band2 - rareSpan},
+            {-3 - rareSpan, -band2 - rareSpan},
+            {band2, 3},
+            {band2, -3 - rareSpan},
+            {-band2 - rareSpan, 3},
+            {-band2 - rareSpan, -3 - rareSpan}
+        };
+
+        for (int i = rareCandidates.length - 1; i > 0; i--) {
+            int j = rng.nextInt(i + 1);
+            int[] tmp = rareCandidates[i];
+            rareCandidates[i] = rareCandidates[j];
+            rareCandidates[j] = tmp;
+        }
+
+        boolean wantInfirmary = rng.nextInt(100) < 40;
+        boolean wantTomeTower = rng.nextInt(100) < 35;
+
+        for (int[] cand : rareCandidates) {
+            if (!wantInfirmary && !wantTomeTower) {
+                break;
+            }
+
+            int x0 = cand[0];
+            int z0 = cand[1];
+            int x1 = x0 + rareSpan;
+            int z1 = z0 + rareSpan;
+            if (this.canReserveRect(occupied, x0, z0, x1, z1)) {
+                this.markOccupied(occupied, x0, z0, x1, z1, MageIslandPlan.CellType.SHOP);
+                MageIslandPlan.Facing doorFacing = this.pickRoadFacing(x0, z0, x1, z1);
+                int doorY = this.computeDoorBaseY(x0, z0, x1, z1, doorFacing);
+                if (wantInfirmary) {
+                    this.plots
+                        .add(
+                            new MageIslandPlan.BuildingPlot(
+                                x0, z0, x1, z1, doorY, 2, doorFacing, MageIslandPlan.PlotKind.HERBALIST_INFIRMARY, rng.nextBoolean(), 0
+                            )
+                        );
+                    wantInfirmary = false;
+                } else {
+                    this.plots.add(new MageIslandPlan.BuildingPlot(x0, z0, x1, z1, doorY, 4, doorFacing, MageIslandPlan.PlotKind.TOME_TOWER, true, 0));
+                    wantTomeTower = false;
+                }
+            }
+        }
+
         for (int dz = -this.baseRadius; dz <= this.baseRadius; dz++) {
             for (int dx = -this.baseRadius; dx <= this.baseRadius; dx++) {
                 if (this.inBounds(dx, dz) && !occupied[dx + this.gridHalf][dz + this.gridHalf]) {
@@ -554,7 +632,7 @@ public final class MageIslandPlan {
         }
 
         public int roofBaseY() {
-            int floorHeight = this.kind == MageIslandPlan.PlotKind.STARRY_SHOP ? 5 : 4;
+            int floorHeight = this.kind == MageIslandPlan.PlotKind.HOUSE ? 4 : 5;
             return this.baseY + this.floors * floorHeight;
         }
     }
@@ -591,7 +669,9 @@ public final class MageIslandPlan {
 
     public enum PlotKind {
         HOUSE,
-        STARRY_SHOP;
+        STARRY_SHOP,
+        HERBALIST_INFIRMARY,
+        TOME_TOWER;
     }
 
     public record StallSpec(int dx, int dz, MageIslandPlan.Facing facing, int baseY, int colorVariant) {

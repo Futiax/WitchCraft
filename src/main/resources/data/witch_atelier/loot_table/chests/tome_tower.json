@@ -1,0 +1,120 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 4,
+        "max": 7
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:book",
+          "weight": 14,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 2, "max": 6 }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:writable_book",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:paper",
+          "weight": 12,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 4, "max": 10 }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:feather",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 2, "max": 6 }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:book",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:enchant_with_levels",
+              "levels": { "type": "minecraft:uniform", "min": 15, "max": 30 }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:gilded_ink",
+          "weight": 9
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:amethyst_ink",
+          "weight": 9
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:invisible_ink",
+          "weight": 7
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:luminous_ink",
+          "weight": 7
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:magic_ink",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:magic_pen",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:inkwell",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "witch_atelier:silverwood_fiber",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 2, "max": 4 }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:amethyst_shard",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 2, "max": 5 }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

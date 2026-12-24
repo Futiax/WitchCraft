@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "witch_atelier:forest_atelier",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 42,
+    "separation": 18,
+    "salt": 51829341
+  }
+}
