@@ -27,6 +27,7 @@ import net.neoforged.neoforge.registries.DeferredRegister.Items;
 public final class ModItems {
     public static final Items ITEMS = DeferredRegister.createItems("witch_atelier");
     public static final DeferredItem<BlockItem> SILVERWOOD_LOG = ITEMS.registerSimpleBlockItem(ModBlocks.SILVERWOOD_LOG);
+    public static final DeferredItem<BlockItem> SILVERWOOD_WOOD = ITEMS.registerSimpleBlockItem(ModBlocks.SILVERWOOD_WOOD);
     public static final DeferredItem<BlockItem> SILVERWOOD_PLANKS = ITEMS.registerSimpleBlockItem(ModBlocks.SILVERWOOD_PLANKS);
     public static final DeferredItem<BlockItem> SILVERWOOD_LEAVES = ITEMS.registerSimpleBlockItem(ModBlocks.SILVERWOOD_LEAVES);
     public static final DeferredItem<BlockItem> SILVERWOOD_SAPLING = ITEMS.registerSimpleBlockItem(ModBlocks.SILVERWOOD_SAPLING);

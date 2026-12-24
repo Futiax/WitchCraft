@@ -1,5 +1,6 @@
 package com.witchatelier.mc.registry;
 
+import com.witchatelier.mc.WitchAtelierMod;
 import com.witchatelier.mc.block.AtelierPlantBlock;
 import com.witchatelier.mc.block.EvaporationFlaskBlock;
 import com.witchatelier.mc.block.InkwellBlock;
@@ -12,105 +13,176 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
-import net.minecraft.world.level.block.state.BlockBehaviour.OffsetType;
-import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.DeferredRegister.Blocks;
 
 public final class ModBlocks {
-    public static final Blocks BLOCKS = DeferredRegister.createBlocks("witch_atelier");
-    public static final DeferredBlock<SilverwoodLogBlock> SILVERWOOD_LOG = BLOCKS.registerBlock(
-        "silverwood_log",
-        SilverwoodLogBlock::new,
-        props -> props.mapColor(MapColor.QUARTZ).instrument(NoteBlockInstrument.BASS).strength(2.0F).sound(BlockSoundSets.WOOD).ignitedByLava()
-    );
-    public static final DeferredBlock<Block> SILVERWOOD_PLANKS = BLOCKS.registerSimpleBlock(
-        "silverwood_planks",
-        props -> props.mapColor(MapColor.QUARTZ).instrument(NoteBlockInstrument.BASS).strength(2.0F, 3.0F).sound(BlockSoundSets.WOOD).ignitedByLava()
-    );
-    public static final DeferredBlock<SilverwoodLeavesBlock> SILVERWOOD_LEAVES = BLOCKS.registerBlock(
-        "silverwood_leaves",
-        SilverwoodLeavesBlock::new,
-        props -> props.mapColor(MapColor.SNOW)
-            .strength(0.2F)
-            .randomTicks()
-            .sound(BlockSoundSets.GRASS)
-            .noOcclusion()
-            .isValidSpawn((state, level, pos, entityType) -> false)
-            .isSuffocating((state, level, pos) -> false)
-            .isViewBlocking((state, level, pos, aabb) -> false)
-            .ignitedByLava()
-            .pushReaction(PushReaction.POPPED)
-    );
-    public static final DeferredBlock<SilverwoodSaplingBlock> SILVERWOOD_SAPLING = BLOCKS.registerBlock(
-        "silverwood_sapling",
-        SilverwoodSaplingBlock::new,
-        props -> props.mapColor(MapColor.SNOW).noCollision().randomTicks().instabreak().sound(BlockSoundSets.GRASS).pushReaction(PushReaction.POPPED)
-    );
-    public static final DeferredBlock<SilverwoodBranchYoungBlock> SILVERWOOD_BRANCH_YOUNG = BLOCKS.registerBlock(
-        "silverwood_branch_young",
-        SilverwoodBranchYoungBlock::new,
-        props -> props.mapColor(MapColor.PLANT)
-            .noCollision()
-            .randomTicks()
-            .strength(0.2F)
-            .sound(BlockSoundSets.GRASS)
-            .noOcclusion()
-            .pushReaction(PushReaction.POPPED)
-    );
-    public static final DeferredBlock<SilverwoodBranchMatureBlock> SILVERWOOD_BRANCH_MATURE = BLOCKS.registerBlock(
-        "silverwood_branch_mature",
-        SilverwoodBranchMatureBlock::new,
-        props -> props.mapColor(MapColor.QUARTZ).noCollision().strength(0.3F).sound(BlockSoundSets.WOOD).noOcclusion().pushReaction(PushReaction.POPPED)
-    );
-    public static final DeferredBlock<EvaporationFlaskBlock> EVAPORATION_FLASK = BLOCKS.registerBlock(
-        "evaporation_flask",
-        EvaporationFlaskBlock::new,
-        props -> props.mapColor(MapColor.NONE)
-            .strength(0.5F)
-            .sound(BlockSoundSets.GLASS)
-            .noOcclusion()
-            .lightLevel(state -> state.getValue(EvaporationFlaskBlock.BOILING) ? 4 : 0)
-    );
-    public static final DeferredBlock<InkwellBlock> INKWELL = BLOCKS.registerBlock(
-        "inkwell", InkwellBlock::new, props -> props.mapColor(MapColor.COLOR_BLACK).strength(0.6F).sound(BlockSoundSets.GLASS).noOcclusion()
-    );
-    public static final DeferredBlock<AtelierPlantBlock> AZUREMOON_FLOWER = registerPlant("azuremoon_flower", MobEffects.NIGHT_VISION, 8.0F, false, 6);
-    public static final DeferredBlock<AtelierPlantBlock> DIADEM_HERB = registerPlant("diadem_herb", MobEffects.LUCK, 10.0F, false, 0);
-    public static final DeferredBlock<AtelierPlantBlock> GUARD_BRIAR = registerPlant("guard_briar", MobEffects.RESISTANCE, 6.0F, true, 0);
-    public static final DeferredBlock<AtelierPlantBlock> MILLFLOWER = registerPlant("millflower", MobEffects.INVISIBILITY, 6.0F, false, 0);
-    public static final DeferredBlock<AtelierPlantBlock> SEABRIAR = registerPlant("seabriar", MobEffects.WATER_BREATHING, 8.0F, false, 0);
-    public static final DeferredBlock<AtelierPlantBlock> SLEEPING_WILLOW = registerPlant("sleeping_willow", MobEffects.SLOW_FALLING, 8.0F, false, 0);
-    public static final DeferredBlock<AtelierPlantBlock> THORNBARK = registerPlant("thornbark", MobEffects.STRENGTH, 6.0F, false, 0);
-    public static final DeferredBlock<AtelierPlantBlock> TRANQUILEAF = registerPlant("tranquileaf", MobEffects.REGENERATION, 8.0F, false, 0);
-    public static final DeferredBlock<AtelierPlantBlock> HORNCAPS = registerPlant("horncaps", MobEffects.SATURATION, 4.0F, false, 0);
-    public static final DeferredBlock<AtelierPlantBlock> BLAZE_BEAN = registerPlant("blaze_bean", MobEffects.FIRE_RESISTANCE, 8.0F, false, 5);
-    public static final DeferredBlock<AtelierPlantBlock> CARAPACE_YAM = registerPlant("carapace_yam", MobEffects.ABSORPTION, 6.0F, false, 0);
-    public static final DeferredBlock<AtelierPlantBlock> CLIMBING_DEWBERRY = registerPlant("climbing_dewberry", MobEffects.SPEED, 6.0F, false, 0);
-    public static final DeferredBlock<AtelierPlantBlock> WILLOWGRAPE = registerPlant("willowgrape", MobEffects.JUMP_BOOST, 6.0F, false, 0);
-    public static final DeferredBlock<AtelierPlantBlock> MOUNTAIN_APPLE = registerPlant("mountain_apple", MobEffects.REGENERATION, 5.0F, false, 0);
-    public static final DeferredBlock<AtelierPlantBlock> HONEYTREE_BULB = registerPlant("honeytree_bulb", MobEffects.SATURATION, 6.0F, false, 0);
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(WitchAtelierMod.MOD_ID);
 
-    private static DeferredBlock<AtelierPlantBlock> registerPlant(
-        String name, Holder<MobEffect> stewEffect, float durationSeconds, boolean thorny, int lightLevel
-    ) {
-        return BLOCKS.registerBlock(
-            name,
-            props -> new AtelierPlantBlock(stewEffect, durationSeconds, thorny, props),
-            props -> {
-                Properties p = props.mapColor(MapColor.PLANT)
+    public static final DeferredBlock<SilverwoodLogBlock> SILVERWOOD_LOG = BLOCKS.registerBlock(
+            "silverwood_log",
+            SilverwoodLogBlock::new,
+            props -> props
+                    .mapColor(MapColor.QUARTZ)
+                    .instrument(NoteBlockInstrument.BASS)
+                    .strength(2.0F)
+                    .sound(BlockSoundSets.WOOD)
+                    .ignitedByLava()
+    );
+
+    public static final DeferredBlock<RotatedPillarBlock> SILVERWOOD_WOOD = BLOCKS.registerBlock(
+            "silverwood_wood",
+            RotatedPillarBlock::new,
+            props -> props
+                    .mapColor(MapColor.QUARTZ)
+                    .instrument(NoteBlockInstrument.BASS)
+                    .strength(2.0F)
+                    .sound(BlockSoundSets.WOOD)
+                    .ignitedByLava()
+    );
+
+    public static final DeferredBlock<Block> SILVERWOOD_PLANKS = BLOCKS.registerSimpleBlock(
+            "silverwood_planks",
+            props -> props
+                    .mapColor(MapColor.QUARTZ)
+                    .instrument(NoteBlockInstrument.BASS)
+                    .strength(2.0F, 3.0F)
+                    .sound(BlockSoundSets.WOOD)
+                    .ignitedByLava()
+    );
+
+    public static final DeferredBlock<SilverwoodLeavesBlock> SILVERWOOD_LEAVES = BLOCKS.registerBlock(
+            "silverwood_leaves",
+            SilverwoodLeavesBlock::new,
+            props -> props
+                    .mapColor(MapColor.SNOW)
+                    .strength(0.2F)
+                    .randomTicks()
+                    .sound(BlockSoundSets.GRASS)
+                    .noOcclusion()
+                    .isValidSpawn((state, level, pos, entityType) -> false)
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos, aabb) -> false)
+                    .ignitedByLava()
+                    .pushReaction(PushReaction.POPPED)
+    );
+
+    public static final DeferredBlock<SilverwoodSaplingBlock> SILVERWOOD_SAPLING = BLOCKS.registerBlock(
+            "silverwood_sapling",
+            SilverwoodSaplingBlock::new,
+            props -> props
+                    .mapColor(MapColor.SNOW)
                     .noCollision()
+                    .randomTicks()
                     .instabreak()
                     .sound(BlockSoundSets.GRASS)
-                    .offsetType(OffsetType.XZ)
-                    .pushReaction(PushReaction.POPPED);
-                return lightLevel > 0 ? p.lightLevel(state -> lightLevel) : p;
-            }
+                    .pushReaction(PushReaction.POPPED)
+    );
+
+    public static final DeferredBlock<SilverwoodBranchYoungBlock> SILVERWOOD_BRANCH_YOUNG = BLOCKS.registerBlock(
+            "silverwood_branch_young",
+            SilverwoodBranchYoungBlock::new,
+            props -> props
+                    .mapColor(MapColor.PLANT)
+                    .noCollision()
+                    .randomTicks()
+                    .strength(0.2F)
+                    .sound(BlockSoundSets.GRASS)
+                    .noOcclusion()
+                    .pushReaction(PushReaction.POPPED)
+    );
+
+    public static final DeferredBlock<SilverwoodBranchMatureBlock> SILVERWOOD_BRANCH_MATURE = BLOCKS.registerBlock(
+            "silverwood_branch_mature",
+            SilverwoodBranchMatureBlock::new,
+            props -> props
+                    .mapColor(MapColor.QUARTZ)
+                    .noCollision()
+                    .strength(0.3F)
+                    .sound(BlockSoundSets.WOOD)
+                    .noOcclusion()
+                    .pushReaction(PushReaction.POPPED)
+    );
+
+    public static final DeferredBlock<EvaporationFlaskBlock> EVAPORATION_FLASK = BLOCKS.registerBlock(
+            "evaporation_flask",
+            EvaporationFlaskBlock::new,
+            props -> props
+                    .mapColor(MapColor.NONE)
+                    .strength(0.5F)
+                    .sound(BlockSoundSets.GLASS)
+                    .noOcclusion()
+                    .lightLevel(state -> state.getValue(EvaporationFlaskBlock.BOILING) ? 4 : 0)
+    );
+
+    public static final DeferredBlock<InkwellBlock> INKWELL = BLOCKS.registerBlock(
+            "inkwell",
+            InkwellBlock::new,
+            props -> props
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(0.6F)
+                    .sound(BlockSoundSets.GLASS)
+                    .noOcclusion()
+    );
+
+    // Canon Witch Hat Atelier Plants (Category:Plants — very rare in the wild, also traded by Atelier Merchants)
+    public static final DeferredBlock<AtelierPlantBlock> AZUREMOON_FLOWER = registerPlant(
+            "azuremoon_flower", MobEffects.NIGHT_VISION, 8.0F, false, 6);
+    public static final DeferredBlock<AtelierPlantBlock> DIADEM_HERB = registerPlant(
+            "diadem_herb", MobEffects.LUCK, 10.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> GUARD_BRIAR = registerPlant(
+            "guard_briar", MobEffects.RESISTANCE, 6.0F, true, 0);
+    public static final DeferredBlock<AtelierPlantBlock> MILLFLOWER = registerPlant(
+            "millflower", MobEffects.INVISIBILITY, 6.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> SEABRIAR = registerPlant(
+            "seabriar", MobEffects.WATER_BREATHING, 8.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> SLEEPING_WILLOW = registerPlant(
+            "sleeping_willow", MobEffects.SLOW_FALLING, 8.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> THORNBARK = registerPlant(
+            "thornbark", MobEffects.STRENGTH, 6.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> TRANQUILEAF = registerPlant(
+            "tranquileaf", MobEffects.REGENERATION, 8.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> HORNCAPS = registerPlant(
+            "horncaps", MobEffects.SATURATION, 4.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> BLAZE_BEAN = registerPlant(
+            "blaze_bean", MobEffects.FIRE_RESISTANCE, 8.0F, false, 5);
+    public static final DeferredBlock<AtelierPlantBlock> CARAPACE_YAM = registerPlant(
+            "carapace_yam", MobEffects.ABSORPTION, 6.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> CLIMBING_DEWBERRY = registerPlant(
+            "climbing_dewberry", MobEffects.SPEED, 6.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> WILLOWGRAPE = registerPlant(
+            "willowgrape", MobEffects.JUMP_BOOST, 6.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> MOUNTAIN_APPLE = registerPlant(
+            "mountain_apple", MobEffects.REGENERATION, 5.0F, false, 0);
+    public static final DeferredBlock<AtelierPlantBlock> HONEYTREE_BULB = registerPlant(
+            "honeytree_bulb", MobEffects.SATURATION, 6.0F, false, 0);
+
+    private static DeferredBlock<AtelierPlantBlock> registerPlant(
+            String name,
+            Holder<MobEffect> stewEffect,
+            float durationSeconds,
+            boolean thorny,
+            int lightLevel
+    ) {
+        return BLOCKS.registerBlock(
+                name,
+                props -> new AtelierPlantBlock(stewEffect, durationSeconds, thorny, props),
+                props -> {
+                    BlockBehaviour.Properties p = props
+                            .mapColor(MapColor.PLANT)
+                            .noCollision()
+                            .instabreak()
+                            .sound(BlockSoundSets.GRASS)
+                            .offsetType(BlockBehaviour.OffsetType.XZ)
+                            .pushReaction(PushReaction.POPPED);
+                    return lightLevel > 0 ? p.lightLevel(state -> lightLevel) : p;
+                }
         );
     }
 

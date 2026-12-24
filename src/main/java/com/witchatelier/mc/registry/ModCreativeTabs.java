@@ -39,6 +39,7 @@ public final class ModCreativeTabs {
                 output.accept((ItemLike)ModItems.SILVERWOOD_STICK.get());
                 output.accept((ItemLike)ModItems.SILVERWOOD_SAPLING.get());
                 output.accept((ItemLike)ModItems.SILVERWOOD_LOG.get());
+                output.accept((ItemLike)ModItems.SILVERWOOD_WOOD.get());
                 output.accept((ItemLike)ModItems.SILVERWOOD_PLANKS.get());
                 output.accept((ItemLike)ModItems.SILVERWOOD_LEAVES.get());
                 output.accept((ItemLike)ModItems.SILVERWOOD_BRANCH_YOUNG.get());

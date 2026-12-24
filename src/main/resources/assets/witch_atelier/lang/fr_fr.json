@@ -1,6 +1,7 @@
 {
   "itemGroup.witch_atelier": "L'Atelier des Sorciers",
   "block.witch_atelier.silverwood_log": "Buche d'Arbre d'Argent",
+  "block.witch_atelier.silverwood_wood": "Bois d'Arbre d'Argent",
   "block.witch_atelier.silverwood_planks": "Planches d'Arbre d'Argent",
   "block.witch_atelier.silverwood_leaves": "Feuilles d'Arbre d'Argent",
   "block.witch_atelier.silverwood_sapling": "Pousse d'Arbre d'Argent",
@@ -75,7 +76,7 @@
   "diorama.witch_atelier.flask.step3": "Ebullition et evaporation",
   "diorama.witch_atelier.flask.step4": "Recuperation de l'encre",
   "diorama.witch_atelier.flask.text1": "Placez un feu de camp allume, du feu, de la lave ou du magma juste sous le flacon.",
-  "diorama.witch_atelier.flask.text2": "Versez un seau d'eau puis ajoutez une Fibre noire d'Arbre d'Argent dans le flacon.",
+  "diorama.witch_atelier.flask.text2": "Versez une fiole d'eau puis ajoutez une Fibre noire d'Arbre d'Argent dans le flacon.",
   "diorama.witch_atelier.flask.text3": "Laissez bouillir 30 s, retirez le rameau a main nue, puis laissez evaporer 20 s.",
   "diorama.witch_atelier.flask.text4": "Recoltez l'Encre d'argent avec une fiole vide, ou trempez du cuir pour obtenir un baton de sang-bois.",
   "diorama.witch_atelier.inkwell.title": "Encrier d'encre d'argent",

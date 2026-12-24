@@ -14,6 +14,8 @@ import com.witchatelier.mc.registry.ModItems;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -89,6 +91,7 @@ public final class WitchAtelierDioramaScenes {
             scene,
             new ItemLike[]{
                 (ItemLike)ModBlocks.SILVERWOOD_LOG.get(),
+                (ItemLike)ModBlocks.SILVERWOOD_WOOD.get(),
                 (ItemLike)ModBlocks.SILVERWOOD_LEAVES.get(),
                 (ItemLike)ModBlocks.SILVERWOOD_SAPLING.get(),
                 (ItemLike)ModBlocks.SILVERWOOD_BRANCH_YOUNG.get(),
@@ -105,7 +108,7 @@ public final class WitchAtelierDioramaScenes {
     private static void registerEvaporationFlaskScene() {
         BlockState campfire = Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true);
         BlockState flaskBase = ((EvaporationFlaskBlock)ModBlocks.EVAPORATION_FLASK.get()).defaultBlockState();
-        BlockState flaskHot = flaskBase.setValue(EvaporationFlaskBlock.BOILING, true);
+        BlockState flaskHot = flaskBase.setValue(EvaporationFlaskBlock.BOILING, true).setValue(EvaporationFlaskBlock.ON_CAMPFIRE, true);
         DioramaScene scene = DioramaScene.builder(id("evaporation_flask"))
             .title(Component.translatable("diorama.witch_atelier.flask.title"))
             .icon((ItemLike)ModItems.EVAPORATION_FLASK.get())
@@ -120,7 +123,7 @@ public final class WitchAtelierDioramaScenes {
             .setBlock(2, 2, 2, flaskHot.setValue(EvaporationFlaskBlock.STAGE, 0), true)
             .idle(30)
             .step(Component.translatable("diorama.witch_atelier.flask.step2"))
-            .floatingItem("water", 1.3, 2.7, 2.5, Items.WATER_BUCKET)
+            .floatingItem("water", 1.3, 2.7, 2.5, () -> PotionContents.createItemStack(Items.POTION, Potions.WATER))
             .overlay(Component.translatable("diorama.witch_atelier.flask.text2"), 2.5, 2.8, 2.5, -8530948, 65)
             .idle(25)
             .setBlock(2, 2, 2, flaskHot.setValue(EvaporationFlaskBlock.STAGE, 1), false)

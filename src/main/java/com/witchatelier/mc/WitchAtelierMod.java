@@ -9,9 +9,11 @@ import com.witchatelier.mc.registry.ModMobEffects;
 import com.witchatelier.mc.registry.ModStructures;
 import com.witchatelier.mc.registry.ModTreePlacers;
 import com.witchatelier.mc.registry.ModVillagers;
+import com.witchatelier.mc.world.structure.MageIslandWardEvents;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
 @Mod("witch_atelier")
@@ -31,6 +33,9 @@ public final class WitchAtelierMod {
         ModVillagers.POI_TYPES.register(modEventBus);
         ModVillagers.VILLAGER_PROFESSIONS.register(modEventBus);
         ModCreativeTabs.CREATIVE_TABS.register(modEventBus);
+        NeoForge.EVENT_BUS.addListener(MageIslandWardEvents::onChunkLoad);
+        NeoForge.EVENT_BUS.addListener(MageIslandWardEvents::onSpawnPlacementCheck);
+        NeoForge.EVENT_BUS.addListener(MageIslandWardEvents::onPositionCheck);
         LOGGER.info("Initialized Witch Atelier (NeoForge 26.4.1)");
     }
 }

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    "witch_atelier:silverwood_wood"
+  ],
+  "result": {
+    "id": "witch_atelier:silverwood_planks",
+    "count": 4
+  }
+}

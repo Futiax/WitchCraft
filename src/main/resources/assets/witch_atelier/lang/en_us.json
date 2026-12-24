@@ -1,6 +1,7 @@
 {
   "itemGroup.witch_atelier": "Witch Atelier",
   "block.witch_atelier.silverwood_log": "Silverwood Log",
+  "block.witch_atelier.silverwood_wood": "Silverwood Wood",
   "block.witch_atelier.silverwood_planks": "Silverwood Planks",
   "block.witch_atelier.silverwood_leaves": "Silverwood Leaves",
   "block.witch_atelier.silverwood_sapling": "Silverwood Sapling",
@@ -75,7 +76,7 @@
   "diorama.witch_atelier.flask.step3": "Boiling & Evaporation",
   "diorama.witch_atelier.flask.step4": "Collecting Ink or Woodcruor",
   "diorama.witch_atelier.flask.text1": "Place a lit Campfire, Fire, Lava, or Magma Block directly beneath the Evaporation Flask.",
-  "diorama.witch_atelier.flask.text2": "Fill the flask with a Water Bucket and add Withered Silverwood Fiber.",
+  "diorama.witch_atelier.flask.text2": "Fill the flask with a Water Bottle and add Withered Silverwood Fiber.",
   "diorama.witch_atelier.flask.text3": "Boil for 30s, remove the boiled Twig with an empty hand, then let it evaporate for 20s.",
   "diorama.witch_atelier.flask.text4": "Use a Glass Bottle to collect Conjuring Ink, or soak Leather to craft a Woodcruor-Soaked Stick.",
   "diorama.witch_atelier.inkwell.title": "Silverwood Desk Inkwell",

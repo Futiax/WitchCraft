@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "witch_atelier:block/silverwoodlog2",
+    "side": "witch_atelier:block/silverwoodlog2"
+  }
+}

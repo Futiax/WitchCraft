@@ -7,7 +7,6 @@ import com.witchatelier.mc.block.InkwellBlock;
 import com.witchatelier.mc.block.SilverwoodBranchMatureBlock;
 import com.witchatelier.mc.block.SilverwoodBranchYoungBlock;
 import com.witchatelier.mc.block.SilverwoodLeavesBlock;
-import com.witchatelier.mc.block.SilverwoodLogBlock;
 import com.witchatelier.mc.registry.ModBlocks;
 import com.witchatelier.mc.registry.ModStructures;
 import net.minecraft.core.BlockPos;
@@ -31,6 +30,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.ChiseledBookShelfBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LanternBlock;
@@ -40,6 +40,7 @@ import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -104,6 +105,18 @@ public final class MageIslandPiece extends StructurePiece {
         return this.plan;
     }
 
+    public int centerX() {
+        return this.centerX;
+    }
+
+    public int centerZ() {
+        return this.centerZ;
+    }
+
+    public int wardRadius() {
+        return this.getPlan().baseRadius() * 5;
+    }
+
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
         tag.putInt("center_x", this.centerX);
@@ -123,6 +136,7 @@ public final class MageIslandPiece extends StructurePiece {
         BlockPos pivot
     ) {
         MageIslandPlan p = this.getPlan();
+        MageIslandWardData.get(level.getLevel()).registerWard(this.centerX, this.centerZ, p.baseRadius() * 5);
         this.buildIslandGroundAndRoads(level, chunkBox, p);
         this.buildCentralTower(level, chunkBox, p);
 
@@ -234,6 +248,14 @@ public final class MageIslandPiece extends StructurePiece {
                     } else if (cell == MageIslandPlan.CellType.HARBOR) {
                         BlockState dock = (dx + dz & 1) == 0 ? Blocks.SPRUCE_PLANKS.defaultBlockState() : Blocks.DARK_OAK_PLANKS.defaultBlockState();
                         setIfInside(level, chunkBox, cursor.set(wx, surfaceY, wz), dock);
+                        Direction uphill = this.findUphillDirection(p, dx, dz, surfaceY);
+                        if (uphill != null) {
+                            BlockState stair = Blocks.STONE_BRICK_STAIRS
+                                .defaultBlockState()
+                                .setValue(StairBlock.FACING, uphill)
+                                .setValue(StairBlock.HALF, Half.BOTTOM);
+                            setIfInside(level, chunkBox, cursor.set(wx, surfaceY + 1, wz), stair);
+                        }
                     } else if (cell == MageIslandPlan.CellType.PLAZA) {
                         BlockState tile = (dx + dz & 1) == 0 ? Blocks.SMOOTH_STONE.defaultBlockState() : Blocks.STONE_BRICKS.defaultBlockState();
                         if (Math.hypot(dx, dz) > 10.5) {
@@ -620,6 +642,7 @@ public final class MageIslandPiece extends StructurePiece {
                     } else if (isShopDoubleDoor(wx, wz, x0, z0, x1, z1, cx, cz, plot.doorFacing()) && ly >= 1 && ly <= 3) {
                         if (ly <= 2) {
                             Direction facing = toDirection(plot.doorFacing()).getOpposite();
+                            DoorHingeSide hinge = computeDoubleDoorHinge(wx, wz, cx, cz, plot.doorFacing());
                             setIfInside(
                                 level,
                                 chunkBox,
@@ -627,13 +650,14 @@ public final class MageIslandPiece extends StructurePiece {
                                 Blocks.DARK_OAK_DOOR
                                     .defaultBlockState()
                                     .setValue(DoorBlock.FACING, facing)
+                                    .setValue(DoorBlock.HINGE, hinge)
                                     .setValue(DoorBlock.HALF, ly == 1 ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER)
                             );
                         } else {
                             setIfInside(level, chunkBox, pos, Blocks.STAINED_GLASS.lightBlue().defaultBlockState());
                         }
                     } else if (onX && onZ) {
-                        setIfInside(level, chunkBox, pos, ((SilverwoodLogBlock)ModBlocks.SILVERWOOD_LOG.get()).defaultBlockState());
+                        setIfInside(level, chunkBox, pos, ((RotatedPillarBlock)ModBlocks.SILVERWOOD_WOOD.get()).defaultBlockState());
                     } else if (ly == floorH || ly == floorH * 2 || ly == wallTopY) {
                         setIfInside(level, chunkBox, pos, Blocks.DARK_OAK_PLANKS.defaultBlockState());
                     } else if (floorLocalY >= 2 && floorLocalY <= 4 && isShopTallWindow(wx, wz, x0, z0, x1, z1, cx, cz)) {
@@ -655,9 +679,9 @@ public final class MageIslandPiece extends StructurePiece {
         }
 
         this.buildGableRoof(level, chunkBox, x0, z0, x1, z1, wallTopY + 1, plot.roofRidgeX(), true);
-        BlockState logY = ((SilverwoodLogBlock)ModBlocks.SILVERWOOD_LOG.get()).defaultBlockState().setValue(RotatedPillarBlock.AXIS, Axis.Y);
-        BlockState logX = ((SilverwoodLogBlock)ModBlocks.SILVERWOOD_LOG.get()).defaultBlockState().setValue(RotatedPillarBlock.AXIS, Axis.X);
-        BlockState logZ = ((SilverwoodLogBlock)ModBlocks.SILVERWOOD_LOG.get()).defaultBlockState().setValue(RotatedPillarBlock.AXIS, Axis.Z);
+        BlockState logY = ((RotatedPillarBlock)ModBlocks.SILVERWOOD_WOOD.get()).defaultBlockState().setValue(RotatedPillarBlock.AXIS, Axis.Y);
+        BlockState logX = ((RotatedPillarBlock)ModBlocks.SILVERWOOD_WOOD.get()).defaultBlockState().setValue(RotatedPillarBlock.AXIS, Axis.X);
+        BlockState logZ = ((RotatedPillarBlock)ModBlocks.SILVERWOOD_WOOD.get()).defaultBlockState().setValue(RotatedPillarBlock.AXIS, Axis.Z);
         BlockState leaves = ((SilverwoodLeavesBlock)ModBlocks.SILVERWOOD_LEAVES.get()).defaultBlockState();
 
         for (int rdx = -3; rdx <= 3; rdx++) {
@@ -771,7 +795,6 @@ public final class MageIslandPiece extends StructurePiece {
         setIfInside(level, chunkBox, pos.set(cx + 3, baseY + floorH * 2 + 1, cz + 4), Blocks.AIR.defaultBlockState());
         setIfInside(level, chunkBox, pos.set(cx + 2, baseY + floorH * 2 + 1, cz + 4), Blocks.AIR.defaultBlockState());
         BlockState darkSlabTop = Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
-        BlockState chiseledShelf = Blocks.CHISELED_BOOKSHELF.defaultBlockState();
         BlockState darkBarrel = Blocks.BARREL.defaultBlockState();
         boolean eastDoor = plot.doorFacing() == MageIslandPlan.Facing.EAST;
         int cabWallX = eastDoor ? x0 + 1 : x1 - 1;
@@ -781,9 +804,9 @@ public final class MageIslandPiece extends StructurePiece {
 
         for (int wz = cz - 2; wz <= cz + 2; wz++) {
             setIfInside(level, chunkBox, pos.set(cabWallX, baseY + 1, wz), darkBarrel);
-            setIfInside(level, chunkBox, pos.set(cabWallX, baseY + 2, wz), chiseledShelf);
+            setIfInside(level, chunkBox, pos.set(cabWallX, baseY + 2, wz), stockedShelf(cabFacing, hash(cabWallX, wz + 2)));
             setIfInside(level, chunkBox, pos.set(cabWallX, baseY + 3, wz), Blocks.BOOKSHELF.defaultBlockState());
-            setIfInside(level, chunkBox, pos.set(cabWallX, baseY + 4, wz), chiseledShelf);
+            setIfInside(level, chunkBox, pos.set(cabWallX, baseY + 4, wz), stockedShelf(cabFacing, hash(cabWallX, wz + 4)));
         }
 
         for (int wz = z0 + 2; wz <= z1 - 2; wz++) {
@@ -813,9 +836,9 @@ public final class MageIslandPiece extends StructurePiece {
         for (int wx = x0 + 3; wx <= x1 - 3; wx++) {
             if (Math.abs(wx - cx) > 1) {
                 setIfInside(level, chunkBox, pos.set(wx, baseY + 1, z0 + 1), darkBarrel);
-                setIfInside(level, chunkBox, pos.set(wx, baseY + 2, z0 + 1), chiseledShelf);
+                setIfInside(level, chunkBox, pos.set(wx, baseY + 2, z0 + 1), stockedShelf(Direction.SOUTH, hash(wx, z0 + 1)));
                 setIfInside(level, chunkBox, pos.set(wx, baseY + 1, z1 - 1), darkBarrel);
-                setIfInside(level, chunkBox, pos.set(wx, baseY + 2, z1 - 1), chiseledShelf);
+                setIfInside(level, chunkBox, pos.set(wx, baseY + 2, z1 - 1), stockedShelf(Direction.NORTH, hash(wx, z1 - 1)));
             }
         }
 
@@ -886,7 +909,7 @@ public final class MageIslandPiece extends StructurePiece {
 
         for (int wx = x0 + 5; wx <= x1 - 2; wx++) {
             for (int y = basementFloorY + 1; y <= baseY - 2; y++) {
-                BlockState shelf = (wx + y) % 3 == 0 ? chiseledShelf : Blocks.BOOKSHELF.defaultBlockState();
+                BlockState shelf = (wx + y) % 3 == 0 ? stockedShelf(Direction.NORTH, hash(wx, y)) : Blocks.BOOKSHELF.defaultBlockState();
                 setIfInside(level, chunkBox, pos.set(wx, y, z1 - 1), shelf);
             }
         }
@@ -924,12 +947,12 @@ public final class MageIslandPiece extends StructurePiece {
         for (int wx = x0 + 8; wx <= x1 - 2; wx++) {
             setIfInside(level, chunkBox, pos.set(wx, basementFloorY + 1, z0 + 1), darkBarrel);
             setIfInside(level, chunkBox, pos.set(wx, basementFloorY + 2, z0 + 1), candleCluster(pastelJars[(wx - x0) % pastelJars.length], 4));
-            setIfInside(level, chunkBox, pos.set(wx, basementFloorY + 3, z0 + 1), chiseledShelf);
+            setIfInside(level, chunkBox, pos.set(wx, basementFloorY + 3, z0 + 1), stockedShelf(Direction.SOUTH, hash(wx, z0 + 3)));
         }
 
         for (int wz = z0 + 2; wz <= z1 - 2; wz++) {
             setIfInside(level, chunkBox, pos.set(x1 - 1, basementFloorY + 1, wz), darkBarrel);
-            setIfInside(level, chunkBox, pos.set(x1 - 1, basementFloorY + 2, wz), chiseledShelf);
+            setIfInside(level, chunkBox, pos.set(x1 - 1, basementFloorY + 2, wz), stockedShelf(Direction.WEST, hash(x1 - 1, wz)));
             setIfInside(level, chunkBox, pos.set(x1 - 1, basementFloorY + 3, wz), Blocks.BOOKSHELF.defaultBlockState());
         }
 
@@ -962,6 +985,7 @@ public final class MageIslandPiece extends StructurePiece {
             ((EvaporationFlaskBlock)ModBlocks.EVAPORATION_FLASK.get())
                 .defaultBlockState()
                 .setValue(EvaporationFlaskBlock.BOILING, true)
+                .setValue(EvaporationFlaskBlock.ON_CAMPFIRE, true)
                 .setValue(EvaporationFlaskBlock.STAGE, 3)
         );
         setIfInside(level, chunkBox, pos.set(cx, f2Y, z0 + 1), Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true));
@@ -972,6 +996,7 @@ public final class MageIslandPiece extends StructurePiece {
             ((EvaporationFlaskBlock)ModBlocks.EVAPORATION_FLASK.get())
                 .defaultBlockState()
                 .setValue(EvaporationFlaskBlock.BOILING, true)
+                .setValue(EvaporationFlaskBlock.ON_CAMPFIRE, true)
                 .setValue(EvaporationFlaskBlock.STAGE, 6)
         );
         setIfInside(level, chunkBox, pos.set(x1 - 2, f2Y, z0 + 1), Blocks.WATER_CAULDRON.defaultBlockState());
@@ -990,7 +1015,7 @@ public final class MageIslandPiece extends StructurePiece {
         for (int wz = cz - 3; wz <= cz + 3; wz++) {
             if (wz != cz) {
                 setIfInside(level, chunkBox, pos.set(x1 - 1, f3Y, wz), Blocks.BOOKSHELF.defaultBlockState());
-                setIfInside(level, chunkBox, pos.set(x1 - 1, f3Y + 1, wz), chiseledShelf);
+                setIfInside(level, chunkBox, pos.set(x1 - 1, f3Y + 1, wz), stockedShelf(Direction.WEST, hash(x1 - 1, wz + 11)));
             }
         }
 
@@ -1015,12 +1040,32 @@ public final class MageIslandPiece extends StructurePiece {
         return candleBlock.defaultBlockState().setValue(CandleBlock.CANDLES, Math.max(1, Math.min(4, count))).setValue(CandleBlock.LIT, false);
     }
 
+    private static BlockState stockedShelf(Direction facingInward, int seed) {
+        BlockState state = Blocks.CHISELED_BOOKSHELF.defaultBlockState().setValue(ChiseledBookShelfBlock.FACING, facingInward);
+
+        for (int i = 0; i < ChiseledBookShelfBlock.SLOT_OCCUPIED_PROPERTIES.size(); i++) {
+            boolean filled = (seed >>> i & 1) == 0 || i == 0 || i == 3;
+            state = state.setValue(ChiseledBookShelfBlock.SLOT_OCCUPIED_PROPERTIES.get(i), filled);
+        }
+
+        return state;
+    }
+
+    private static DoorHingeSide computeDoubleDoorHinge(int wx, int wz, int cx, int cz, MageIslandPlan.Facing outwardFacing) {
+        return switch (outwardFacing) {
+            case SOUTH -> wx == cx ? DoorHingeSide.LEFT : DoorHingeSide.RIGHT;
+            case NORTH -> wx == cx ? DoorHingeSide.RIGHT : DoorHingeSide.LEFT;
+            case WEST -> wz == cz ? DoorHingeSide.LEFT : DoorHingeSide.RIGHT;
+            case EAST -> wz == cz ? DoorHingeSide.RIGHT : DoorHingeSide.LEFT;
+        };
+    }
+
     private static boolean isShopDoubleDoor(int wx, int wz, int x0, int z0, int x1, int z1, int cx, int cz, MageIslandPlan.Facing facing) {
         return switch (facing) {
+            case SOUTH -> wz == z1 && (wx == cx || wx == cx + 1);
+            case NORTH -> wz == z0 && (wx == cx || wx == cx + 1);
             case WEST -> wx == x0 && (wz == cz || wz == cz + 1);
             case EAST -> wx == x1 && (wz == cz || wz == cz + 1);
-            case NORTH -> wz == z0 && (wx == cx || wx == cx + 1);
-            case SOUTH -> wz == z1 && (wx == cx || wx == cx + 1);
         };
     }
 
@@ -1156,7 +1201,7 @@ public final class MageIslandPiece extends StructurePiece {
             BlockState darkFence = Blocks.DARK_OAK_FENCE.defaultBlockState();
             int midPierDist = startDist + pier.length() / 2;
 
-            for (int dist = startDist - 1; dist <= endDist; dist++) {
+            for (int dist = startDist; dist <= endDist; dist++) {
                 boolean isQuay = dist <= startDist + 1;
                 boolean isTHead = dist >= endDist - 2;
                 boolean isMidDock = Math.abs(dist - midPierDist) <= 1;
@@ -1250,10 +1295,10 @@ public final class MageIslandPiece extends StructurePiece {
 
     private static boolean isDoorPos(int wx, int wz, int x0, int z0, int x1, int z1, int midX, int midZ, MageIslandPlan.Facing facing) {
         return switch (facing) {
+            case SOUTH -> wz == z1 && wx == midX;
+            case NORTH -> wz == z0 && wx == midX;
             case WEST -> wx == x0 && wz == midZ;
             case EAST -> wx == x1 && wz == midZ;
-            case NORTH -> wz == z0 && wx == midX;
-            case SOUTH -> wz == z1 && wx == midX;
         };
     }
 
@@ -1263,10 +1308,10 @@ public final class MageIslandPiece extends StructurePiece {
 
     private static Direction toDirection(MageIslandPlan.Facing facing) {
         return switch (facing) {
+            case SOUTH -> Direction.SOUTH;
+            case NORTH -> Direction.NORTH;
             case WEST -> Direction.WEST;
             case EAST -> Direction.EAST;
-            case NORTH -> Direction.NORTH;
-            case SOUTH -> Direction.SOUTH;
         };
     }
 

@@ -279,6 +279,16 @@ public final class MageIslandPlan {
 
     private void smoothRadialAvenue(MageIslandPlan.Facing dir) {
         boolean hasHarbor = this.harborSides.contains(dir);
+        int harborDist = -1;
+        if (hasHarbor) {
+            for (int dist = 12; dist <= this.baseRadius + 2; dist++) {
+                if (this.cellAt(dir.dx * dist, dir.dz * dist) == MageIslandPlan.CellType.HARBOR) {
+                    harborDist = dist;
+                    break;
+                }
+            }
+        }
+
         int prevY = this.summitY;
 
         for (int dist = 12; dist <= this.baseRadius + 2; dist++) {
@@ -291,8 +301,15 @@ public final class MageIslandPlan {
 
             int rawY = this.surfaceYAt(cx, cz);
             int smoothY = Math.min(prevY, Math.max(prevY - 1, rawY));
-            if (centerType == MageIslandPlan.CellType.HARBOR && hasHarbor) {
-                smoothY = Math.max(this.seaLevel + 1, Math.min(prevY, this.seaLevel + 2));
+            if (hasHarbor && harborDist > 0) {
+                if (centerType != MageIslandPlan.CellType.HARBOR && dist < harborDist) {
+                    int stepsToHarbor = harborDist - dist;
+                    int maxRampY = this.seaLevel + 1 + stepsToHarbor;
+                    smoothY = Math.min(smoothY, maxRampY);
+                    smoothY = Math.max(this.seaLevel + 1, Math.min(prevY, smoothY));
+                } else {
+                    smoothY = this.seaLevel + 1;
+                }
             }
 
             prevY = smoothY;
