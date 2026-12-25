@@ -2,6 +2,7 @@ package com.witchatelier.core.magic.spell;
 
 import com.witchatelier.core.magic.SymbolShapes;
 import com.witchatelier.core.magic.SymbolShapes.Pixels;
+import com.witchatelier.core.magic.spell.Seal.Form;
 import java.util.Random;
 import org.jspecify.annotations.Nullable;
 
@@ -231,7 +232,7 @@ public final class SpellVisual {
         SpellVisual.Point other = aim.cross(side);
         double length = this.shape.size() * this.opening;
         double ring = this.shape.ring();
-        if (!(length < 0.05)) {
+        if (!(length < 0.005)) {
             if (this.shape.element() == SpellElement.EARTH) {
                 this.shards(18, ring * 1.5, 1.0 + 0.6 * this.shape.power(), 26.0);
                 this.dust(12, ring * 1.8);
@@ -1395,7 +1396,7 @@ public final class SpellVisual {
         WALL,
         BURST;
 
-        public static SpellVisual.Kind of(Seal.Form form, boolean reversed) {
+        public static SpellVisual.Kind of(Form form, boolean reversed) {
             return switch (form) {
                 case COLUMN -> reversed ? HALO : JET;
                 case LAUNCH -> JET;

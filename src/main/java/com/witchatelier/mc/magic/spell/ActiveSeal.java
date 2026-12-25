@@ -6,8 +6,11 @@ import com.witchatelier.core.magic.spell.SpellElement;
 import com.witchatelier.core.magic.spell.SpellGeometry;
 import com.witchatelier.core.magic.spell.SpellSign;
 import com.witchatelier.core.magic.spell.SpellVisual;
+import com.witchatelier.core.magic.spell.Seal.Form;
+import com.witchatelier.core.magic.spell.Seal.Overflow;
 import com.witchatelier.mc.magic.FaceProjection;
-import com.witchatelier.mc.magic.InkNetwork;
+import com.witchatelier.mc.magic.InkNetwork.SpellEndPayload;
+import com.witchatelier.mc.magic.InkNetwork.SpellVisualPayload;
 import java.util.BitSet;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -140,7 +143,7 @@ public final class ActiveSeal {
         this.caster = caster;
         this.normal = FaceProjection.normal(side);
         SpellVisual.Point aim = SpellGeometry.aim(seal);
-        this.aim = seal.form() == Seal.Form.RAIN
+        this.aim = seal.form() == Form.RAIN
             ? new Vec3(0.0, -1.0, 0.0)
             : this.normal.scale(aim.y()).add(FaceProjection.uAxis(side).scale(aim.x())).add(FaceProjection.vAxis(side).scale(aim.z()));
         this.firstAim = this.aim;
@@ -253,7 +256,7 @@ public final class ActiveSeal {
         this.asleep = false;
         if (this.seal.element().kin() == SpellElement.EARTH) {
             this.matterBehind = EarthMatter.under(level, this.center, this.side, this.seal.element(), this.influence.hardness() > 0.0);
-            this.barren = this.matterBehind == null && this.seal.form() != Seal.Form.CRUSH;
+            this.barren = this.matterBehind == null && this.seal.form() != Form.CRUSH;
             if (this.barren) {
                 return;
             }
@@ -385,61 +388,66 @@ public final class ActiveSeal {
                 this.follow(level);
             }
 
-            label76:
-            switch (this.seal.form()) {
-                case CRUSH:
-                    this.particles(level, this.center, 1, this.radius * 0.6);
-                    break;
-                case DISPERSION:
-                case RAW:
-                    this.disperse(level, touching);
-                    break;
-                case LEVITATION:
-                    this.levitate(level, touching);
-                    break;
-                case PARTITION:
-                    this.wall(level, touching);
-                    break;
-                case COLUMN:
-                    switch (this.seal.overflow()) {
-                        case NONE:
-                            this.column(level, touching);
-                            break label76;
-                        case HELD:
-                            this.radiate(level, touching);
-                            break label76;
-                        case WALL:
-                            this.wall(level, touching);
-                            break label76;
-                        case SURGE:
-                            this.surge(level, touching);
-                            break label76;
-                        case SPIKES:
-                            this.growSpikes(level);
-                            this.radiate(level, touching);
-                        default:
-                            break label76;
-                    }
-                case PULL:
-                    this.pull(level, touching);
-                    break;
-                case CONVERGENCE:
-                    this.converge(level, touching);
-                    break;
-                case RAIN:
-                    this.rain(level, touching);
-                    break;
-                case REFUSE:
-                    this.refuse(level, touching);
-                    break;
-                case LAUNCH:
-                    this.launch(level);
-                    break;
-                case PROJECTION:
-                    this.project(level, touching);
-                    break;
-                case ORB:
-                    this.fill(level, this.center.add(this.normal.scale(this.geometry.orbRadius())), this.geometry.orbRadius(), touching);
+            Vec3 exhaust = this.exhaust();
+            if (exhaust != null) {
+                this.blow(level, touching, exhaust, this.exhaustLength(), this.exhaustWidth());
+            } else {
+                label78:
+                switch (this.seal.form()) {
+                    case CRUSH:
+                        this.particles(level, this.center, 1, this.radius * 0.6);
+                        break;
+                    case DISPERSION:
+                    case RAW:
+                        this.disperse(level, touching);
+                        break;
+                    case LEVITATION:
+                        this.levitate(level, touching);
+                        break;
+                    case PARTITION:
+                        this.wall(level, touching);
+                        break;
+                    case COLUMN:
+                        switch (this.seal.overflow()) {
+                            case NONE:
+                                this.column(level, touching);
+                                break label78;
+                            case HELD:
+                                this.radiate(level, touching);
+                                break label78;
+                            case WALL:
+                                this.wall(level, touching);
+                                break label78;
+                            case SURGE:
+                                this.surge(level, touching);
+                                break label78;
+                            case SPIKES:
+                                this.growSpikes(level);
+                                this.radiate(level, touching);
+                            default:
+                                break label78;
+                        }
+                    case PULL:
+                        this.pull(level, touching);
+                        break;
+                    case CONVERGENCE:
+                        this.converge(level, touching);
+                        break;
+                    case RAIN:
+                        this.rain(level, touching);
+                        break;
+                    case REFUSE:
+                        this.refuse(level, touching);
+                        break;
+                    case LAUNCH:
+                        this.launch(level);
+                        break;
+                    case PROJECTION:
+                        this.project(level, touching);
+                        break;
+                    case ORB:
+                        this.fill(level, this.center.add(this.normal.scale(this.geometry.orbRadius())), this.geometry.orbRadius(), touching);
+                }
             }
 
             this.tricks.tick(level, touching);
@@ -509,14 +517,14 @@ public final class ActiveSeal {
             this.center.y,
             this.center.z,
             96.0,
-            new InkNetwork.SpellVisualPayload(this.id, this.wearer == null ? -1 : this.wearer.getId(), this.center, this.side, this.age, this.shape()),
+            new SpellVisualPayload(this.id, this.wearer == null ? -1 : this.wearer.getId(), this.center, this.side, this.age, this.shape()),
             new CustomPacketPayload[0]
         );
     }
 
     private void hide(ServerLevel level) {
         PacketDistributor.sendToPlayersNear(
-            level, null, this.center.x, this.center.y, this.center.z, 144.0, new InkNetwork.SpellEndPayload(this.id), new CustomPacketPayload[0]
+            level, null, this.center.x, this.center.y, this.center.z, 144.0, new SpellEndPayload(this.id), new CustomPacketPayload[0]
         );
     }
 
@@ -525,6 +533,21 @@ public final class ActiveSeal {
         SpellVisual.Shape shape = this.geometry.shape(aim, this.influence);
         if (this.wearer == null) {
             return shape;
+        }
+
+        Vec3 exhaust = this.exhaust();
+        if (exhaust != null) {
+            return new SpellVisual.Shape(
+                SpellVisual.Kind.JET,
+                shape.element(),
+                this.exhaustWidth(),
+                this.exhaustLength(),
+                shape.power(),
+                shape.spin(),
+                this.geometry.pierced(),
+                new SpellVisual.Point(exhaust.dot(FaceProjection.uAxis(this.side)), exhaust.dot(this.normal), exhaust.dot(FaceProjection.vAxis(this.side))),
+                false
+            );
         }
 
         Vec3 way = this.uAxis.scale(shape.aim().x()).add(this.normal.scale(shape.aim().y())).add(this.vAxis.scale(shape.aim().z()));
@@ -552,7 +575,7 @@ public final class ActiveSeal {
             this.center = this.wearer.position().add(0.0, 0.05, 0.0);
             this.uAxis = SoleThrust.right(this.wearer.getYRot());
             this.vAxis = SoleThrust.forward(this.wearer.getYRot()).scale(-1.0);
-            if (this.seal.form() != Seal.Form.RAIN) {
+            if (this.seal.form() != Form.RAIN) {
                 this.firstAim = this.normal.scale(this.drawnAim.y()).add(this.uAxis.scale(this.drawnAim.x())).add(this.vAxis.scale(this.drawnAim.z()));
                 if (!this.seal.follows()) {
                     this.aim = this.firstAim;
@@ -604,7 +627,29 @@ public final class ActiveSeal {
         }
     }
 
+    private @Nullable Vec3 exhaust() {
+        SoleThrust thrust = this.wearer != null && this.seal.element() != null && !this.seal.element().isSolid() ? this.thrust(0) : SoleThrust.NONE;
+        return thrust.isNone()
+            ? null
+            : this.uAxis.scale(-thrust.right()).add(this.normal.scale(-thrust.up())).add(this.vAxis.scale(thrust.forward())).normalize();
+    }
+
+    private double exhaustLength() {
+        return switch (this.seal.form()) {
+            case COLUMN -> this.seal.overflow() == Overflow.SURGE ? this.geometry.surgeHeight() : this.geometry.columnLength();
+            default -> Math.min(8.0, 2.0 + this.power);
+        };
+    }
+
+    private double exhaustWidth() {
+        return this.seal.form() == Form.COLUMN ? this.beam : 0.6 * this.radius;
+    }
+
     SoleThrust thrust() {
+        return this.thrust(this.age);
+    }
+
+    private SoleThrust thrust(int age) {
         double force = this.influence.force();
         if (this.wearer != null
             && !this.isInert()
@@ -637,22 +682,22 @@ public final class ActiveSeal {
                 default:
                     break;
                 case COLUMN:
-                    if (this.seal.overflow() == Seal.Overflow.NONE) {
+                    if (this.seal.overflow() == Overflow.NONE) {
                         speed = (0.35 + 0.35 * this.power) * force;
-                    } else if (this.seal.overflow() == Seal.Overflow.SURGE) {
+                    } else if (this.seal.overflow() == Overflow.SURGE) {
                         speed = 0.45 + 0.2 * this.power;
                         ceiling = this.geometry.surgeHeight();
                         aim = new SpellVisual.Point(0.0, 1.0, 0.0);
                     }
                     break;
                 case LAUNCH:
-                    speed = this.age < 5 ? Math.min(3.5, (0.9 + 0.4 * this.power) * Math.sqrt(this.seal.reach())) : 0.0;
+                    speed = age < 5 ? Math.min(3.5, (0.9 + 0.4 * this.power) * Math.sqrt(this.seal.reach())) : 0.0;
             }
 
             speed = Math.min(speed, 2.0) * way;
             return speed == 0.0
                 ? SoleThrust.NONE
-                : new SoleThrust((float)(aim.x() * speed), (float)(aim.y() * speed), (float)(-aim.z() * speed), (float)ceiling);
+                : new SoleThrust((float)(-aim.x() * speed), (float)(aim.y() * speed), (float)(aim.z() * speed), (float)ceiling);
         } else {
             return SoleThrust.NONE;
         }
@@ -763,7 +808,7 @@ public final class ActiveSeal {
     }
 
     private @Nullable Vec3 nearestTarget(ServerLevel level) {
-        double reach = this.seal.form() == Seal.Form.PROJECTION ? this.geometry.projectionLength() : Math.max(6.0, this.geometry.columnLength());
+        double reach = this.seal.form() == Form.PROJECTION ? this.geometry.projectionLength() : Math.max(6.0, this.geometry.columnLength());
         Vec3 from = this.center.add(this.normal.scale(0.2));
         return this.entities(level, this.around(reach), e -> e instanceof LivingEntity && e != this.caster)
             .stream()
@@ -912,51 +957,51 @@ public final class ActiveSeal {
         if (this.seal.element() == SpellElement.EARTH) {
             this.growPillar(level, length);
         } else {
-            double beamLength = SpellPath.length(level, this.center, this.aim, length, this.geometry.pierced());
-            Vec3 end = this.center.add(this.aim.scale(beamLength));
+            this.blow(level, touching, this.aim, length, this.beam);
+        }
+    }
 
-            for (double d = 0.3; d < beamLength; d += 1.5) {
-                this.particles(level, this.center.add(this.aim.scale(d)), 1, this.beam * 0.3);
+    private void blow(ServerLevel level, boolean touching, Vec3 aim, double length, double beam) {
+        double beamLength = SpellPath.length(level, this.center, aim, length, this.geometry.pierced());
+        Vec3 end = this.center.add(aim.scale(beamLength));
+
+        for (double d = 0.3; d < beamLength; d += 1.5) {
+            this.particles(level, this.center.add(aim.scale(d)), 1, beam * 0.3);
+        }
+
+        for (Entity entity : this.entities(level, new AABB(this.center, end).inflate(beam + 0.5), e -> true)) {
+            Vec3 to = middle(entity).subtract(this.center);
+            double along = Math.clamp(to.dot(aim), 0.0, beamLength);
+            if (to.distanceTo(aim.scale(along)) <= beam + entity.getBbWidth() / 2.0 + entity.getBbHeight() / 2.0) {
+                this.carry(
+                    entity, aim.scale((0.35 + 0.35 * this.power) * this.influence.force()), 0.4, this.center.add(aim.scale(beamLength / 2.0)), beamLength / 2.0
+                );
+                if (touching) {
+                    this.touch(level, entity);
+                }
+            }
+        }
+
+        if (touching) {
+            Set<BlockPos> reached = new HashSet<>();
+
+            for (double d = 0.5; d < beamLength; d++) {
+                reached.add(BlockPos.containing(this.center.add(aim.scale(d))));
             }
 
-            for (Entity entity : this.entities(level, new AABB(this.center, end).inflate(this.beam + 0.5), e -> true)) {
-                Vec3 to = middle(entity).subtract(this.center);
-                double along = Math.clamp(to.dot(this.aim), 0.0, beamLength);
-                if (to.distanceTo(this.aim.scale(along)) <= this.beam + entity.getBbWidth() / 2.0 + entity.getBbHeight() / 2.0) {
-                    this.carry(
-                        entity,
-                        this.aim.scale((0.35 + 0.35 * this.power) * this.influence.force()),
-                        0.4,
-                        this.center.add(this.aim.scale(beamLength / 2.0)),
-                        beamLength / 2.0
-                    );
-                    if (touching) {
-                        this.touch(level, entity);
-                    }
+            Vec3 tip = aim.scale(beamLength + 0.6);
+            BlockPos hitPos = BlockPos.containing(this.center.add(tip));
+            int r = (int)Math.ceil(beam);
+
+            for (BlockPos pos : BlockPos.betweenClosed(hitPos.offset(-r, -r, -r), hitPos.offset(r, r, r))) {
+                Vec3 to = Vec3.atCenterOf(pos).subtract(this.center);
+                double along = to.dot(aim);
+                if (Math.abs(along - beamLength) <= 1.0 && to.distanceTo(aim.scale(along)) <= Math.max(0.75, beam)) {
+                    reached.add(pos.immutable());
                 }
             }
 
-            if (touching) {
-                Set<BlockPos> reached = new HashSet<>();
-
-                for (double d = 0.5; d < beamLength; d++) {
-                    reached.add(BlockPos.containing(this.center.add(this.aim.scale(d))));
-                }
-
-                Vec3 tip = this.aim.scale(beamLength + 0.6);
-                BlockPos hitPos = BlockPos.containing(this.center.add(tip));
-                int r = (int)Math.ceil(this.beam);
-
-                for (BlockPos pos : BlockPos.betweenClosed(hitPos.offset(-r, -r, -r), hitPos.offset(r, r, r))) {
-                    Vec3 to = Vec3.atCenterOf(pos).subtract(this.center);
-                    double along = to.dot(this.aim);
-                    if (Math.abs(along - beamLength) <= 1.0 && to.distanceTo(this.aim.scale(along)) <= Math.max(0.75, this.beam)) {
-                        reached.add(pos.immutable());
-                    }
-                }
-
-                reached.forEach(posx -> this.soak(level, posx));
-            }
+            reached.forEach(posx -> this.soak(level, posx));
         }
     }
 
@@ -1498,9 +1543,10 @@ public final class ActiveSeal {
             case COLUMN -> this.seal.reversed() ? 0.5 : this.geometry.columnLength();
             default -> 0.5;
         };
+        Vec3 exhaust = this.exhaust();
 
         for (double d = length; d > 0.0; d -= 4.0) {
-            this.conjure(level, BlockPos.containing(this.center.add(this.aim.scale(d))), light);
+            this.conjure(level, BlockPos.containing(this.center.add((exhaust == null ? this.aim : exhaust).scale(d))), light);
         }
 
         this.conjure(level, BlockPos.containing(this.center.add(this.normal.scale(0.4))), light);

@@ -668,7 +668,7 @@
   "message.witch_atelier.soles.blank": "Rien n'est dessiné sous vos pieds",
   "message.witch_atelier.soles.open": "Aucun anneau ne se ferme sous vos pieds",
   "codex.witch_atelier.advanced.soles.title": "Sous les semelles",
-  "codex.witch_atelier.advanced.soles": "Un anneau peut aussi être à cheval sur vos deux pieds. Prenez le pinceau dans une main, des bottes dans l'autre, et dessinez dessous.\n\nPieds écartés, l'anneau est coupé. Pieds joints, il se ferme et le sort part. Il s'arrête dès que vous les écartez, et vous retombez.\n\nLe sort vous suit et vous épargne. L'encre s'use pendant ce temps.",
+  "codex.witch_atelier.advanced.soles": "Un anneau peut aussi être à cheval sur vos deux pieds. Prenez le pinceau dans une main, des bottes dans l'autre, et dessinez dessous.\n\nPieds écartés, l'anneau est coupé. Pieds joints, il se ferme et le sort part. Il s'arrête dès que vous les écartez, et vous retombez.\n\nLe sort vous suit et vous épargne : il souffle vers le bas, ce qui vous pousse vers le haut. L'encre s'use pendant ce temps.",
   "command.witch_atelier.reference.no_boots": "Prenez des bottes en main ou enfilez-les",
   "command.witch_atelier.reference.no_room_boots": "Ce sceau est trop grand pour des semelles",
   "codex.witch_atelier.demo.feet_apart": "Pieds écartés",
