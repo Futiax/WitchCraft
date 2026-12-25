@@ -6,7 +6,9 @@ import com.witchatelier.core.magic.MasteryProgress;
 import com.witchatelier.core.magic.SymbolCatalog;
 import com.witchatelier.core.magic.MasteryProgress.PracticeOutcome;
 import com.witchatelier.core.magic.spell.SpellElement;
-import com.witchatelier.core.magic.spell.SpellVisual;
+import com.witchatelier.core.magic.spell.SpellVisual.Kind;
+import com.witchatelier.core.magic.spell.SpellVisual.Point;
+import com.witchatelier.core.magic.spell.SpellVisual.Shape;
 import com.witchatelier.mc.item.MagicPenItem;
 import com.witchatelier.mc.magic.ChunkInkData.FaceKey;
 import com.witchatelier.mc.magic.InkInventoryHelper.InkSupply;
@@ -48,11 +50,12 @@ public final class InkNetwork {
     }
 
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("5");
+        PayloadRegistrar registrar = event.registrar("6");
         registrar.playToServer(InkNetwork.InkStrokePayload.TYPE, InkNetwork.InkStrokePayload.STREAM_CODEC, InkNetwork::handleInkStroke);
         registrar.playToServer(InkNetwork.ClearFaceInkPayload.TYPE, InkNetwork.ClearFaceInkPayload.STREAM_CODEC, InkNetwork::handleClearFace);
         registrar.playToServer(InkNetwork.SubmitDrawingPayload.TYPE, InkNetwork.SubmitDrawingPayload.STREAM_CODEC, InkNetwork::handleSubmitDrawing);
         registrar.playToServer(InkNetwork.TraceSymbolPayload.TYPE, InkNetwork.TraceSymbolPayload.STREAM_CODEC, InkNetwork::handleTraceSymbol);
+        registrar.playToServer(InkNetwork.SoleGlidePayload.TYPE, InkNetwork.SoleGlidePayload.STREAM_CODEC, InkNetwork::handleSoleGlide);
         registrar.playToServer(InkNetwork.JoinFeetPayload.TYPE, InkNetwork.JoinFeetPayload.STREAM_CODEC, InkNetwork::handleJoinFeet);
         registrar.playToClient(InkNetwork.FaceInkUpdatePayload.TYPE, InkNetwork.FaceInkUpdatePayload.STREAM_CODEC);
         registrar.playToClient(InkNetwork.ChunkInkSyncPayload.TYPE, InkNetwork.ChunkInkSyncPayload.STREAM_CODEC);
@@ -180,6 +183,12 @@ public final class InkNetwork {
             if (changed[0] > 0 && !payload.erase()) {
                 payForInk(player, changed[0]);
             }
+        }
+    }
+
+    private static void handleSoleGlide(InkNetwork.SoleGlidePayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            JoinedFeet.glide(player, payload.gliding());
         }
     }
 
@@ -476,6 +485,18 @@ public final class InkNetwork {
         }
     }
 
+    public record SoleGlidePayload(boolean gliding) implements CustomPacketPayload {
+        public static final Type<InkNetwork.SoleGlidePayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("witch_atelier", "sole_glide"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, InkNetwork.SoleGlidePayload> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.BOOL, InkNetwork.SoleGlidePayload::gliding, InkNetwork.SoleGlidePayload::new
+        );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     public record SoleThrustPayload(SoleThrust thrust) implements CustomPacketPayload {
         public static final Type<InkNetwork.SoleThrustPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("witch_atelier", "sole_thrust"));
         public static final StreamCodec<RegistryFriendlyByteBuf, InkNetwork.SoleThrustPayload> STREAM_CODEC = StreamCodec.composite(
@@ -500,7 +521,7 @@ public final class InkNetwork {
         }
     }
 
-    public record SpellVisualPayload(int id, int wearer, Vec3 center, Direction face, int age, SpellVisual.Shape shape) implements CustomPacketPayload {
+    public record SpellVisualPayload(int id, int wearer, boolean gliding, Vec3 center, Direction face, int age, Shape shape) implements CustomPacketPayload {
         public static final Type<InkNetwork.SpellVisualPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("witch_atelier", "spell_visual"));
         public static final StreamCodec<RegistryFriendlyByteBuf, InkNetwork.SpellVisualPayload> STREAM_CODEC = StreamCodec.of(
             (buf, payload) -> payload.write(buf), InkNetwork.SpellVisualPayload::read
@@ -509,6 +530,7 @@ public final class InkNetwork {
         private void write(RegistryFriendlyByteBuf buf) {
             buf.writeVarInt(this.id);
             buf.writeVarInt(this.wearer);
+            buf.writeBoolean(this.gliding);
             Vec3.STREAM_CODEC.encode(buf, this.center);
             Direction.STREAM_CODEC.encode(buf, this.face);
             buf.writeVarInt(this.age);
@@ -527,19 +549,21 @@ public final class InkNetwork {
         private static InkNetwork.SpellVisualPayload read(RegistryFriendlyByteBuf buf) {
             int id = buf.readVarInt();
             int wearer = buf.readVarInt();
+            boolean gliding = buf.readBoolean();
             Vec3 center = Vec3.STREAM_CODEC.decode(buf);
             Direction face = Direction.STREAM_CODEC.decode(buf);
             int age = buf.readVarInt();
-            SpellVisual.Kind kind = buf.readEnum(SpellVisual.Kind.class);
+            Kind kind = buf.readEnum(Kind.class);
             int element = buf.readVarInt();
             if (element >= 0 && element <= SpellElement.values().length) {
                 return new InkNetwork.SpellVisualPayload(
                     id,
                     wearer,
+                    gliding,
                     center,
                     face,
                     age,
-                    new SpellVisual.Shape(
+                    new Shape(
                         kind,
                         element == 0 ? null : SpellElement.values()[element - 1],
                         buf.readFloat(),
@@ -547,7 +571,7 @@ public final class InkNetwork {
                         buf.readFloat(),
                         buf.readFloat(),
                         buf.readFloat(),
-                        new SpellVisual.Point(buf.readFloat(), buf.readFloat(), buf.readFloat()),
+                        new Point(buf.readFloat(), buf.readFloat(), buf.readFloat()),
                         false
                     )
                 );

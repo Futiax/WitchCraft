@@ -36,6 +36,8 @@ public final class FeetClientEvents {
     public static final KeyMapping JOIN_FEET = new KeyMapping("key.witch_atelier.join_feet", 25, CATEGORY);
     private static boolean joined = false;
     private static SoleThrust thrust = SoleThrust.NONE;
+    private static boolean gliding = false;
+    private static final double TAKE_OFF = 1.5;
 
     private FeetClientEvents() {
     }
@@ -74,16 +76,29 @@ public final class FeetClientEvents {
             && !player.getAbilities().flying
             && !player.isPassenger()) {
             Vec2 wish = player.onGround() ? Vec2.ZERO : player.input.getMoveVector();
-            player.setDeltaMovement(thrust.apply(player.getDeltaMovement(), player.getYRot(), heightOf(player), wish.x, wish.y));
+            double height = heightOf(player);
+            lean(wish.y > 0.0F && thrust.canGlide() && !player.isInWater() && (gliding || height >= 1.5));
+            player.setDeltaMovement(
+                gliding
+                    ? thrust.glide(player.getDeltaMovement(), player.getLookAngle(), player.getYRot(), height, wish.x)
+                    : thrust.apply(player.getDeltaMovement(), player.getYRot(), height, wish.x, wish.y)
+            );
             player.resetFallDistance();
+        } else {
+            if (event.getEntity() == Minecraft.getInstance().player) {
+                lean(false);
+            }
+        }
+    }
+
+    private static void lean(boolean wanted) {
+        if (wanted != gliding) {
+            gliding = wanted;
+            ClientPacketDistributor.sendToServer(new InkNetwork.SoleGlidePayload(gliding), new CustomPacketPayload[0]);
         }
     }
 
     private static double heightOf(LocalPlayer player) {
-        if (thrust.ceiling() <= 0.0F) {
-            return 0.0;
-        }
-
         Vec3 feet = player.position();
         Vec3 below = feet.add(0.0, -thrust.ceiling() - 2.0, 0.0);
         HitResult hit = player.level().clip(new ClipContext(feet, below, Block.COLLIDER, Fluid.NONE, player));
@@ -94,12 +109,14 @@ public final class FeetClientEvents {
     public static void onLoggingOut(LoggingOut event) {
         joined = false;
         thrust = SoleThrust.NONE;
+        gliding = false;
     }
 
     @SubscribeEvent
     public static void onRespawn(Clone event) {
         joined = false;
         thrust = SoleThrust.NONE;
+        gliding = false;
     }
 
     @SubscribeEvent

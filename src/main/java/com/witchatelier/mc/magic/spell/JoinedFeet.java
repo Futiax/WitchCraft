@@ -103,6 +103,10 @@ public final class JoinedFeet {
         }
     }
 
+    public static void glide(ServerPlayer player, boolean gliding) {
+        seals(player).forEach(seal -> seal.glide(gliding));
+    }
+
     public static boolean areJoined(ServerPlayer player) {
         return JOINED.containsKey(player.getUUID());
     }

@@ -668,7 +668,7 @@
   "message.witch_atelier.soles.blank": "Nothing is drawn under your feet",
   "message.witch_atelier.soles.open": "No ring closes under your feet",
   "codex.witch_atelier.advanced.soles.title": "Under the soles",
-  "codex.witch_atelier.advanced.soles": "A ring can also lie across your own two feet.\n\nFeet apart, it is cut. Feet together, it closes and the spell starts. It stops as soon as you part them, and down you go.\n\nThe spell follows you and spares you: it blows downwards, which pushes you upwards. When it leans to a side, you go to the other.",
+  "codex.witch_atelier.advanced.soles": "A ring can also lie across your own two feet.\n\nFeet apart, it is cut. Feet together, it closes and the spell starts. It stops as soon as you part them, and down you go.\n\nThe spell follows you and spares you: it blows downwards, which pushes you upwards. In the air, move forward: you lean and dash where you look.",
   "command.witch_atelier.reference.no_boots": "Hold a pair of boots, or wear them",
   "command.witch_atelier.reference.no_room_boots": "This seal is too large for soles",
   "codex.witch_atelier.demo.feet_apart": "Feet apart",
