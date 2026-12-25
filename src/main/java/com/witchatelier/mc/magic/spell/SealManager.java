@@ -13,6 +13,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IntSummaryStatistics;
@@ -24,6 +25,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.Map.Entry;
+import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -77,6 +79,14 @@ public final class SealManager {
 
     public static List<ActiveSeal> seals(ServerLevel level) {
         return List.copyOf(SEALS.getOrDefault(level, List.of()));
+    }
+
+    static @Nullable ActiveSeal nearest(ServerLevel level, ActiveSeal from, Predicate<ActiveSeal> fits) {
+        return SEALS.getOrDefault(level, List.of())
+            .stream()
+            .filter(s -> s != from && !s.isInert() && !s.isDisturbed() && s.caster().getUUID().equals(from.caster().getUUID()) && fits.test(s))
+            .min(Comparator.comparingDouble(s -> s.center().distanceToSqr(from.center())))
+            .orElse(null);
     }
 
     public static void onLevelTick(Post event) {

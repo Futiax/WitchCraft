@@ -106,6 +106,38 @@ public record Seal(
         return Math.hypot(aimed[0], aimed[1]) > 0.0 && this.isAimable() ? aimed : this.drift();
     }
 
+    public boolean follows() {
+        if (this.count(SpellSign.CROSSHAIR) + this.count(SpellSign.POINTING) > 0) {
+            switch (this.form()) {
+                case COLUMN:
+                    if (!this.reversed()) {
+                        return true;
+                    }
+                    break;
+                case LAUNCH:
+                case PROJECTION:
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    public boolean covers(double u, double v) {
+        List<Seal.Sign> regions = this.signs.stream().filter(s -> s.type() == SpellSign.REGIONS).toList();
+        if (regions.isEmpty()) {
+            return true;
+        } else {
+            double[] drift = drift(regions);
+            if (!(Math.hypot(drift[0], drift[1]) > 0.5) || regions.size() <= 1 && this.towardsCenter(regions.getFirst()) != 0.0) {
+                boolean outside = regions.stream().mapToDouble(this::towardsCenter).sum() < 0.0;
+                return Math.hypot(u, v) > this.side / 64.0 == outside;
+            } else {
+                return drift[0] * u + drift[1] * v > 0.0;
+            }
+        }
+    }
+
     private boolean isAimable() {
         return switch (this.form()) {
             case COLUMN, LEVITATION, REFUSE, LAUNCH, PROJECTION -> true;
@@ -145,9 +177,17 @@ public record Seal(
         return 1.0 + 0.35 * Math.min(4, this.count(SpellSign.EXPANSION));
     }
 
+    public double stretch() {
+        return 1.0 + 0.4 * Math.min(4, this.count(SpellSign.STRETCH));
+    }
+
+    double thinning() {
+        return Math.pow(0.88, Math.min(4, this.count(SpellSign.STRETCH)));
+    }
+
     public double reach() {
         double length = this.mainSigns().stream().mapToDouble(Seal.Sign::length).average().orElse(this.side * 0.21875);
-        return Math.clamp(length / (this.side * 0.21875), 0.5, 2.0) * this.expansion() * (1.0 + 0.25 * this.sights());
+        return Math.clamp(length / (this.side * 0.21875), 0.5, 2.0) * this.expansion() * this.stretch() * (1.0 + 0.25 * this.sights());
     }
 
     public int sights() {
@@ -184,7 +224,7 @@ public record Seal(
 
     public int durationTicks() {
         double neatness = this.precision() / 100.0;
-        return (int)Math.round(20.0 * (8.0 + 52.0 * neatness * neatness * (0.4 + 0.6 * this.balance())));
+        return (int)Math.round(20.0 * (8.0 + 52.0 * neatness * neatness * (0.4 + 0.6 * (this.count(SpellSign.STABILITY) > 0 ? 1.0 : this.balance()))));
     }
 
     public boolean sameSpell(Seal other) {
@@ -203,7 +243,8 @@ public record Seal(
         LAUNCH,
         PROJECTION,
         RAIN,
-        ORB;
+        ORB,
+        PARTITION;
 
         private static Seal.Form of(SpellSign sign) {
             return valueOf(sign.name());

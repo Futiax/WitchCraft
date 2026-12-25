@@ -1,5 +1,7 @@
 package com.witchatelier.core.magic.spell;
 
+import com.witchatelier.core.magic.SymbolShapes;
+import com.witchatelier.core.magic.SymbolShapes.Pixels;
 import java.util.Random;
 import org.jspecify.annotations.Nullable;
 
@@ -26,6 +28,20 @@ public final class SpellVisual {
     private static final SpellVisual.Palette SMOKE = new SpellVisual.Palette(10724264, 8092546, 5592412, 3421242);
     private static final SpellVisual.Palette FLICKER = new SpellVisual.Palette(16776168, 16770458, 16758861, 13199902);
     private static final SpellVisual.Palette CLOUD = new SpellVisual.Palette(16777215, 16120060, 14477040, 11846612);
+    private static final SpellVisual.Palette STEEL = new SpellVisual.Palette(16777215, 14870770, 11122124, 6714255);
+    private static final SpellVisual.Palette SWELL = new SpellVisual.Palette(15925247, 12446702, 7652306, 3967654);
+    private static final SpellVisual.Palette GUIDE = new SpellVisual.Palette(16777215, 14676991, 9425151, 4161504);
+    private static final SpellVisual.Palette CALL = new SpellVisual.Palette(16777215, 16770032, 16754380, 13195923);
+    private static final SpellVisual.Palette GLASS = new SpellVisual.Palette(16777215, 14546687, 10476786, 6005705);
+    private static final SpellVisual.Palette DOOR = new SpellVisual.Palette(16777215, 15326207, 11834357, 6176696);
+    private static final SpellVisual.Palette FEATHER = new SpellVisual.Palette(16777215, 15267071, 11128299, 6525885);
+    private static final SpellVisual.Palette SCALE = new SpellVisual.Palette(16774102, 16757611, 15229487, 9380888);
+    private static final SpellVisual.Palette PETAL = new SpellVisual.Palette(16777215, 16767462, 16752059, 13063295);
+    private static final SpellVisual.Palette WATER_PETAL = new SpellVisual.Palette(16777215, 13824511, 8833266, 4225476);
+    private static final SpellVisual.Palette GOLDEN = new SpellVisual.Palette(16777215, 16773296, 16764764, 13666850);
+    private static final SpellVisual.Palette CHESTNUT = new SpellVisual.Palette(16773596, 15318666, 12155717, 7619871);
+    private static final SpellVisual.Palette DUSK = new SpellVisual.Palette(16777215, 14472959, 10260704, 5523355);
+    private static final SpellVisual.Palette MOSS = new SpellVisual.Palette(16187376, 13232308, 8829292, 4946493);
     private static final SpellVisual.Palette BARE = new SpellVisual.Palette(16777215, 14476543, 11122928, 7240644);
     private final SpellVisual.Shape shape;
     private final double time;
@@ -93,6 +109,56 @@ public final class SpellVisual {
                 case CLOUD:
                     var10001 = CLOUD;
                     break;
+                case SWORD:
+                    var10001 = STEEL;
+                    break;
+                case WAVES:
+                    var10001 = SWELL;
+                    break;
+                case GUIDANCE:
+                    var10001 = GUIDE;
+                    break;
+                case CALLING:
+                    var10001 = CALL;
+                    break;
+                case BRIDGE:
+                    var10001 = GLASS;
+                    break;
+                case DOORWAY:
+                    var10001 = DOOR;
+                    break;
+                case BIRD:
+                    var10001 = FEATHER;
+                    break;
+                case DRAGON:
+                    var10001 = SCALE;
+                    break;
+                case FLOWER:
+                    var10001 = PETAL;
+                    break;
+                case WATER_DRAGON_FLOWER:
+                case WATER_ROSE:
+                case FISH:
+                    var10001 = WATER_PETAL;
+                    break;
+                case LIGHT_FLOWER:
+                case TORCHSTAG:
+                case LIONGOAT:
+                    var10001 = GOLDEN;
+                    break;
+                case HORSE:
+                case FRILLRAM:
+                    var10001 = CHESTNUT;
+                    break;
+                case OWLCAT:
+                    var10001 = DUSK;
+                    break;
+                case SCALEWOLF:
+                    var10001 = STEEL;
+                    break;
+                case VALANCE_LEECH:
+                    var10001 = MOSS;
+                    break;
                 default:
                     throw new MatchException(null, null);
             }
@@ -111,13 +177,18 @@ public final class SpellVisual {
                     visual.jet();
                     break;
                 case SPREAD:
-                    visual.spread();
+                    if (shape.element() == null
+                        || !shape.element().isFigure() && shape.element() != SpellElement.WAVES && shape.element() != SpellElement.DOORWAY) {
+                        visual.spread();
+                    }
                     break;
                 case HALO:
                     visual.halo();
                     break;
                 case ORB:
-                    visual.orb();
+                    if (shape.element() == null || !shape.element().isFigure()) {
+                        visual.orb();
+                    }
                     break;
                 case STREAM:
                     visual.stream();
@@ -134,8 +205,15 @@ public final class SpellVisual {
                 case SHOT:
                     visual.shot();
                     break;
+                case WALL:
+                    visual.wall();
+                    break;
                 case BURST:
                     visual.burst();
+            }
+
+            if (shape.element() != null && shape.kind() != SpellVisual.Kind.BURST) {
+                visual.wonders(shape.element());
             }
 
             if (shape.element() == SpellElement.SMOKE || shape.element() == SpellElement.CLOUD) {
@@ -653,6 +731,217 @@ public final class SpellVisual {
         }
     }
 
+    private void wall() {
+        double height = this.shape.size() * this.opening;
+        double half = this.shape.inwards();
+        double far = this.shape.ring() + 0.6;
+        SpellVisual.Point out = this.shape.aim();
+        SpellVisual.Point along = new SpellVisual.Point(-out.z(), 0.0, out.x());
+        double length = half > 0.0 ? 2.0 * half : (Math.PI * 2) * far;
+        boolean blocks = this.shape.element().isSolid() || this.shape.element() == SpellElement.ICE;
+        int count = Math.min(120, (int)((blocks ? 6.0 : 12.0) * length));
+
+        for (int i = 0; i < count; i++) {
+            double period = 16.0 + 12.0 * noise(i, 3);
+            double life = this.life(period, noise(i, 4));
+            Random random = this.random(i, period, noise(i, 4));
+            double where = random.nextDouble();
+            SpellVisual.Point outwards = half > 0.0 ? out : around((Math.PI * 2) * where);
+            SpellVisual.Point foot = half > 0.0 ? out.times(far).plus(along, half * (2.0 * where - 1.0)) : outwards.times(far);
+            double fades = fade(life, 0.15, 0.3);
+            if (blocks) {
+                this.cube(
+                    foot.plus(outwards, 0.6).plus(SpellVisual.Point.UP, 0.1 + 0.4 * life), 0.05 + 0.06 * life, this.palette.step(0.3 + 0.5 * life), 0.5 * fades
+                );
+            } else if (this.is(SpellElement.FIRE)) {
+                this.tongue(foot, SpellVisual.Point.UP, height * (0.6 + 0.5 * random.nextDouble()), 0.16, fades, i, 0.35 * life);
+            } else if (this.is(SpellElement.WATER)) {
+                this.drop(foot.plus(SpellVisual.Point.UP, height * (1.0 - life * life)), SpellVisual.Point.UP.times(-1.0), 0.09, fades);
+            } else if (this.is(SpellElement.WIND)) {
+                SpellVisual.Point ahead = half > 0.0 ? along : new SpellVisual.Point(-outwards.z(), 0.0, outwards.x());
+                SpellVisual.Strip strip = new SpellVisual.Strip(8);
+
+                for (int k = 0; k <= 8; k++) {
+                    strip.add(
+                        foot.plus(ahead, 0.18 * k).plus(SpellVisual.Point.UP, height * life + 0.05 * k),
+                        0.07 * Math.sin(Math.PI * k / 8.0),
+                        this.palette.at(0.2 + 0.07 * k),
+                        0.8 * fades
+                    );
+                }
+
+                strip.draw();
+            } else {
+                SpellVisual.Point top = foot.plus(SpellVisual.Point.UP, height * (0.5 + 0.5 * random.nextDouble()));
+                SpellVisual.Strip strip = new SpellVisual.Strip(6);
+
+                for (int k = 0; k <= 6; k++) {
+                    strip.add(foot.plus(top.minus(foot), k / 6.0), 0.05, this.palette.at(0.1 + 0.12 * k), 0.7 * fades * (1.0 - k / 7.0));
+                }
+
+                strip.draw();
+            }
+        }
+
+        for (int i = 0; i < 8 && half == 0.0; i++) {
+            this.glow(around((Math.PI * 2) * i / 8.0).times(far).plus(SpellVisual.Point.UP, 0.4 * height), 0.6 * height, this.palette.edge(), 0.2);
+        }
+
+        for (int i = 0; i < 4 && half > 0.0; i++) {
+            this.glow(out.times(far).plus(along, half * (i / 1.5 - 1.0)).plus(SpellVisual.Point.UP, 0.4 * height), 0.6 * height, this.palette.edge(), 0.25);
+        }
+    }
+
+    private void wonders(SpellElement element) {
+        if (element.isFigure()) {
+            this.figure(element);
+        } else {
+            switch (element) {
+                case SWORD:
+                    this.blades();
+                    break;
+                case WAVES:
+                    double reach = this.wonderReach();
+
+                    for (int i = 0; i < 4; i++) {
+                        double t = this.life(48.0, i / 4.0);
+                        double crest = 0.25 + (0.3 + 0.15 * this.shape.power()) * Math.sin(Math.PI * t);
+                        this.hoop(SpellVisual.Point.UP.times(crest), SpellVisual.Point.UP, 0.2 + reach * t, 0.22, this.palette.at(t), 0.9 * fade(t, 0.15, 0.3));
+                        this.hoop(
+                            SpellVisual.Point.UP.times(0.5 * crest),
+                            SpellVisual.Point.UP,
+                            0.35 + reach * t,
+                            0.16,
+                            this.palette.edge(),
+                            0.6 * fade(t, 0.15, 0.3)
+                        );
+                    }
+                    break;
+                case GUIDANCE:
+                    SpellVisual.Point way = new SpellVisual.Point(this.shape.aim().x(), 0.0, this.shape.aim().z());
+                    SpellVisual.Point ahead = way.length() < 0.1 ? new SpellVisual.Point(0.0, 0.0, -1.0) : way.unit();
+                    SpellVisual.Point side = new SpellVisual.Point(-ahead.z(), 0.0, ahead.x());
+
+                    for (int i = 0; i < 3; i++) {
+                        double t = this.life(30.0, i / 3.0);
+                        SpellVisual.Point tip = ahead.times(this.wonderReach() * t).plus(SpellVisual.Point.UP, 0.35);
+
+                        for (int k = 0; k <= 5; k++) {
+                            double wing = 0.09 * k * (1.0 + 0.4 * this.shape.power());
+                            this.cube(tip.plus(ahead, -wing).plus(side, wing), 0.06, this.palette.step(0.12 * k), fade(t, 0.1, 0.3));
+                            this.cube(tip.plus(ahead, -wing).plus(side, -wing), 0.06, this.palette.step(0.12 * k), fade(t, 0.1, 0.3));
+                        }
+                    }
+                    break;
+                case CALLING:
+                    for (int i = 0; i < 4; i++) {
+                        double t = this.life(40.0, i / 4.0);
+                        this.hoop(
+                            SpellVisual.Point.UP.times(0.3 + 0.8 * t),
+                            SpellVisual.Point.UP,
+                            this.shape.ring() * (0.3 + 2.4 * ease(t)),
+                            0.14,
+                            this.palette.at(t),
+                            0.8 * fade(t, 0.1, 0.5)
+                        );
+                    }
+                case BRIDGE:
+                default:
+                    break;
+                case DOORWAY:
+                    double ring = this.shape.ring() * this.opening;
+
+                    for (int i = 0; i < 7; i++) {
+                        SpellVisual.Strip strip = new SpellVisual.Strip(16);
+
+                        for (int k = 0; k <= 16; k++) {
+                            double t = k / 16.0;
+                            strip.add(
+                                around((Math.PI * 2) * i / 7.0 + 2.6 * t - this.time * 0.08)
+                                    .times(ring * (1.0 - 0.95 * t))
+                                    .plus(SpellVisual.Point.UP, 0.1 + 0.25 * (1.0 - t)),
+                                0.05 + 0.05 * ring,
+                                this.palette.at(1.0 - 0.9 * t),
+                                0.85 * fade(t, 0.1, 0.05)
+                            );
+                        }
+
+                        strip.draw();
+                    }
+
+                    this.glow(SpellVisual.Point.UP.times(0.15), ring * 0.9, this.palette.heart(), 0.7);
+            }
+        }
+    }
+
+    private double wonderReach() {
+        return switch (this.shape.kind()) {
+            case SPREAD, STREAM, RAIN, BALL -> this.shape.size();
+            default -> 1.0 + this.shape.ring();
+        } * this.opening;
+    }
+
+    private void blades() {
+        int count = Math.min(8, 3 + (int)this.shape.power());
+        double blade = 0.7 + 0.25 * this.shape.power();
+        double high = this.shape.kind() != SpellVisual.Kind.ORB && this.shape.kind() != SpellVisual.Kind.STAR ? 0.4 : this.shape.size() * this.opening;
+
+        for (int i = 0; i < count; i++) {
+            SpellVisual.Point out = around((Math.PI * 2) * i / count + this.time * 0.09);
+            SpellVisual.Point across = new SpellVisual.Point(-out.z(), 0.0, out.x());
+            SpellVisual.Point tip = out.times(this.shape.ring() * 0.9 + 0.2).plus(SpellVisual.Point.UP, high + 0.08 * Math.sin(this.time * 0.15 + i));
+
+            for (double d = 0.0; d < blade; d += 0.0625) {
+                this.cube(tip.plus(SpellVisual.Point.UP, d * this.opening), d < 0.1 ? 0.035 : 0.06, this.palette.step(0.1 + 0.4 * d / blade), 1.0);
+            }
+
+            SpellVisual.Point guard = tip.plus(SpellVisual.Point.UP, blade * this.opening);
+
+            for (int k = -2; k <= 2; k++) {
+                this.cube(guard.plus(across, k * 2.0 * 0.0625), 0.06, this.palette.step(0.9), 1.0);
+            }
+
+            this.cube(guard.plus(SpellVisual.Point.UP, 0.12), 0.045, this.palette.step(1.0), 1.0);
+            this.cube(guard.plus(SpellVisual.Point.UP, 0.22), 0.045, this.palette.step(1.0), 1.0);
+        }
+    }
+
+    private void figure(SpellElement element) {
+        Pixels art = SymbolShapes.versions(element.symbolId()).getFirst();
+        double cell = 0.0625 * Math.clamp(Math.round(1.0 + 0.5 * this.shape.power()), 1, 5);
+        double lean = Math.sqrt(0.5);
+        SpellVisual.Point up = new SpellVisual.Point(0.0, lean, -lean);
+        SpellVisual.Point front = new SpellVisual.Point(0.0, lean, lean);
+        double tall = art.height() * cell;
+
+        double high = switch (this.shape.kind()) {
+            case ORB, STAR -> this.shape.size();
+            default -> 0.5;
+            case BALL -> this.shape.size() - 0.5 * tall * lean;
+        };
+        SpellVisual.Point foot = SpellVisual.Point.UP.times((high + 0.06 * Math.sin(this.time * 0.1)) * this.opening);
+        boolean wings = element == SpellElement.BIRD || element == SpellElement.DRAGON || element == SpellElement.VALANCE_LEECH;
+
+        for (int v = 0; v < art.height(); v++) {
+            for (int u = 0; u < art.width(); u++) {
+                if (art.isSet(u, v)) {
+                    double across = u + 0.5 - art.width() / 2.0;
+                    double beat = wings
+                        ? 0.16 * Math.abs(across) * Math.sin(this.time * 0.28)
+                        : (element == SpellElement.FISH ? 0.6 * Math.sin(this.time * 0.25 + 0.5 * across) : 0.3 * Math.sin(this.time * 0.12 + 0.35 * across));
+                    SpellVisual.Point at = foot.plus(up, (art.height() - v - 0.5) * cell)
+                        .plus(new SpellVisual.Point(across * cell, 0.0, tall * lean * 0.5))
+                        .plus(front, beat * cell);
+                    this.cube(
+                        at, 0.5 * cell, this.palette.step(0.15 + 0.55 * v / art.height() + 0.08 * noise(u * 31 + v, (int)(this.time / 6.0))), this.opening
+                    );
+                }
+            }
+        }
+
+        this.glow(foot.plus(SpellVisual.Point.UP, 0.5 * tall * lean), 0.7 * tall, this.palette.edge(), 0.3);
+    }
+
     private void puffs() {
         double size = this.shape.size() * this.opening;
         boolean along = this.shape.kind() == SpellVisual.Kind.JET;
@@ -1133,6 +1422,7 @@ public final class SpellVisual {
         RAIN,
         BALL,
         SHOT,
+        WALL,
         BURST;
 
         public static SpellVisual.Kind of(Seal.Form form, boolean reversed) {
@@ -1147,6 +1437,7 @@ public final class SpellVisual {
                 case CONVERGENCE -> STAR;
                 case CRUSH -> BURST;
                 case RAIN -> RAIN;
+                case PARTITION -> WALL;
             };
         }
     }

@@ -12,6 +12,7 @@ public enum SpellSign {
     PROJECTION("projection", SpellSign.Role.DIRECTED_FORM, false, false),
     RAIN("rain", SpellSign.Role.FORM),
     ORB("orb", SpellSign.Role.FORM),
+    PARTITION("partition", SpellSign.Role.DIRECTED_FORM, false, false),
     REPETITION("repetition_sign", SpellSign.Role.MODIFIER),
     STRENGTHENING("strengthening", SpellSign.Role.MODIFIER),
     EXPANSION("expansion", SpellSign.Role.MODIFIER),
@@ -27,7 +28,25 @@ public enum SpellSign {
     WIND("wind_sign", SpellSign.Role.MODIFIER),
     PURIFICATION("purification_sign", SpellSign.Role.MODIFIER),
     SIGHTS("sights_set", SpellSign.Role.MODIFIER, false, false),
-    COIL("coil", SpellSign.Role.MODIFIER);
+    COIL("coil", SpellSign.Role.MODIFIER),
+    REGIONS("regions", SpellSign.Role.MODIFIER),
+    CROSSHAIR("crosshair", SpellSign.Role.MODIFIER),
+    POINTING("pointing", SpellSign.Role.MODIFIER),
+    SELECTION("selection", SpellSign.Role.MODIFIER),
+    DIAMOND("diamond", SpellSign.Role.MODIFIER),
+    PUPPETS("dancing_puppets", SpellSign.Role.MODIFIER),
+    AIR("aeriforms_defined", SpellSign.Role.MODIFIER),
+    ENTWINING("entwining", SpellSign.Role.MODIFIER),
+    LINK("link", SpellSign.Role.MODIFIER),
+    STABILITY("stability_level_planes", SpellSign.Role.MODIFIER),
+    STRETCH("stretch", SpellSign.Role.MODIFIER),
+    CONCEALMENT("concealment", SpellSign.Role.MODIFIER),
+    REFLECTION("reflection", SpellSign.Role.MODIFIER),
+    WINDOWS("windows", SpellSign.Role.MODIFIER),
+    DETECTION("detection", SpellSign.Role.MODIFIER),
+    BINDING("binding", SpellSign.Role.MODIFIER),
+    ENVELOPMENT("envelopment", SpellSign.Role.MODIFIER),
+    MIMICRY("mimicry", SpellSign.Role.MODIFIER);
 
     private final String symbolId;
     private final SpellSign.Role role;

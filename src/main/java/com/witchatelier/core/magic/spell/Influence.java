@@ -16,7 +16,11 @@ public record Influence(
     double hardness,
     boolean pierces,
     boolean stills,
-    boolean holds
+    boolean holds,
+    double wave,
+    double growth,
+    boolean hides,
+    boolean levels
 ) {
     public static final int AMBIENT = 20;
     public static final int FREEZES = 0;
@@ -38,14 +42,15 @@ public record Influence(
     private static final double LIFTS = 1.0;
     private static final double FLAME = 700.0;
     private static final double FROST = -80.0;
+    private static final double LUKEWARM = 20.0;
     private static final double COOLING = 30.0;
     private static final double HELD_IN = 0.03;
 
     public static Influence of(Seal seal) {
-        double strength = seal.power() * (1.0 + 0.1 * seal.sights()) * switch (seal.form()) {
+        double strength = seal.power() * (1.0 + 0.1 * seal.sights()) * seal.thinning() * switch (seal.form()) {
             case CONVERGENCE -> 1.6;
             case COLUMN, LEVITATION, PROJECTION -> 1.0;
-            case DISPERSION, ORB -> 0.8;
+            case DISPERSION, ORB, PARTITION -> 0.8;
             case RAW, RAIN, LAUNCH -> 0.7;
             case PULL, CRUSH, REFUSE -> 0.5;
         };
@@ -71,11 +76,24 @@ public record Influence(
             mix.purity++;
         }
 
+        if (seal.count(SpellSign.ENTWINING) > 0) {
+            mix.weight++;
+        }
+
+        if (seal.count(SpellSign.AIR) > 0) {
+            mix.air++;
+        }
+
+        if (seal.count(SpellSign.GLAIVES) > 0) {
+            mix.edge += strength;
+        }
+
         boolean stills = seal.count(SpellSign.STILLNESS) > 0;
         boolean heldIn = seal.form() == Seal.Form.COLUMN && seal.reversed();
         if (stills || heldIn) {
             mix.force = 0.0;
             mix.swirl = 0.0;
+            mix.wave = 0.0;
         }
 
         int cooling = seal.count(SpellSign.COOLING);
@@ -83,6 +101,7 @@ public record Influence(
         if (heldIn) {
             heat *= 0.03;
             mix.charge = 0.0;
+            mix.edge = 0.0;
         }
 
         return new Influence(
@@ -97,11 +116,15 @@ public record Influence(
             mix.haze,
             mix.lift,
             mix.swirl,
-            seal.count(SpellSign.GLAIVES) > 0 && !heldIn ? strength : 0.0,
+            mix.edge,
             seal.count(SpellSign.SOLIDIFICATION) > 0 ? 1.0 : 0.0,
             seal.count(SpellSign.PIERCING) > 0,
             stills,
-            seal.count(SpellSign.HOLDING) > 0
+            seal.count(SpellSign.HOLDING) > 0,
+            mix.wave,
+            mix.growth,
+            seal.count(SpellSign.CONCEALMENT) > 0,
+            seal.count(SpellSign.STABILITY) > 0
         );
     }
 
@@ -161,6 +184,47 @@ public record Influence(
                 mix.force = 0.3;
                 mix.humidity = 0.3;
                 mix.lift = 0.5;
+                break;
+            case SWORD:
+                mix.edge = strength;
+                break;
+            case WAVES:
+                mix.wave = 1.0;
+                break;
+            case BIRD:
+                mix.lift = 0.5;
+                break;
+            case FLOWER:
+                mix.growth = 1.0;
+                break;
+            case LIGHT_FLOWER:
+                mix.growth = 1.0;
+                mix.light = 1.0;
+                break;
+            case WATER_DRAGON_FLOWER:
+                mix.growth = 1.0;
+                mix.humidity = 1.0;
+                break;
+            case WATER_ROSE:
+                mix.humidity = 1.0;
+                break;
+            case TORCHSTAG:
+                mix.light = 1.0;
+                mix.heat = 20.0;
+                break;
+            case VALANCE_LEECH:
+                mix.purity = 1.0;
+            case GUIDANCE:
+            case CALLING:
+            case BRIDGE:
+            case DOORWAY:
+            case DRAGON:
+            case HORSE:
+            case OWLCAT:
+            case SCALEWOLF:
+            case LIONGOAT:
+            case FISH:
+            case FRILLRAM:
         }
     }
 
@@ -213,7 +277,13 @@ public record Influence(
     }
 
     public boolean changesBlocks() {
-        return this.temperature > 20 || this.smothersFire() || this.isGale() || this.charge > 0.0 || this.edge > 0.0 || this.hardness > 0.0;
+        return this.temperature > 20
+            || this.smothersFire()
+            || this.isGale()
+            || this.charge > 0.0
+            || this.edge > 0.0
+            || this.hardness > 0.0
+            || this.growth > 0.0;
     }
 
     public double burn() {
@@ -257,5 +327,8 @@ public record Influence(
         private double haze;
         private double lift;
         private double swirl;
+        private double edge;
+        private double wave;
+        private double growth;
     }
 }

@@ -1,6 +1,7 @@
 package com.witchatelier.mc.magic.spell;
 
 import com.witchatelier.core.magic.spell.Influence;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -18,12 +19,16 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleItemRecipe;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
@@ -32,6 +37,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BonemealSource;
+import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.CandleCakeBlock;
@@ -40,9 +47,11 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.LightningRodBlock;
+import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import org.jspecify.annotations.Nullable;
@@ -51,11 +60,13 @@ final class SpellMatter {
     private static final int COOKING_TICKS = 100;
     private static final int BLOCK_TICKS = 160;
     private static final int RARELY = 8;
+    private static final int GROWTH = 24;
     private final Influence influence;
     private final ServerPlayer caster;
     private final Predicate<BlockPos> isSeal;
     private final Map<UUID, Integer> cooking = new HashMap<>();
     private final Map<BlockPos, Integer> heated = new HashMap<>();
+    private int stored;
     private final Map<Block, Optional<Block>> smelted = new HashMap<>();
 
     SpellMatter(Influence influence, ServerPlayer caster, Predicate<BlockPos> isSeal) {
@@ -70,6 +81,10 @@ final class SpellMatter {
             if (!state.isAir() && level.mayInteract(this.caster, pos)) {
                 if (!(this.influence.edge() > 0.0) || !this.cut(level, pos, state)) {
                     if (!(this.influence.hardness() > 0.0) || !this.harden(level, pos, state)) {
+                        if (this.influence.growth() > 0.0 && level.getRandom().nextInt(24) == 0) {
+                            grow(level, pos, state);
+                        }
+
                         if (this.influence.temperature() > 20) {
                             this.heat(level, pos.immutable(), state, ticks);
                         }
@@ -88,6 +103,19 @@ final class SpellMatter {
                     }
                 }
             }
+        }
+    }
+
+    private static void grow(ServerLevel level, BlockPos pos, BlockState state) {
+        if (state.getBlock() instanceof VegetationBlock
+            && !state.is(BlockTags.REPLACEABLE)
+            && state.getBlock() instanceof BonemealableBlock plant
+            && plant.isValidBonemealTarget(level, pos, state, BonemealSource.MOB)) {
+            if (plant.isBonemealSuccess(level, level.getRandom(), pos, state, BonemealSource.MOB)) {
+                plant.performBonemeal(level, level.getRandom(), pos, state, BonemealSource.MOB);
+            }
+
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 5, 0.3, 0.3, 0.3, 0.0);
         }
     }
 
@@ -179,14 +207,73 @@ final class SpellMatter {
             double speed = Math.clamp(this.influence.temperature() / 700.0, 0.5, 8.0);
             if (!(time * speed < 100 + 10 * stack.getCount())) {
                 this.cooking.remove(item.getUUID());
-                ItemStack cooked = transformed(level, RecipeType.CAMPFIRE_COOKING, stack);
-                if (cooked.isEmpty() && this.influence.isHot(1000)) {
-                    cooked = transformed(level, RecipeType.SMELTING, stack);
-                }
-
+                ItemStack cooked = this.cooked(level, stack);
                 if (!cooked.isEmpty()) {
                     item.setItem(cooked.copyWithCount(Math.min(cooked.getMaxStackSize(), cooked.getCount() * stack.getCount())));
                     sound(level, item.blockPosition(), SoundEvents.FIRE_EXTINGUISH);
+                }
+            }
+        }
+    }
+
+    private ItemStack cooked(ServerLevel level, ItemStack stack) {
+        ItemStack cooked = this.influence.isHot(150) ? transformed(level, RecipeType.CAMPFIRE_COOKING, stack) : ItemStack.EMPTY;
+        return cooked.isEmpty() && this.influence.isHot(1000) ? transformed(level, RecipeType.SMELTING, stack) : cooked;
+    }
+
+    void cookIn(ServerLevel level, Container container, Vec3 at, int ticks) {
+        this.stored += ticks;
+
+        for (int slot = 0; slot < container.getContainerSize(); slot++) {
+            ItemStack stack = container.getItem(slot);
+            ItemStack made = stack.isEmpty() ? ItemStack.EMPTY : this.cooked(level, stack);
+            if (made.isEmpty() && stack.getItem() instanceof BlockItem item) {
+                BlockState loose = item.getBlock().defaultBlockState();
+                BlockState set = this.influence.hardness() > 0.0
+                    ? hardened(loose)
+                    : (this.influence.isWet() && loose.getBlock() instanceof ConcretePowderBlock ? concrete(loose) : null);
+                made = set == null ? ItemStack.EMPTY : new ItemStack(set.getBlock());
+            }
+
+            int count = made.getCount() * stack.getCount();
+            if (!made.isEmpty() && count <= made.getMaxStackSize() && container.canPlaceItem(slot, made)) {
+                double speed = Math.clamp(this.influence.temperature() / 700.0, 0.5, 8.0);
+                if (this.stored * speed >= 100 + 10 * stack.getCount()) {
+                    this.stored = 0;
+                    container.setItem(slot, made.copyWithCount(count));
+                    container.setChanged();
+                    level.sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 4, 0.2, 0.2, 0.2, 0.01);
+                    sound(level, BlockPos.containing(at), SoundEvents.FIRE_EXTINGUISH);
+                }
+
+                return;
+            }
+        }
+
+        this.stored = 0;
+    }
+
+    static void pack(ServerLevel level, ItemEntity item) {
+        ItemStack stack = item.getItem();
+
+        for (int side = 3; side >= 2; side--) {
+            int needed = side * side;
+            if (stack.getCount() >= needed && (side != 2 || !(stack.getItem() instanceof BlockItem))) {
+                CraftingInput input = CraftingInput.of(side, side, Collections.nCopies(needed, stack.copyWithCount(1)));
+                CraftingRecipe recipe = level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, level).map(RecipeHolder::value).orElse(null);
+                ItemStack packed = recipe == null ? ItemStack.EMPTY : recipe.assemble(input);
+                if (packed.getCount() == 1 && recipe.getRemainingItems(input).stream().allMatch(ItemStack::isEmpty)) {
+                    int made = stack.getCount() / needed;
+                    int left = stack.getCount() % needed;
+                    item.setItem(packed.copyWithCount(made));
+                    if (left > 0) {
+                        ItemEntity rest = new ItemEntity(level, item.getX(), item.getY(), item.getZ(), stack.copyWithCount(left));
+                        rest.setDefaultPickUpDelay();
+                        level.addFreshEntity(rest);
+                    }
+
+                    sound(level, item.blockPosition(), SoundEvents.SMITHING_TABLE_USE);
+                    return;
                 }
             }
         }

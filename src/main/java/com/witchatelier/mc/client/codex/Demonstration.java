@@ -28,7 +28,15 @@ public record Demonstration(
         PINNED,
         THROWN,
         TURNED_AWAY,
-        HELD;
+        HELD,
+        STILL,
+        SPARED,
+        BOB,
+        TELEPORTED,
+        DANCE,
+        BUNDLE,
+        VANISH,
+        MIMIC;
     }
 
     public record Mover(Item item, Item after, Demonstration.Motion motion) {

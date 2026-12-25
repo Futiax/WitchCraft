@@ -4,9 +4,7 @@ import com.witchatelier.core.magic.spell.Influence;
 import com.witchatelier.core.magic.spell.Seal;
 import com.witchatelier.core.magic.spell.SealSketch;
 import com.witchatelier.core.magic.spell.SpellGeometry;
-import com.witchatelier.core.magic.spell.Seal.Form;
-import com.witchatelier.core.magic.spell.SpellVisual.Point;
-import com.witchatelier.core.magic.spell.SpellVisual.Shape;
+import com.witchatelier.core.magic.spell.SpellVisual;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -16,8 +14,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
 
-public record SealStudy(SealSketch sketch, @Nullable Seal seal, @Nullable Influence influence, @Nullable Shape shape) {
+public record SealStudy(SealSketch sketch, @Nullable Seal seal, @Nullable Influence influence, SpellVisual.@Nullable Shape shape) {
     private static final double SHAKE = 0.14;
+    private static final SpellVisual.Point TARGET = new SpellVisual.Point(0.9, 0.28, 0.33);
     private static final Map<Demonstration, CompletableFuture<SealStudy>> STUDIES = new HashMap<>();
 
     static @Nullable SealStudy of(Demonstration demonstration) {
@@ -32,7 +31,11 @@ public record SealStudy(SealSketch sketch, @Nullable Seal seal, @Nullable Influe
         }
 
         Influence influence = Influence.of(seal);
-        Point aim = seal.form() == Form.RAIN ? new Point(0.0, -1.0, 0.0) : SpellGeometry.aim(seal);
+        SpellVisual.Point aim = seal.form() == Seal.Form.RAIN ? new SpellVisual.Point(0.0, -1.0, 0.0) : SpellGeometry.aim(seal);
+        if (seal.follows()) {
+            aim = TARGET;
+        }
+
         return new SealStudy(sketch, seal, influence, new SpellGeometry(seal).shape(aim, influence));
     }
 
@@ -58,7 +61,7 @@ public record SealStudy(SealSketch sketch, @Nullable Seal seal, @Nullable Influe
             power = power.copy().append(" - " + Math.round(this.influence.temperature() / 10.0F) * 10 + " °C");
         }
 
-        return this.seal.form() == Form.CRUSH && !this.seal.reversed()
+        return this.seal.form() == Seal.Form.CRUSH && !this.seal.reversed()
             ? List.of(power, Component.translatable("codex.witch_atelier.figures.at_once", (int)this.seal.precision()))
             : List.of(
                 power,

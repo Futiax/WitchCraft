@@ -1,5 +1,6 @@
 package com.witchatelier.core.magic;
 
+import com.witchatelier.core.magic.SymbolShapes.Pixels;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -18,12 +19,12 @@ public final class SymbolMatcher {
     private static final double ONE_UNDIRECTED = 0.6;
     private static final double DIRECTION_RADIUS = 0.07;
     private static final double INK_ALLOWANCE = 1.5;
-    private static final int MAX_REFERENCES = 1024;
+    private static final int MAX_REFERENCES = 2048;
     private static final Map<SymbolMatcher.Reference, List<SymbolMatcher.Point>> REFERENCES = Collections.synchronizedMap(
         new LinkedHashMap<SymbolMatcher.Reference, List<SymbolMatcher.Point>>(256, 0.75F, true) {
             @Override
             protected boolean removeEldestEntry(Entry<SymbolMatcher.Reference, List<SymbolMatcher.Point>> eldest) {
-                return this.size() > 1024;
+                return this.size() > 2048;
             }
         }
     );
@@ -38,20 +39,8 @@ public final class SymbolMatcher {
     private static double score(SymbolMatcher.Drawing drawing, String symbolId, int firstTurn, int endTurn) {
         if (SymbolShapes.has(symbolId) && !drawing.drawn.isEmpty()) {
             int extent = drawing.extent();
-            List<SymbolShapes.Pixels> versions = SymbolShapes.versions(symbolId);
-            double pixelScore = 0.0;
-
-            for (SymbolShapes.Pixels art : versions) {
-                pixelScore = Math.max(
-                    pixelScore,
-                    100.0
-                        * pixelArtScore(
-                            drawing.ink, drawing.side, drawing.drawn.size(), drawing.minX, drawing.minY, drawing.maxX, drawing.maxY, art, firstTurn, endTurn
-                        )
-                );
-            }
-
-            SymbolShapes.Pixels smallest = versions.getFirst();
+            double pixelScore = copyScore(drawing, symbolId, firstTurn, endTurn);
+            Pixels smallest = SymbolShapes.versions(symbolId).getFirst();
             if (extent < Math.max(8, Math.max(smallest.width(), smallest.height()))) {
                 return pixelScore;
             }
@@ -79,6 +68,22 @@ public final class SymbolMatcher {
         } else {
             return 0.0;
         }
+    }
+
+    private static double copyScore(SymbolMatcher.Drawing drawing, String symbolId, int firstTurn, int endTurn) {
+        double best = 0.0;
+
+        for (Pixels art : SymbolShapes.versions(symbolId)) {
+            best = Math.max(
+                best,
+                100.0
+                    * pixelArtScore(
+                        drawing.ink, drawing.side, drawing.drawn.size(), drawing.minX, drawing.minY, drawing.maxX, drawing.maxY, art, firstTurn, endTurn
+                    )
+            );
+        }
+
+        return best;
     }
 
     private static List<SymbolMatcher.Point> reference(SymbolMatcher.Reference key) {
@@ -109,9 +114,7 @@ public final class SymbolMatcher {
         return (double)solid / drawn.size();
     }
 
-    private static double pixelArtScore(
-        boolean[] ink, int side, int drawn, int minX, int minY, int maxX, int maxY, SymbolShapes.Pixels art, int firstTurn, int endTurn
-    ) {
+    private static double pixelArtScore(boolean[] ink, int side, int drawn, int minX, int minY, int maxX, int maxY, Pixels art, int firstTurn, int endTurn) {
         int artExtent = Math.max(art.width(), art.height());
         int scale = Math.max(1, Math.round((float)(Math.max(maxX - minX, maxY - minY) + 1) / artExtent));
         double best = 0.0;
@@ -148,7 +151,7 @@ public final class SymbolMatcher {
         return best;
     }
 
-    private static boolean isArtSet(SymbolShapes.Pixels art, int turns, int x, int y) {
+    private static boolean isArtSet(Pixels art, int turns, int x, int y) {
         return switch (turns) {
             case 0 -> art.isSet(x, y);
             case 1 -> art.isSet(y, art.height() - 1 - x);
@@ -323,6 +326,18 @@ public final class SymbolMatcher {
             }
 
             return this.half;
+        }
+
+        public void prepare() {
+            if (this.extent() > 80) {
+                this.half().prepare();
+            } else {
+                this.strokes();
+            }
+        }
+
+        public double copyScore(String symbolId, int turns) {
+            return SymbolShapes.has(symbolId) && !this.drawn.isEmpty() ? SymbolMatcher.copyScore(this, symbolId, turns, turns + 1) : 0.0;
         }
 
         public double scoreTurned(String symbolId, int turns) {
