@@ -133,6 +133,19 @@ public record Seal(
         return inwards < -0.5 * total;
     }
 
+    public Seal.Overflow overflow() {
+        if (this.element != null && this.form() == Seal.Form.COLUMN && this.reversed()) {
+            return switch (this.element) {
+                case WATER -> Seal.Overflow.SURGE;
+                case WIND, AIR, WHIRLWIND -> Seal.Overflow.WALL;
+                case ICE -> Seal.Overflow.SPIKES;
+                default -> Seal.Overflow.HELD;
+            };
+        } else {
+            return Seal.Overflow.NONE;
+        }
+    }
+
     private double towardsCenter(Seal.Sign sign) {
         double du = this.centerU - sign.u();
         double dv = this.centerV - sign.v();
@@ -336,6 +349,14 @@ public record Seal(
         private boolean isDirected() {
             return this != RAW && SpellSign.valueOf(this.name()).isDirected();
         }
+    }
+
+    public enum Overflow {
+        NONE,
+        HELD,
+        WALL,
+        SURGE,
+        SPIKES;
     }
 
     public record Sign(SpellSign type, double u, double v, double dirU, double dirV, double length, double score) {

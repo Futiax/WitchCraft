@@ -1,10 +1,9 @@
 package com.witchatelier.mc.client.magic;
 
 import com.witchatelier.core.magic.spell.SpellElement;
-import com.witchatelier.core.magic.spell.SpellVisual.Kind;
-import com.witchatelier.core.magic.spell.SpellVisual.Shape;
-import com.witchatelier.mc.magic.InkNetwork.SpellEndPayload;
-import com.witchatelier.mc.magic.InkNetwork.SpellVisualPayload;
+import com.witchatelier.core.magic.spell.SpellVisual;
+import com.witchatelier.mc.magic.InkNetwork;
+import com.witchatelier.mc.magic.spell.EarthMatter;
 import com.witchatelier.mc.magic.spell.SpellPath;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -13,6 +12,8 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.Direction;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -27,6 +28,7 @@ public final class SpellRenderer {
     private static final int FORGET_AFTER = 50;
     private static final double FOCUS_STRENGTH = 0.3;
     private static final int ORDER = 1;
+    private static final double SOLE_HEIGHT = 0.05;
     private static final Map<Integer, SpellRenderer.Spell> SPELLS = new HashMap<>();
     private static ClientLevel level = null;
     private static int ticks = 0;
@@ -35,7 +37,7 @@ public final class SpellRenderer {
     private SpellRenderer() {
     }
 
-    public static void handleVisual(SpellVisualPayload payload, IPayloadContext context) {
+    public static void handleVisual(InkNetwork.SpellVisualPayload payload, IPayloadContext context) {
         ClientLevel current = Minecraft.getInstance().level;
         if (current != null) {
             if (current != level) {
@@ -50,7 +52,7 @@ public final class SpellRenderer {
         }
     }
 
-    public static void handleEnd(SpellEndPayload payload, IPayloadContext context) {
+    public static void handleEnd(InkNetwork.SpellEndPayload payload, IPayloadContext context) {
         SpellRenderer.Spell spell = SPELLS.get(payload.id());
         if (spell != null) {
             spell.end = Math.min(spell.end, ticks);
@@ -88,18 +90,21 @@ public final class SpellRenderer {
             List<SpellRenderer.Frame> next = new ArrayList<>();
 
             for (SpellRenderer.Spell spell : SPELLS.values()) {
-                Shape shape = spell.shape;
-                boolean burst = shape.kind() == Kind.BURST;
+                SpellVisual.Shape shape = spell.shape;
+                boolean burst = shape.kind() == SpellVisual.Kind.BURST;
                 double end = burst && spell.end != Integer.MAX_VALUE ? Math.max(spell.end, spell.start + 22.0 - 12.0) : spell.end;
                 double closing = (ticks + partial - end) / 12.0;
                 double size = spell.previousSize + (spell.size - spell.previousSize) * partial;
                 next.add(
                     new SpellRenderer.Frame(
-                        spell.center,
+                        spell.centerAt((float)partial),
                         spell.face,
-                        new Shape(shape.kind(), shape.element(), shape.ring(), size, shape.power(), shape.spin(), shape.inwards(), shape.aim(), spell.blocked),
+                        new SpellVisual.Shape(
+                            shape.kind(), shape.element(), shape.ring(), size, shape.power(), shape.spin(), shape.inwards(), shape.aim(), spell.blocked
+                        ),
                         ticks + partial - spell.start,
-                        visible * (1.0 - Math.clamp(closing, 0.0, 1.0))
+                        visible * (1.0 - Math.clamp(closing, 0.0, 1.0)),
+                        spell.ground
                     )
                 );
             }
@@ -115,42 +120,55 @@ public final class SpellRenderer {
             SpellMesh mesh = new SpellMesh();
 
             for (SpellRenderer.Frame frame : frames) {
-                mesh.add(frame.shape(), frame.time(), frame.strength(), frame.center().subtract(camera), frame.face(), Vec3.ZERO);
+                mesh.add(frame.shape(), frame.time(), frame.strength(), frame.ground(), frame.center().subtract(camera), frame.face(), Vec3.ZERO);
             }
 
             mesh.submit(event.getPoseStack(), event.getSubmitNodeCollector().order(1));
         }
     }
 
-    private record Frame(Vec3 center, Direction face, Shape shape, double time, double strength) {
+    private record Frame(Vec3 center, Direction face, SpellVisual.Shape shape, double time, double strength, int ground) {
     }
 
     private static final class Spell {
-        final Vec3 center;
+        Vec3 center;
+        final int wearer;
         final Direction face;
         final int start;
-        Shape shape;
+        SpellVisual.Shape shape;
+        final int ground;
         double size;
         double previousSize;
         boolean blocked;
         int lastNews;
         int end = Integer.MAX_VALUE;
 
-        Spell(SpellVisualPayload payload) {
+        Spell(InkNetwork.SpellVisualPayload payload) {
             this.center = payload.center();
+            this.wearer = payload.wearer();
             this.face = payload.face();
             this.start = SpellRenderer.ticks - payload.age();
             this.shape = payload.shape();
             this.measure();
             this.previousSize = this.size;
+            BlockState matter = this.shape.element() == SpellElement.EARTH
+                ? EarthMatter.under(SpellRenderer.level, this.center, this.face, SpellElement.EARTH, false)
+                : null;
+            this.ground = matter == null ? -1 : EarthMatter.color(matter);
+        }
+
+        Vec3 centerAt(float partial) {
+            Entity entity = this.wearer >= 0 && SpellRenderer.level != null ? SpellRenderer.level.getEntity(this.wearer) : null;
+            return entity == null ? this.center : entity.getPosition(partial).add(0.0, 0.05, 0.0);
         }
 
         void measure() {
+            this.center = this.centerAt(1.0F);
             this.previousSize = this.size;
             this.size = this.shape.size();
             this.blocked = false;
-            boolean jet = this.shape.kind() == Kind.JET && this.shape.element() != SpellElement.EARTH;
-            if (jet || this.shape.kind() == Kind.SHOT) {
+            boolean jet = this.shape.kind() == SpellVisual.Kind.JET && this.shape.element() != SpellElement.EARTH;
+            if (jet || this.shape.kind() == SpellVisual.Kind.SHOT) {
                 this.size = SpellPath.length(
                     SpellRenderer.level, this.center, SpellMesh.toWorld(this.face, this.shape.aim()), this.shape.size(), (int)Math.round(this.shape.inwards())
                 );
@@ -159,7 +177,7 @@ public final class SpellRenderer {
         }
 
         boolean over() {
-            double lasting = this.shape.kind() == Kind.BURST ? 22.0 : 0.0;
+            double lasting = this.shape.kind() == SpellVisual.Kind.BURST ? 22.0 : 0.0;
             return SpellRenderer.ticks > this.end + 12.0 && SpellRenderer.ticks > this.start + lasting;
         }
     }

@@ -3,12 +3,19 @@ package com.witchatelier.mc.compat.diorama;
 import com.diorama.api.DioramaScene;
 import com.diorama.api.DioramaSceneBuilder;
 import com.witchatelier.core.magic.SymbolTrace.Pixel;
+import com.witchatelier.core.magic.spell.Influence;
 import com.witchatelier.core.magic.spell.Seal;
 import com.witchatelier.core.magic.spell.SpellElement;
 import com.witchatelier.core.magic.spell.SpellGeometry;
 import com.witchatelier.core.magic.spell.SpellVisual;
 import com.witchatelier.mc.client.codex.Demonstration;
 import com.witchatelier.mc.client.codex.SealStudy;
+import com.witchatelier.mc.client.codex.Demonstration.Motion;
+import com.witchatelier.mc.client.codex.Demonstration.Mover;
+import com.witchatelier.mc.client.codex.Demonstration.Prop;
+import com.witchatelier.mc.compat.diorama.ItemPath.Leg;
+import com.witchatelier.mc.magic.spell.EarthMatter;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
-public record SealScene(DioramaScene blocks, List<Pixel> trace, SpellVisual.@Nullable Shape shape, Vec3 center, boolean grinds) {
+public record SealScene(DioramaScene blocks, List<Pixel> trace, SpellVisual.@Nullable Shape shape, Vec3 center, boolean grinds, int ground) {
     static final int DRAWING = 6;
     static final int START = 50;
     static final int END = 170;
@@ -33,7 +40,8 @@ public record SealScene(DioramaScene blocks, List<Pixel> trace, SpellVisual.@Nul
         int middle = frame.half();
         int width = 2 * middle + 1;
         Vec3 center = new Vec3(middle + 0.5, 1.0, middle + 0.5);
-        BlockState ground = demonstration.ground();
+        BlockState ground = floor(demonstration, study.seal());
+        BlockState matter = ground == null ? null : EarthMatter.raised(ground, SpellElement.EARTH, false);
         DioramaSceneBuilder scene = DioramaScene.builder(Identifier.fromNamespaceAndPath("witch_atelier", "codex"))
             .size(width, frame.height(), width)
             .camera(-28.0F, 32.0F, 1.0F);
@@ -48,7 +56,7 @@ public record SealScene(DioramaScene blocks, List<Pixel> trace, SpellVisual.@Nul
         double ring = study.sketch().radius() / 32.0;
         int beside = Math.min(middle, (int)Math.ceil(ring));
 
-        for (Demonstration.Prop prop : demonstration.props()) {
+        for (Prop prop : demonstration.props()) {
             scene.setBlock(middle + prop.dirX() * beside, 1, middle + prop.dirZ() * beside, prop.before(), false);
         }
 
@@ -70,7 +78,7 @@ public record SealScene(DioramaScene blocks, List<Pixel> trace, SpellVisual.@Nul
         }
 
         for (int i = 0; i < demonstration.movers().size(); i++) {
-            Demonstration.Mover mover = demonstration.movers().get(i);
+            Mover mover = demonstration.movers().get(i);
             Vec3 at = ItemPath.start(mover.motion(), angle(i), center, ring);
             scene.floatingItem("mover" + i, at.x, at.y, at.z, mover.item(), 0.9F);
         }
@@ -96,9 +104,14 @@ public record SealScene(DioramaScene blocks, List<Pixel> trace, SpellVisual.@Nul
                         double z = Math.max(0.0, Math.abs(pos.getZ() - middle) - 0.5);
                         if (!(Math.hypot(x, z) > Math.max(0.0, ring - 0.25))) {
                             if (grinds) {
-                                scene.removeBlock(pos.getX(), 0, pos.getZ());
-                            } else {
-                                scene.setBlock(pos.getX(), 0, pos.getZ(), Blocks.SANDSTONE.defaultBlockState(), false);
+                                BlockState finer = ground == null ? null : EarthMatter.ground(ground);
+                                if (finer == null) {
+                                    scene.removeBlock(pos.getX(), 0, pos.getZ());
+                                } else {
+                                    scene.setBlock(pos.getX(), 0, pos.getZ(), finer, true);
+                                }
+                            } else if (ground != null && EarthMatter.packed(ground) != null) {
+                                scene.setBlock(pos.getX(), 0, pos.getZ(), EarthMatter.packed(ground), false);
                             }
                         }
                     }
@@ -109,19 +122,19 @@ public record SealScene(DioramaScene blocks, List<Pixel> trace, SpellVisual.@Nul
 
                 for (int i = 0; i < height; i++) {
                     int y = 1 + i;
-                    events.put(54 + 4 * i, () -> scene.setBlock(middle, y, middle, conjured(seal), true));
+                    events.put(54 + 4 * i, () -> scene.setBlock(middle, y, middle, conjured(seal, ground), true));
                     events.put(170 + i, () -> scene.removeBlock(middle, y, middle));
                 }
             } else if (solid && seal.form() == Seal.Form.LEVITATION) {
                 int y = 1 + (int)Math.floor(1.5 + seal.power());
                 int r = Math.min(middle, (int)Math.floor(seal.power()));
-                events.put(54, () -> scene.fill(middle - r, y, middle - r, middle + r, y, middle + r, conjured(seal), true));
+                events.put(54, () -> scene.fill(middle - r, y, middle - r, middle + r, y, middle + r, conjured(seal, ground), true));
                 events.put(170, () -> scene.fill(middle - r, y, middle - r, middle + r, y, middle + r, Blocks.AIR.defaultBlockState(), false));
             }
 
             for (int x = middle + beside + 1; spans && x < width - 1; x++) {
                 int at = x;
-                events.put(50 + 4 * (x - middle), () -> scene.setBlock(at, 0, middle, conjured(seal), true));
+                events.put(50 + 4 * (x - middle), () -> scene.setBlock(at, 0, middle, conjured(seal, ground), true));
                 events.put(170 + at - middle, () -> scene.removeBlock(at, 0, middle));
             }
 
@@ -133,12 +146,25 @@ public record SealScene(DioramaScene blocks, List<Pixel> trace, SpellVisual.@Nul
                     .distinct()
                     .filter(p -> p.getX() >= 0 && p.getZ() >= 0 && p.getX() < width && p.getZ() < width && p.getY() < frame.height())
                     .toList();
-                events.put(54, () -> wall.forEach(p -> scene.setBlock(p.getX(), p.getY(), p.getZ(), conjured(seal), true)));
+                events.put(54, () -> wall.forEach(p -> scene.setBlock(p.getX(), p.getY(), p.getZ(), conjured(seal, ground), true)));
                 events.put(170, () -> wall.forEach(p -> scene.removeBlock(p.getX(), p.getY(), p.getZ())));
             }
 
+            if (seal.overflow() == Seal.Overflow.SPIKES) {
+                List<BlockPos> ice = new SpellGeometry(seal)
+                    .spikes()
+                    .stream()
+                    .flatMap(Collection::stream)
+                    .map(p -> BlockPos.containing(center.add(p.x(), p.y(), p.z())))
+                    .distinct()
+                    .filter(p -> p.getX() >= 0 && p.getZ() >= 0 && p.getX() < width && p.getZ() < width && p.getY() < frame.height())
+                    .toList();
+                events.put(54, () -> ice.forEach(p -> scene.setBlock(p.getX(), p.getY(), p.getZ(), conjured(seal, ground), true)));
+                events.put(170, () -> ice.forEach(p -> scene.removeBlock(p.getX(), p.getY(), p.getZ())));
+            }
+
             events.put(75, () -> {
-                for (Demonstration.Prop prop : demonstration.props()) {
+                for (Prop prop : demonstration.props()) {
                     BlockState after = prop.after().apply(study.influence());
                     if (after != prop.before() && running.size() >= beside - 0.5) {
                         scene.setBlock(middle + prop.dirX() * beside, 1, middle + prop.dirZ() * beside, after, false);
@@ -147,15 +173,15 @@ public record SealScene(DioramaScene blocks, List<Pixel> trace, SpellVisual.@Nul
             });
 
             for (int i = 0; i < demonstration.movers().size(); i++) {
-                Demonstration.Mover mover = demonstration.movers().get(i);
+                Mover mover = demonstration.movers().get(i);
                 String id = "mover" + i;
-                List<ItemPath.Leg> path = ItemPath.of(mover.motion(), angle(i), center, ring, running);
+                List<Leg> path = ItemPath.of(mover.motion(), angle(i), center, ring, running);
 
-                for (ItemPath.Leg leg : path) {
+                for (Leg leg : path) {
                     merge(events, leg.tick(), () -> scene.moveItem(id, leg.to().x, leg.to().y, leg.to().z, leg.duration()));
                 }
 
-                if (mover.motion() == Demonstration.Motion.VANISH) {
+                if (mover.motion() == Motion.VANISH) {
                     Vec3 at = ItemPath.start(mover.motion(), angle(i), center, ring);
                     merge(events, 62, () -> scene.removeFloatingItem(id));
                     merge(events, 176, () -> scene.floatingItem(id, at.x, at.y, at.z, mover.item(), 0.9F));
@@ -175,7 +201,9 @@ public record SealScene(DioramaScene blocks, List<Pixel> trace, SpellVisual.@Nul
             event.getValue().run();
         });
         scene.idle(200 - cursor[0]);
-        return new SealScene(framed(scene.build(), width, frame.height()), study.sketch().trace(), shape, center, grinds);
+        return new SealScene(
+            framed(scene.build(), width, frame.height()), study.sketch().trace(), shape, center, grinds, matter == null ? -1 : EarthMatter.color(matter)
+        );
     }
 
     private static DioramaScene framed(DioramaScene scene, int width, int height) {
@@ -191,11 +219,17 @@ public record SealScene(DioramaScene blocks, List<Pixel> trace, SpellVisual.@Nul
         });
     }
 
-    private static BlockState conjured(Seal seal) {
-        return (seal.element() == SpellElement.BRIDGE
-                ? Blocks.GLASS
-                : (seal.element() == SpellElement.ICE ? Blocks.PACKED_ICE : (seal.element() == SpellElement.SAND ? Blocks.SANDSTONE : Blocks.COARSE_DIRT)))
-            .defaultBlockState();
+    private static @Nullable BlockState floor(Demonstration demonstration, @Nullable Seal seal) {
+        return demonstration.ground() == null && seal != null && seal.element() != null && seal.element().kin() == SpellElement.EARTH
+            ? (seal.element() == SpellElement.SAND ? Blocks.SAND : (seal.form() == Seal.Form.CRUSH ? Blocks.STONE : Blocks.GRASS_BLOCK)).defaultBlockState()
+            : demonstration.ground();
+    }
+
+    private static BlockState conjured(Seal seal, @Nullable BlockState ground) {
+        BlockState raised = ground != null && seal.element().kin() == SpellElement.EARTH
+            ? EarthMatter.raised(ground, seal.element(), Influence.of(seal).hardness() > 0.0)
+            : null;
+        return raised != null ? raised : (seal.element() == SpellElement.BRIDGE ? Blocks.GLASS : Blocks.PACKED_ICE).defaultBlockState();
     }
 
     private static double angle(int index) {

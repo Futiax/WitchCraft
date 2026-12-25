@@ -1,6 +1,7 @@
 package com.witchatelier.core.magic.spell;
 
 import com.witchatelier.core.magic.SymbolShapes;
+import com.witchatelier.core.magic.SymbolShapes.Pixels;
 import java.util.Random;
 import org.jspecify.annotations.Nullable;
 
@@ -46,7 +47,7 @@ public final class SpellVisual {
     private final double strength;
     private final double opening;
 
-    private SpellVisual(SpellVisual.Shape shape, double time, double strength, SpellVisual.Point camera, SpellVisual.Canvas canvas) {
+    private SpellVisual(SpellVisual.Shape shape, double time, double strength, int ground, SpellVisual.Point camera, SpellVisual.Canvas canvas) {
         this.shape = shape;
         this.time = time;
         this.strength = shape.element() == SpellElement.FLICKER ? strength * (0.35 + 0.65 * noise((int)(time / 3.0), 91)) : strength;
@@ -68,7 +69,7 @@ public final class SpellVisual {
                     var10001 = WIND;
                     break;
                 case EARTH:
-                    var10001 = EARTH;
+                    var10001 = ground < 0 ? EARTH : new SpellVisual.Palette(mix(ground, 16777215, 0.35), ground, mix(ground, 0, 0.2), mix(ground, 0, 0.45));
                     break;
                 case LIGHT:
                     var10001 = LIGHT;
@@ -140,9 +141,9 @@ public final class SpellVisual {
         this.kin = shape.element() == null ? null : shape.element().kin();
     }
 
-    public static void draw(SpellVisual.Shape shape, double time, double strength, SpellVisual.Point camera, SpellVisual.Canvas canvas) {
+    public static void draw(SpellVisual.Shape shape, double time, double strength, int ground, SpellVisual.Point camera, SpellVisual.Canvas canvas) {
         if (!(strength <= 0.0) && !(time < 0.0)) {
-            SpellVisual visual = new SpellVisual(shape, time, Math.min(1.0, strength), camera, canvas);
+            SpellVisual visual = new SpellVisual(shape, time, Math.min(1.0, strength), ground, camera, canvas);
             visual.seal();
             switch (shape.kind()) {
                 case JET:
@@ -879,7 +880,7 @@ public final class SpellVisual {
     }
 
     private void figure(SpellElement element) {
-        SymbolShapes.Pixels art = SymbolShapes.versions(element.symbolId()).getFirst();
+        Pixels art = SymbolShapes.versions(element.symbolId()).getFirst();
         double cell = 0.0625 * Math.clamp(Math.round(1.0 + 0.5 * this.shape.power()), 1, 5);
         double lean = Math.sqrt(0.5);
         SpellVisual.Point up = new SpellVisual.Point(0.0, lean, -lean);

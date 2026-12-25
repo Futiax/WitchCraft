@@ -2,10 +2,14 @@ package com.witchatelier.mc.client.codex;
 
 import com.witchatelier.core.magic.SymbolCatalog;
 import com.witchatelier.core.magic.SymbolShapes;
+import com.witchatelier.core.magic.SymbolShapes.Pixels;
 import com.witchatelier.core.magic.spell.Influence;
 import com.witchatelier.core.magic.spell.SealSketch;
 import com.witchatelier.core.magic.spell.SpellElement;
 import com.witchatelier.core.magic.spell.SpellSign;
+import com.witchatelier.core.magic.spell.SealSketch.Facing;
+import com.witchatelier.core.magic.spell.SealSketch.Nested;
+import com.witchatelier.core.magic.spell.SealSketch.Placed;
 import com.witchatelier.mc.client.codex.Demonstration.Motion;
 import com.witchatelier.mc.client.codex.Demonstration.Mover;
 import com.witchatelier.mc.client.codex.Demonstration.Prop;
@@ -56,7 +60,7 @@ public final class Demonstrations {
             return List.of(
                 stage.show("small", bare(id, 0)),
                 stage.show("large", bare(id, 1)),
-                stage.show("glass_platform", signs(id, 0, "levitation", 0, SealSketch.Facing.INWARDS, AROUND)),
+                stage.show("glass_platform", signs(id, 0, "levitation", 0, Facing.INWARDS, AROUND)),
                 stage.shaky("shaky", bare(id, 0))
             );
         }
@@ -64,12 +68,12 @@ public final class Demonstrations {
         all.add(stage.show("small", bare(id, 0)));
         all.add(stage.show("large", bare(id, 1)));
         if (element == SpellElement.GUIDANCE) {
-            all.add(head(Motion.OUT).show("together", signs(id, 0, "columns", 0, SealSketch.Facing.TOGETHER, AROUND)));
+            all.add(head(Motion.OUT).show("together", signs(id, 0, "columns", 0, Facing.TOGETHER, AROUND)));
         } else if (element.isFigure()) {
-            all.add(stage.show("floating", signs(id, 0, "levitation", 0, SealSketch.Facing.INWARDS, AROUND)));
+            all.add(stage.show("floating", signs(id, 0, "levitation", 0, Facing.INWARDS, AROUND)));
         } else if (element != SpellElement.CALLING && element != SpellElement.DOORWAY) {
-            all.add(stage.show("columns", signs(id, 0, "columns", 0, SealSketch.Facing.INWARDS, AROUND)));
-            all.add(stage.show("levitation", signs(id, 0, "levitation", 0, SealSketch.Facing.INWARDS, AROUND)));
+            all.add(stage.show("columns", signs(id, 0, "columns", 0, Facing.INWARDS, AROUND)));
+            all.add(stage.show("levitation", signs(id, 0, "levitation", 0, Facing.INWARDS, AROUND)));
         }
 
         if (element != SpellElement.CLOUD && element != SpellElement.FLICKER) {
@@ -84,67 +88,67 @@ public final class Demonstrations {
 
         return switch (sign) {
             case COLUMN -> List.of(
-                all(Demonstrations.Stage.EMPTY, "inwards", "fire", id, 0, SealSketch.Facing.INWARDS),
-                all(Demonstrations.Stage.EMPTY, "together", "fire", id, 0, SealSketch.Facing.TOGETHER),
-                all(Demonstrations.Stage.EMPTY, "outwards", "fire", id, 0, SealSketch.Facing.OUTWARDS),
-                all(Demonstrations.Stage.EMPTY, "longer", "fire", id, 1, SealSketch.Facing.INWARDS),
+                all(Demonstrations.Stage.EMPTY, "inwards", "fire", id, 0, Facing.INWARDS),
+                all(Demonstrations.Stage.EMPTY, "together", "fire", id, 0, Facing.TOGETHER),
+                all(Demonstrations.Stage.EMPTY, "outwards", "fire", id, 0, Facing.OUTWARDS),
+                all(Demonstrations.Stage.EMPTY, "longer", "fire", id, 1, Facing.INWARDS),
                 shaky(Demonstrations.Stage.EMPTY, "fire", id)
             );
             case DISPERSION -> List.of(
-                all(stage(SpellElement.WATER), "inwards", "water", id, 0, SealSketch.Facing.INWARDS),
+                all(stage(SpellElement.WATER), "inwards", "water", id, 0, Facing.INWARDS),
                 one(stage(SpellElement.WATER), "water", id),
-                all(stage(SpellElement.WATER), "longer", "water", id, 1, SealSketch.Facing.INWARDS),
+                all(stage(SpellElement.WATER), "longer", "water", id, 1, Facing.INWARDS),
                 shaky(stage(SpellElement.WATER), "water", id)
             );
             case LEVITATION -> List.of(
-                all(head(Motion.LIFT), "inwards", "wind", id, 0, SealSketch.Facing.INWARDS),
-                all(head(Motion.OUT), "together", "wind", id, 0, SealSketch.Facing.TOGETHER),
-                all(Demonstrations.Stage.EMPTY, "platform", "earth", id, 0, SealSketch.Facing.INWARDS),
-                all(head(Motion.LIFT), "longer", "wind", id, 1, SealSketch.Facing.INWARDS),
+                all(head(Motion.LIFT), "inwards", "wind", id, 0, Facing.INWARDS),
+                all(head(Motion.OUT), "together", "wind", id, 0, Facing.TOGETHER),
+                all(Demonstrations.Stage.EMPTY, "platform", "earth", id, 0, Facing.INWARDS),
+                all(head(Motion.LIFT), "longer", "wind", id, 1, Facing.INWARDS),
                 shaky(head(Motion.LIFT), "wind", id)
             );
             case PULL -> List.of(
-                all(items(Motion.IN), "inwards", "wind", id, 0, SealSketch.Facing.INWARDS),
-                all(items(Motion.OUT), "outwards", "wind", id, 0, SealSketch.Facing.OUTWARDS),
-                all(items(Motion.WHIRL), "sideways", "wind", id, 0, SealSketch.Facing.SIDEWAYS),
-                all(items(Motion.IN), "longer", "wind", id, 1, SealSketch.Facing.INWARDS)
+                all(items(Motion.IN), "inwards", "wind", id, 0, Facing.INWARDS),
+                all(items(Motion.OUT), "outwards", "wind", id, 0, Facing.OUTWARDS),
+                all(items(Motion.WHIRL), "sideways", "wind", id, 0, Facing.SIDEWAYS),
+                all(items(Motion.IN), "longer", "wind", id, 1, Facing.INWARDS)
             );
             case CONVERGENCE -> List.of(
-                all(Demonstrations.Stage.EMPTY, "inwards", "fire", id, 0, SealSketch.Facing.INWARDS),
-                all(Demonstrations.Stage.EMPTY, "longer", "fire", id, 1, SealSketch.Facing.INWARDS),
+                all(Demonstrations.Stage.EMPTY, "inwards", "fire", id, 0, Facing.INWARDS),
+                all(Demonstrations.Stage.EMPTY, "longer", "fire", id, 1, Facing.INWARDS),
                 Demonstrations.Stage.EMPTY.show("with_columns", mixed("fire", "columns", id)),
                 shaky(Demonstrations.Stage.EMPTY, "fire", id)
             );
             case CRUSH -> List.of(
-                all(Demonstrations.Stage.EMPTY, "crush", "earth", id, 0, SealSketch.Facing.INWARDS),
-                all(Demonstrations.Stage.EMPTY.on(Blocks.SAND.defaultBlockState()), "rebuild", "earth", id, 0, SealSketch.Facing.OUTWARDS),
-                all(Demonstrations.Stage.EMPTY, "longer", "earth", id, 1, SealSketch.Facing.INWARDS)
+                all(Demonstrations.Stage.EMPTY, "crush", "earth", id, 0, Facing.INWARDS),
+                all(Demonstrations.Stage.EMPTY.on(Blocks.SAND.defaultBlockState()), "rebuild", "earth", id, 0, Facing.OUTWARDS),
+                all(Demonstrations.Stage.EMPTY, "longer", "earth", id, 1, Facing.INWARDS)
             );
             case REFUSE -> List.of(
-                all(arrow(Motion.TURNED_AWAY), "inwards", "wind", id, 0, SealSketch.Facing.INWARDS),
-                all(items(Motion.OUT), "together", "wind", id, 0, SealSketch.Facing.TOGETHER),
-                all(arrow(Motion.TURNED_AWAY), "longer", "wind", id, 1, SealSketch.Facing.INWARDS)
+                all(arrow(Motion.TURNED_AWAY), "inwards", "wind", id, 0, Facing.INWARDS),
+                all(items(Motion.OUT), "together", "wind", id, 0, Facing.TOGETHER),
+                all(arrow(Motion.TURNED_AWAY), "longer", "wind", id, 1, Facing.INWARDS)
             );
             case LAUNCH -> List.of(
-                all(head(Motion.THROWN), "inwards", "wind", id, 0, SealSketch.Facing.INWARDS),
-                all(head(Motion.THROWN), "together", "wind", id, 0, SealSketch.Facing.TOGETHER),
-                all(head(Motion.THROWN), "longer", "wind", id, 1, SealSketch.Facing.INWARDS)
+                all(head(Motion.THROWN), "inwards", "wind", id, 0, Facing.INWARDS),
+                all(head(Motion.THROWN), "together", "wind", id, 0, Facing.TOGETHER),
+                all(head(Motion.THROWN), "longer", "wind", id, 1, Facing.INWARDS)
             );
             case PROJECTION -> List.of(
-                all(Demonstrations.Stage.EMPTY, "inwards", "fire", id, 0, SealSketch.Facing.INWARDS),
-                all(Demonstrations.Stage.EMPTY, "together", "fire", id, 0, SealSketch.Facing.TOGETHER),
+                all(Demonstrations.Stage.EMPTY, "inwards", "fire", id, 0, Facing.INWARDS),
+                all(Demonstrations.Stage.EMPTY, "together", "fire", id, 0, Facing.TOGETHER),
                 shaky(Demonstrations.Stage.EMPTY, "fire", id)
             );
             case RAIN, ORB -> List.of(
                 one(stage(SpellElement.WATER), "water", id),
-                all(stage(SpellElement.WATER), "four", "water", id, 0, SealSketch.Facing.INWARDS),
-                stage(SpellElement.WATER).show("large", signs("water", 1, id, 1, SealSketch.Facing.INWARDS, AROUND)),
+                all(stage(SpellElement.WATER), "four", "water", id, 0, Facing.INWARDS),
+                stage(SpellElement.WATER).show("large", signs("water", 1, id, 1, Facing.INWARDS, AROUND)),
                 shaky(stage(SpellElement.WATER), "water", id)
             );
             case REPETITION -> List.of(
                 Demonstrations.Stage.EMPTY.show("without", bare("light", 0)),
-                Demonstrations.Stage.EMPTY.show("lasting_small", signs("light", 0, id, 0, SealSketch.Facing.INWARDS, FACING_PAIR)),
-                Demonstrations.Stage.EMPTY.show("lasting_large", signs("light", 1, id, 1, SealSketch.Facing.INWARDS, FACING_PAIR))
+                Demonstrations.Stage.EMPTY.show("lasting_small", signs("light", 0, id, 0, Facing.INWARDS, FACING_PAIR)),
+                Demonstrations.Stage.EMPTY.show("lasting_large", signs("light", 1, id, 1, Facing.INWARDS, FACING_PAIR))
             );
             case STRENGTHENING -> modifier(stage(SpellElement.FIRE), "fire", id);
             case EXPANSION -> modifier(stage(SpellElement.WATER), "water", id);
@@ -154,7 +158,7 @@ public final class Demonstrations {
             case COLLECTION -> modifier(Demonstrations.Stage.EMPTY, items(Motion.IN), "light", id);
             case GLAIVES -> modifier(grass(), grass(), "wind", id);
             case PIERCING -> List.of(
-                Demonstrations.Stage.EMPTY.under(4).show("without", signs("fire", 0, "columns", 0, SealSketch.Facing.INWARDS, FACING_PAIR)),
+                Demonstrations.Stage.EMPTY.under(4).show("without", signs("fire", 0, "columns", 0, Facing.INWARDS, FACING_PAIR)),
                 Demonstrations.Stage.EMPTY.under(4).show("with", mixed("fire", "columns", id))
             );
             case STILLNESS -> modifier(items(Motion.OUT), items(Motion.HANG), "wind", id);
@@ -163,7 +167,7 @@ public final class Demonstrations {
             case WIND -> modifier(Demonstrations.Stage.EMPTY, head(Motion.OUT), "fire", id);
             case PURIFICATION -> modifier(stage(SpellElement.PURIFICATION), "water", id);
             case SIGHTS -> List.of(
-                Demonstrations.Stage.EMPTY.show("without", signs("fire", 0, "columns", 0, SealSketch.Facing.INWARDS, FACING_PAIR)),
+                Demonstrations.Stage.EMPTY.show("without", signs("fire", 0, "columns", 0, Facing.INWARDS, FACING_PAIR)),
                 Demonstrations.Stage.EMPTY.show("with", mixed("fire", "columns", id)),
                 Demonstrations.Stage.EMPTY
                     .show(
@@ -173,10 +177,10 @@ public final class Demonstrations {
                             0,
                             radius("columns", id),
                             List.of(
-                                new SealSketch.Placed("columns", 0, 0, SealSketch.Facing.INWARDS),
-                                new SealSketch.Placed("columns", 0, 2, SealSketch.Facing.INWARDS),
-                                new SealSketch.Placed(id, 0, 1, SealSketch.Facing.TOGETHER),
-                                new SealSketch.Placed(id, 0, 3, SealSketch.Facing.TOGETHER)
+                                new Placed("columns", 0, 0, Facing.INWARDS),
+                                new Placed("columns", 0, 2, Facing.INWARDS),
+                                new Placed(id, 0, 1, Facing.TOGETHER),
+                                new Placed(id, 0, 3, Facing.TOGETHER)
                             ),
                             true,
                             0.0,
@@ -185,24 +189,24 @@ public final class Demonstrations {
                     )
             );
             case PARTITION -> List.of(
-                all(arrow(Motion.TURNED_AWAY), "around", "fire", id, 0, SealSketch.Facing.INWARDS),
-                all(Demonstrations.Stage.EMPTY, "one_side", "fire", id, 0, SealSketch.Facing.TOGETHER),
-                all(Demonstrations.Stage.EMPTY, "solid_wall", "earth", id, 0, SealSketch.Facing.TOGETHER),
-                all(Demonstrations.Stage.EMPTY, "longer", "water", id, 1, SealSketch.Facing.INWARDS)
+                all(arrow(Motion.TURNED_AWAY), "around", "fire", id, 0, Facing.INWARDS),
+                all(Demonstrations.Stage.EMPTY, "one_side", "fire", id, 0, Facing.TOGETHER),
+                all(Demonstrations.Stage.EMPTY, "solid_wall", "earth", id, 0, Facing.TOGETHER),
+                all(Demonstrations.Stage.EMPTY, "longer", "water", id, 1, Facing.INWARDS)
             );
             case REGIONS -> List.of(
                 head(Motion.OUT).show("without", bare("wind", 0)),
-                all(head(Motion.STILL), "only_inside", "wind", id, 0, SealSketch.Facing.INWARDS),
-                all(head(Motion.OUT), "only_outside", "wind", id, 0, SealSketch.Facing.OUTWARDS),
-                all(head(Motion.OUT), "only_side", "wind", id, 0, SealSketch.Facing.TOGETHER)
+                all(head(Motion.STILL), "only_inside", "wind", id, 0, Facing.INWARDS),
+                all(head(Motion.OUT), "only_outside", "wind", id, 0, Facing.OUTWARDS),
+                all(head(Motion.OUT), "only_side", "wind", id, 0, Facing.TOGETHER)
             );
             case CROSSHAIR -> List.of(
-                head(Motion.STILL).show("without", signs("fire", 0, "columns", 0, SealSketch.Facing.INWARDS, FACING_PAIR)),
+                head(Motion.STILL).show("without", signs("fire", 0, "columns", 0, Facing.INWARDS, FACING_PAIR)),
                 head(Motion.STILL).show("with", mixed("fire", "columns", id)),
                 head(Motion.STILL).show("with_projection", mixed("fire", "projection", id))
             );
             case POINTING -> List.of(
-                Demonstrations.Stage.EMPTY.show("without", signs("water", 0, "columns", 0, SealSketch.Facing.INWARDS, FACING_PAIR)),
+                Demonstrations.Stage.EMPTY.show("without", signs("water", 0, "columns", 0, Facing.INWARDS, FACING_PAIR)),
                 head(Motion.STILL).show("with", mixed("water", "columns", id))
             );
             case SELECTION -> modifier(
@@ -219,7 +223,7 @@ public final class Demonstrations {
             case ENTWINING -> modifier(crowd(Motion.STILL, Motion.STILL), crowd(Motion.BUNDLE, Motion.BUNDLE), "light", id);
             case LINK -> modifier(crowd(Motion.OUT, Motion.STILL), crowd(Motion.OUT, Motion.OUT), "wind", id);
             case STABILITY -> List.of(
-                Demonstrations.Stage.EMPTY.show("lopsided", signs("water", 0, "columns", 0, SealSketch.Facing.INWARDS, new int[]{3})),
+                Demonstrations.Stage.EMPTY.show("lopsided", signs("water", 0, "columns", 0, Facing.INWARDS, new int[]{3})),
                 Demonstrations.Stage.EMPTY
                     .show(
                         "steady",
@@ -227,9 +231,7 @@ public final class Demonstrations {
                             "water",
                             0,
                             radius("columns", id),
-                            List.of(
-                                new SealSketch.Placed("columns", 0, 3, SealSketch.Facing.INWARDS), new SealSketch.Placed(id, 0, 1, SealSketch.Facing.INWARDS)
-                            ),
+                            List.of(new Placed("columns", 0, 3, Facing.INWARDS), new Placed(id, 0, 1, Facing.INWARDS)),
                             true,
                             0.0,
                             0
@@ -237,7 +239,7 @@ public final class Demonstrations {
                     )
             );
             case STRETCH -> List.of(
-                Demonstrations.Stage.EMPTY.show("without", signs("fire", 0, "columns", 0, SealSketch.Facing.INWARDS, FACING_PAIR)),
+                Demonstrations.Stage.EMPTY.show("without", signs("fire", 0, "columns", 0, Facing.INWARDS, FACING_PAIR)),
                 Demonstrations.Stage.EMPTY.show("with", mixed("fire", "columns", id))
             );
             case CONCEALMENT -> modifier(head(Motion.STILL), head(Motion.VANISH), "light", id);
@@ -273,15 +275,15 @@ public final class Demonstrations {
                 named(stage(SpellElement.LIGHT), "light")
             );
             case "signs" -> List.of(
-                Demonstrations.Stage.EMPTY.show("balanced", signs("water", 0, "columns", 0, SealSketch.Facing.INWARDS, AROUND)),
-                Demonstrations.Stage.EMPTY.show("pair", signs("water", 0, "columns", 0, SealSketch.Facing.INWARDS, FACING_PAIR)),
-                Demonstrations.Stage.EMPTY.show("lopsided", signs("water", 0, "columns", 0, SealSketch.Facing.INWARDS, new int[]{3}))
+                Demonstrations.Stage.EMPTY.show("balanced", signs("water", 0, "columns", 0, Facing.INWARDS, AROUND)),
+                Demonstrations.Stage.EMPTY.show("pair", signs("water", 0, "columns", 0, Facing.INWARDS, FACING_PAIR)),
+                Demonstrations.Stage.EMPTY.show("lopsided", signs("water", 0, "columns", 0, Facing.INWARDS, new int[]{3}))
             );
             case "facing" -> List.of(
-                all(items(Motion.IN), "inwards", "wind", "pulling", 0, SealSketch.Facing.INWARDS),
-                all(items(Motion.OUT), "outwards", "wind", "pulling", 0, SealSketch.Facing.OUTWARDS),
-                all(items(Motion.WHIRL), "sideways", "wind", "pulling", 0, SealSketch.Facing.SIDEWAYS),
-                all(Demonstrations.Stage.EMPTY, "together", "water", "columns", 0, SealSketch.Facing.TOGETHER)
+                all(items(Motion.IN), "inwards", "wind", "pulling", 0, Facing.INWARDS),
+                all(items(Motion.OUT), "outwards", "wind", "pulling", 0, Facing.OUTWARDS),
+                all(items(Motion.WHIRL), "sideways", "wind", "pulling", 0, Facing.SIDEWAYS),
+                all(Demonstrations.Stage.EMPTY, "together", "water", "columns", 0, Facing.TOGETHER)
             );
             case "size" -> List.of(
                 fire.show("one_block", bare("fire", 0)),
@@ -289,18 +291,18 @@ public final class Demonstrations {
                 fire.show("four_blocks", new SealSketch("fire", 2, 60, List.of(), true, 0.0, 0))
             );
             case "precision" -> List.of(
-                Demonstrations.Stage.EMPTY.show("neat", signs("light", 0, "columns", 0, SealSketch.Facing.INWARDS, AROUND)),
-                Demonstrations.Stage.EMPTY.shaky("shaky", signs("light", 0, "columns", 0, SealSketch.Facing.INWARDS, AROUND))
+                Demonstrations.Stage.EMPTY.show("neat", signs("light", 0, "columns", 0, Facing.INWARDS, AROUND)),
+                Demonstrations.Stage.EMPTY.shaky("shaky", signs("light", 0, "columns", 0, Facing.INWARDS, AROUND))
             );
             case "wear" -> List.of(
                 Demonstrations.Stage.EMPTY.show("plain", bare("light", 0)),
-                Demonstrations.Stage.EMPTY.show("lasting_small", signs("light", 0, "repetition_sign", 0, SealSketch.Facing.INWARDS, FACING_PAIR)),
-                Demonstrations.Stage.EMPTY.show("lasting_large", signs("light", 1, "repetition_sign", 1, SealSketch.Facing.INWARDS, FACING_PAIR))
+                Demonstrations.Stage.EMPTY.show("lasting_small", signs("light", 0, "repetition_sign", 0, Facing.INWARDS, FACING_PAIR)),
+                Demonstrations.Stage.EMPTY.show("lasting_large", signs("light", 1, "repetition_sign", 1, Facing.INWARDS, FACING_PAIR))
             );
             case "quantities" -> List.of(
                 fire.show("plain", bare("fire", 0)),
-                fire.show("hotter", signs("fire", 0, "strengthening", 0, SealSketch.Facing.INWARDS, AROUND)),
-                fire.show("colder", signs("fire", 0, "cooling", 0, SealSketch.Facing.INWARDS, FACING_PAIR))
+                fire.show("hotter", signs("fire", 0, "strengthening", 0, Facing.INWARDS, AROUND)),
+                fire.show("colder", signs("fire", 0, "cooling", 0, Facing.INWARDS, FACING_PAIR))
             );
             default -> List.of();
         };
@@ -343,14 +345,15 @@ public final class Demonstrations {
 
     public static List<Demonstration> ofAdvanced(String subject) {
         SealSketch fire = bare("fire", 0);
-        SealSketch wind = signs("wind", 0, "columns", 0, SealSketch.Facing.INWARDS, AROUND);
-        SealSketch in = signs("wind", 0, "pulling", 0, SealSketch.Facing.INWARDS, AROUND);
-        SealSketch out = signs("wind", 0, "pulling", 0, SealSketch.Facing.OUTWARDS, AROUND);
+        SealSketch wind = signs("wind", 0, "columns", 0, Facing.INWARDS, AROUND);
+        SealSketch in = signs("wind", 0, "pulling", 0, Facing.INWARDS, AROUND);
+        SealSketch out = signs("wind", 0, "pulling", 0, Facing.OUTWARDS, AROUND);
+        SealSketch rise = signs("wind_underfoot", 0, "levitation", 0, Facing.INWARDS, AROUND);
 
         return switch (subject) {
             case "nested" -> List.of(
-                stage(SpellElement.FIRE).show("outer_open", SealSketch.around(30, false, new SealSketch.Nested(fire, 0, 0))),
-                stage(SpellElement.FIRE).show("outer_closed", SealSketch.around(30, true, new SealSketch.Nested(fire, 0, 0))),
+                stage(SpellElement.FIRE).show("outer_open", SealSketch.around(30, false, new Nested(fire, 0, 0))),
+                stage(SpellElement.FIRE).show("outer_closed", SealSketch.around(30, true, new Nested(fire, 0, 0))),
                 stage(SpellElement.FIRE)
                     .show(
                         "outer_signs",
@@ -358,11 +361,11 @@ public final class Demonstrations {
                             null,
                             0,
                             34,
-                            Arrays.stream(AROUND).mapToObj(quarter -> new SealSketch.Placed("strengthening", 0, quarter, SealSketch.Facing.INWARDS)).toList(),
+                            Arrays.stream(AROUND).mapToObj(quarter -> new Placed("strengthening", 0, quarter, Facing.INWARDS)).toList(),
                             true,
                             0.0,
                             0,
-                            List.of(new SealSketch.Nested(new SealSketch("fire", 0, 11, List.of(), true, 0.0, 0), 0, 0)),
+                            List.of(new Nested(new SealSketch("fire", 0, 11, List.of(), true, 0.0, 0), 0, 0)),
                             false
                         )
                     )
@@ -375,16 +378,15 @@ public final class Demonstrations {
                 Demonstrations.Stage.EMPTY.show("apart", new SealSketch(wind.sigil(), wind.size(), wind.radius(), wind.signs(), false, 0.0, 0)),
                 head(Motion.THROWN).show("joined", wind)
             );
+            case "soles" -> List.of(
+                Demonstrations.Stage.EMPTY.show("feet_apart", new SealSketch(rise.sigil(), rise.size(), rise.radius(), rise.signs(), false, 0.0, 0)),
+                head(Motion.LIFT).show("feet_joined", rise)
+            );
             case "opposites" -> List.of(
                 items(Motion.IN).show("one_way", in),
                 items(Motion.OUT).show("other_way", out),
                 items(Motion.STILL)
-                    .show(
-                        "both_ways",
-                        SealSketch.around(
-                            2 * in.radius() + 4, true, new SealSketch.Nested(in, -in.radius() - 1, 0), new SealSketch.Nested(out, out.radius() + 1, 0)
-                        )
-                    )
+                    .show("both_ways", SealSketch.around(2 * in.radius() + 4, true, new Nested(in, -in.radius() - 1, 0), new Nested(out, out.radius() + 1, 0)))
             );
             default -> List.of();
         };
@@ -394,26 +396,24 @@ public final class Demonstrations {
         return new SealSketch(sigil, size, Math.max(15, extent(sigil) * 3 / 4 + 2) << size, List.of(), true, 0.0, 0);
     }
 
-    private static SealSketch signs(String sigil, int size, String sign, int signSize, SealSketch.Facing facing, int[] quarters) {
+    private static SealSketch signs(String sigil, int size, String sign, int signSize, Facing facing, int[] quarters) {
         int radius = radius(sigil, sign);
         if (size > 0 || signSize > 0) {
             radius = size == 0 && extent(sign) <= 8 ? 26 : radius * 7 / 4;
         }
 
-        return new SealSketch(
-            sigil, size, radius, Arrays.stream(quarters).mapToObj(q -> new SealSketch.Placed(sign, signSize, q, facing)).toList(), true, 0.0, 0
-        );
+        return new SealSketch(sigil, size, radius, Arrays.stream(quarters).mapToObj(q -> new Placed(sign, signSize, q, facing)).toList(), true, 0.0, 0);
     }
 
     private static SealSketch mixed(String sigil, String sign, String other) {
-        List<SealSketch.Placed> placed = new ArrayList<>();
+        List<Placed> placed = new ArrayList<>();
 
         for (int quarter : FACING_PAIR) {
-            placed.add(new SealSketch.Placed(sign, 0, quarter, SealSketch.Facing.INWARDS));
+            placed.add(new Placed(sign, 0, quarter, Facing.INWARDS));
         }
 
         for (int quarter : OTHER_PAIR) {
-            placed.add(new SealSketch.Placed(other, 0, quarter, SealSketch.Facing.INWARDS));
+            placed.add(new Placed(other, 0, quarter, Facing.INWARDS));
         }
 
         return new SealSketch(sigil, 0, Math.max(radius(sigil, sign), radius(sigil, other)), List.copyOf(placed), true, 0.0, 0);
@@ -424,20 +424,20 @@ public final class Demonstrations {
     }
 
     private static int extent(String symbolId) {
-        SymbolShapes.Pixels art = SymbolShapes.versions(symbolId).getFirst();
+        Pixels art = SymbolShapes.versions(symbolId).getFirst();
         return Math.max(art.width(), art.height());
     }
 
-    private static Demonstration all(Demonstrations.Stage stage, String key, String sigil, String sign, int signSize, SealSketch.Facing facing) {
+    private static Demonstration all(Demonstrations.Stage stage, String key, String sigil, String sign, int signSize, Facing facing) {
         return stage.show(key, signs(sigil, 0, sign, signSize, facing, AROUND));
     }
 
     private static Demonstration one(Demonstrations.Stage stage, String sigil, String sign) {
-        return stage.show("one", signs(sigil, 0, sign, 0, SealSketch.Facing.INWARDS, new int[]{0}));
+        return stage.show("one", signs(sigil, 0, sign, 0, Facing.INWARDS, new int[]{0}));
     }
 
     private static Demonstration shaky(Demonstrations.Stage stage, String sigil, String sign) {
-        return stage.shaky("shaky", signs(sigil, 0, sign, 0, SealSketch.Facing.INWARDS, AROUND));
+        return stage.shaky("shaky", signs(sigil, 0, sign, 0, Facing.INWARDS, AROUND));
     }
 
     private static List<Demonstration> modifier(Demonstrations.Stage stage, String sigil, String sign) {
@@ -447,8 +447,8 @@ public final class Demonstrations {
     private static List<Demonstration> modifier(Demonstrations.Stage without, Demonstrations.Stage with, String sigil, String sign) {
         return List.of(
             without.show("without", bare(sigil, 0)),
-            with.show("one", signs(sigil, 0, sign, 0, SealSketch.Facing.INWARDS, new int[]{0})),
-            with.show("four", signs(sigil, 0, sign, 0, SealSketch.Facing.INWARDS, AROUND))
+            with.show("one", signs(sigil, 0, sign, 0, Facing.INWARDS, new int[]{0})),
+            with.show("four", signs(sigil, 0, sign, 0, Facing.INWARDS, AROUND))
         );
     }
 

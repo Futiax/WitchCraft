@@ -11,7 +11,7 @@ import org.jspecify.annotations.Nullable;
 record CodexSpread(String key, CodexChapter chapter, CodexSpread.Page left, CodexSpread.Page right) {
     static final Map<String, String> NOTES = notes();
     static final List<String> LESSONS = List.of("ring", "sigil", "signs", "facing", "size", "precision", "wear", "quantities", "learning");
-    static final List<String> ADVANCED = List.of("nested", "linked", "split", "opposites");
+    static final List<String> ADVANCED = List.of("nested", "linked", "split", "soles", "opposites");
     private static final Map<String, List<Demonstration>> EXAMPLES = new HashMap<>();
 
     private static Map<String, String> notes() {

@@ -431,19 +431,7 @@ final class SpellMatter {
         } else if (loose.is(Blocks.MUD)) {
             return Blocks.PACKED_MUD.defaultBlockState();
         } else {
-            return loose.is(Blocks.COBBLESTONE) ? null : (loose.getBlock() instanceof ConcretePowderBlock ? concrete(loose) : packed(loose));
-        }
-    }
-
-    static @Nullable BlockState packed(BlockState loose) {
-        if (loose.is(Blocks.SAND)) {
-            return Blocks.SANDSTONE.defaultBlockState();
-        } else if (loose.is(Blocks.RED_SAND)) {
-            return Blocks.RED_SANDSTONE.defaultBlockState();
-        } else if (loose.is(Blocks.GRAVEL)) {
-            return Blocks.COBBLESTONE.defaultBlockState();
-        } else {
-            return loose.is(Blocks.COBBLESTONE) ? Blocks.STONE.defaultBlockState() : null;
+            return loose.is(Blocks.COBBLESTONE) ? null : (loose.getBlock() instanceof ConcretePowderBlock ? concrete(loose) : EarthMatter.packed(loose));
         }
     }
 

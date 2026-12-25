@@ -4,8 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.witchatelier.core.magic.spell.SpellVisual;
-import com.witchatelier.core.magic.spell.SpellVisual.Point;
-import com.witchatelier.core.magic.spell.SpellVisual.Shape;
 import com.witchatelier.mc.magic.FaceProjection;
 import java.util.Arrays;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
@@ -17,10 +15,12 @@ public final class SpellMesh {
     private final SpellMesh.Vertices glowing = new SpellMesh.Vertices();
     private final SpellMesh.Vertices covering = new SpellMesh.Vertices();
 
-    public void add(Shape shape, double time, double strength, Vec3 center, Direction face, Vec3 eye) {
+    public void add(SpellVisual.Shape shape, double time, double strength, int ground, Vec3 center, Direction face, Vec3 eye) {
         Vec3 toEye = eye.subtract(center);
-        Point local = new Point(toEye.dot(FaceProjection.uAxis(face)), toEye.dot(FaceProjection.normal(face)), toEye.dot(FaceProjection.vAxis(face)));
-        SpellVisual.draw(shape, time, strength, local, (a, colorA, b, colorB, c, colorC, d, colorD, glow) -> {
+        SpellVisual.Point local = new SpellVisual.Point(
+            toEye.dot(FaceProjection.uAxis(face)), toEye.dot(FaceProjection.normal(face)), toEye.dot(FaceProjection.vAxis(face))
+        );
+        SpellVisual.draw(shape, time, strength, ground, local, (a, colorA, b, colorB, c, colorC, d, colorD, glow) -> {
             SpellMesh.Vertices vertices = glow ? this.glowing : this.covering;
             Vec3 pa = center.add(toWorld(face, a));
             Vec3 pb = center.add(toWorld(face, b));
@@ -44,7 +44,7 @@ public final class SpellMesh {
         }
     }
 
-    static Vec3 toWorld(Direction face, Point point) {
+    static Vec3 toWorld(Direction face, SpellVisual.Point point) {
         return FaceProjection.uAxis(face).scale(point.x()).add(FaceProjection.normal(face).scale(point.y())).add(FaceProjection.vAxis(face).scale(point.z()));
     }
 

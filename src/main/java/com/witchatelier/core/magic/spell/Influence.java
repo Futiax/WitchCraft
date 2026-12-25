@@ -88,7 +88,7 @@ public record Influence(
         }
 
         boolean stills = seal.count(SpellSign.STILLNESS) > 0;
-        boolean heldIn = seal.form() == Seal.Form.COLUMN && seal.reversed();
+        boolean heldIn = seal.overflow() == Seal.Overflow.HELD;
         if (stills || heldIn) {
             mix.force = 0.0;
             mix.swirl = 0.0;

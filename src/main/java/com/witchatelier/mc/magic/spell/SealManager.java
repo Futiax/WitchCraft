@@ -4,9 +4,12 @@ import com.witchatelier.core.magic.InkFaceGrid;
 import com.witchatelier.core.magic.InkType;
 import com.witchatelier.core.magic.spell.Seal;
 import com.witchatelier.core.magic.spell.SealReader;
+import com.witchatelier.core.magic.spell.SpellElement;
+import com.witchatelier.core.magic.spell.SealReader.Found;
 import com.witchatelier.mc.magic.ChunkInkData;
 import com.witchatelier.mc.magic.FaceProjection;
 import com.witchatelier.mc.magic.InkNetwork;
+import com.witchatelier.mc.magic.InkSurface;
 import com.witchatelier.mc.magic.ChunkInkData.FaceKey;
 import com.witchatelier.mc.registry.ModAttachments;
 import java.util.ArrayDeque;
@@ -47,7 +50,7 @@ import org.jspecify.annotations.Nullable;
 public final class SealManager {
     private static final int READ_DELAY = 8;
     private static final int CHECK_INTERVAL = 10;
-    private static final int WEAR_INTERVAL = 20;
+    static final int WEAR_INTERVAL = 20;
     private static final int SHIELDING = 20;
     private static final int MAX_EXTENT = 8;
     private static final Map<ServerLevel, Map<SealManager.Face, SealManager.Stroke>> PENDING = new HashMap<>();
@@ -67,7 +70,7 @@ public final class SealManager {
         for (ActiveSeal seal : seals(level)) {
             if (faces.stream().anyMatch(face -> seal.isOn(face.pos(), face.face()))) {
                 if (!seal.isInert()) {
-                    wear(level, seal);
+                    wear(level, seal, InkSurface.blocks(level, seal.side()));
                 }
 
                 seal.disturb();
@@ -111,8 +114,8 @@ public final class SealManager {
             for (ActiveSeal seal : List.copyOf(seals)) {
                 if (isLoaded(level, seal)) {
                     if (!seal.isDisturbed() && (level.getGameTime() % 10L != 0L || isClosed(level, seal))) {
-                        if (!seal.isInert() && (!seal.tick(level) || seal.unpaidTicks() >= 20 && !wear(level, seal))) {
-                            wearOut(level, seal);
+                        if (!seal.isInert() && (!seal.tick(level) || seal.unpaidTicks() >= 20 && !wear(level, seal, InkSurface.blocks(level, seal.side())))) {
+                            wearOut(level, seal, InkSurface.blocks(level, seal.side()));
                             seals.remove(seal);
                         }
                     } else {
@@ -168,7 +171,7 @@ public final class SealManager {
     }
 
     private static void read(ServerLevel level, SealManager.Drawing drawing, ServerPlayer player, List<ActiveSeal> seals) {
-        for (SealReader.Found found : SealReader.find(drawing.ink(), drawing.width(), drawing.height())) {
+        for (Found found : SealReader.find(drawing.ink(), drawing.width(), drawing.height())) {
             Seal seal = found.seal();
             Map<BlockPos, BitSet> around = drawing.byBlock(found.around());
             Map<BlockPos, BitSet> ring = drawing.byBlock(seal.ring());
@@ -194,12 +197,12 @@ public final class SealManager {
                 active.enclose(around);
                 if (seal.empty()) {
                     active.discharge(level);
-                    burnOut(level, active);
+                    burnOut(InkSurface.blocks(level, active.side()), active);
                     tell(player, Component.translatable("message.witch_atelier.seal.empty").withStyle(ChatFormatting.GRAY));
                 } else {
-                    double charge = charge(pixelsOf(level, active));
+                    double charge = charge(InkSurface.blocks(level, active.side()), active);
                     if (charge == 0.0) {
-                        burnOut(level, active);
+                        burnOut(InkSurface.blocks(level, active.side()), active);
                     } else {
                         seals.add(active);
                         if (active.isInert()) {
@@ -208,7 +211,7 @@ public final class SealManager {
                             }
                         } else {
                             active.start(level);
-                            tell(player, describe(seal, charge, active.influence().temperature()));
+                            tell(player, describe(active, charge));
                         }
                     }
                 }
@@ -216,13 +219,20 @@ public final class SealManager {
         }
     }
 
-    private static void tell(ServerPlayer player, Component message) {
+    static void tell(ServerPlayer player, Component message) {
         if (!player.hasDisconnected()) {
             player.sendOverlayMessage(message);
         }
     }
 
-    private static Component describe(Seal seal, double charge, int temperature) {
+    static Component describe(ActiveSeal active, double charge) {
+        Seal seal = active.seal();
+        int temperature = active.influence().temperature();
+        if (active.isBarren()) {
+            return Component.translatable("message.witch_atelier.seal." + (seal.element() == SpellElement.SAND ? "no_sand" : "no_earth"))
+                .withStyle(ChatFormatting.GRAY);
+        }
+
         MutableComponent name = Component.translatable("spell.witch_atelier.element." + seal.element().symbolId());
         String form = seal.form().name().toLowerCase(Locale.ROOT);
         name.append(" + ").append(Component.translatable("spell.witch_atelier.form." + form));
@@ -271,22 +281,26 @@ public final class SealManager {
     }
 
     private static void interrupt(ServerLevel level, ActiveSeal seal) {
+        interrupt(level, seal, InkSurface.blocks(level, seal.side()));
+    }
+
+    static void interrupt(ServerLevel level, ActiveSeal seal, InkSurface ink) {
         if (!seal.isInert()) {
-            wear(level, seal);
+            wear(level, seal, ink);
         }
 
         seal.stop(level);
     }
 
-    private static void wearOut(ServerLevel level, ActiveSeal seal) {
+    static void wearOut(ServerLevel level, ActiveSeal seal, InkSurface surface) {
         seal.stop(level);
-        burnOut(level, seal);
+        burnOut(surface, seal);
         level.playSound(null, BlockPos.containing(seal.center()), SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.3F, 1.6F);
     }
 
-    private static void burnOut(ServerLevel level, ActiveSeal seal) {
+    static void burnOut(InkSurface surface, ActiveSeal seal) {
         inkOf(seal).forEach((pos, pixels) -> {
-            InkFaceGrid grid = level.isLoaded(pos) ? inkOn(level, pos, seal.side()) : null;
+            InkFaceGrid grid = surface.ink(pos);
             if (grid != null) {
                 int size = 32;
                 pixels.stream().filter(i -> grid.pixelAt(i % size, i / size).fresh()).forEach(i -> grid.setPixel(i % size, i / size, InkType.SPENT));
@@ -295,8 +309,7 @@ public final class SealManager {
                     grid.setPracticed(false);
                 }
 
-                level.getChunkAt(pos).markUnsaved();
-                InkNetwork.broadcastFaceUpdate(level, pos, seal.side(), grid);
+                surface.changed(pos);
             }
         });
     }
@@ -308,13 +321,13 @@ public final class SealManager {
         return ink;
     }
 
-    private static List<SealManager.Pixel> pixelsOf(ServerLevel level, ActiveSeal seal) {
+    private static List<SealManager.Pixel> pixelsOf(InkSurface surface, ActiveSeal seal) {
         List<SealManager.Pixel> all = new ArrayList<>();
         int size = 32;
         inkOf(seal)
             .forEach(
                 (pos, pixels) -> {
-                    InkFaceGrid grid = level.isLoaded(pos) ? inkOn(level, pos, seal.side()) : null;
+                    InkFaceGrid grid = surface.ink(pos);
                     if (grid != null) {
                         pixels.stream()
                             .filter(i -> grid.pixelAt(i % size, i / size).fresh())
@@ -325,7 +338,8 @@ public final class SealManager {
         return all;
     }
 
-    private static double charge(List<SealManager.Pixel> pixels) {
+    static double charge(InkSurface surface, ActiveSeal seal) {
+        List<SealManager.Pixel> pixels = pixelsOf(surface, seal);
         return pixels.isEmpty() ? 0.0 : (double)pixels.stream().mapToLong(pixel -> (long)pixel.left() * pixel.resistance()).sum() / (pixels.size() * 15);
     }
 
@@ -354,8 +368,8 @@ public final class SealManager {
         return resistance == 1 ? 1.0 : 20.0 * resistance;
     }
 
-    private static boolean wear(ServerLevel level, ActiveSeal seal) {
-        List<SealManager.Pixel> pixels = pixelsOf(level, seal);
+    static boolean wear(ServerLevel level, ActiveSeal seal, InkSurface surface) {
+        List<SealManager.Pixel> pixels = pixelsOf(surface, seal);
         int steps = seal.payWear(pixels.size() * 15, level.getRandom());
         Map<Integer, List<SealManager.Pixel>> usable = new TreeMap<>();
 
@@ -388,8 +402,7 @@ public final class SealManager {
         }
 
         for (BlockPos pos : changed) {
-            level.getChunkAt(pos).markUnsaved();
-            InkNetwork.broadcastFaceUpdate(level, pos, seal.side(), inkOn(level, pos, seal.side()));
+            surface.changed(pos);
         }
 
         return !usable.isEmpty();

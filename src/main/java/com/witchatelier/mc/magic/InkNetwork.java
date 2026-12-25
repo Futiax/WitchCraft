@@ -10,7 +10,9 @@ import com.witchatelier.core.magic.spell.SpellVisual;
 import com.witchatelier.mc.item.MagicPenItem;
 import com.witchatelier.mc.magic.ChunkInkData.FaceKey;
 import com.witchatelier.mc.magic.InkInventoryHelper.InkSupply;
+import com.witchatelier.mc.magic.spell.JoinedFeet;
 import com.witchatelier.mc.magic.spell.SealManager;
+import com.witchatelier.mc.magic.spell.SoleThrust;
 import com.witchatelier.mc.registry.ModAttachments;
 import io.netty.handler.codec.DecoderException;
 import java.util.ArrayList;
@@ -32,6 +34,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
@@ -45,19 +48,21 @@ public final class InkNetwork {
     }
 
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("4");
+        PayloadRegistrar registrar = event.registrar("5");
         registrar.playToServer(InkNetwork.InkStrokePayload.TYPE, InkNetwork.InkStrokePayload.STREAM_CODEC, InkNetwork::handleInkStroke);
         registrar.playToServer(InkNetwork.ClearFaceInkPayload.TYPE, InkNetwork.ClearFaceInkPayload.STREAM_CODEC, InkNetwork::handleClearFace);
         registrar.playToServer(InkNetwork.SubmitDrawingPayload.TYPE, InkNetwork.SubmitDrawingPayload.STREAM_CODEC, InkNetwork::handleSubmitDrawing);
         registrar.playToServer(InkNetwork.TraceSymbolPayload.TYPE, InkNetwork.TraceSymbolPayload.STREAM_CODEC, InkNetwork::handleTraceSymbol);
+        registrar.playToServer(InkNetwork.JoinFeetPayload.TYPE, InkNetwork.JoinFeetPayload.STREAM_CODEC, InkNetwork::handleJoinFeet);
         registrar.playToClient(InkNetwork.FaceInkUpdatePayload.TYPE, InkNetwork.FaceInkUpdatePayload.STREAM_CODEC);
         registrar.playToClient(InkNetwork.ChunkInkSyncPayload.TYPE, InkNetwork.ChunkInkSyncPayload.STREAM_CODEC);
         registrar.playToClient(InkNetwork.MasterySyncPayload.TYPE, InkNetwork.MasterySyncPayload.STREAM_CODEC);
         registrar.playToClient(InkNetwork.SpellVisualPayload.TYPE, InkNetwork.SpellVisualPayload.STREAM_CODEC);
         registrar.playToClient(InkNetwork.SpellEndPayload.TYPE, InkNetwork.SpellEndPayload.STREAM_CODEC);
+        registrar.playToClient(InkNetwork.SoleThrustPayload.TYPE, InkNetwork.SoleThrustPayload.STREAM_CODEC);
     }
 
-    private static void writePixels(RegistryFriendlyByteBuf buf, byte[] pixels) {
+    static void writePixels(RegistryFriendlyByteBuf buf, byte[] pixels) {
         buf.writeVarInt(pixels.length);
         int start = 0;
 
@@ -74,7 +79,7 @@ public final class InkNetwork {
         }
     }
 
-    private static byte[] readPixels(RegistryFriendlyByteBuf buf) {
+    static byte[] readPixels(RegistryFriendlyByteBuf buf) {
         int length = buf.readVarInt();
         if (length >= 0 && length <= 1024) {
             byte[] pixels = new byte[length];
@@ -101,7 +106,9 @@ public final class InkNetwork {
         if (context.player() instanceof ServerPlayer player) {
             ServerLevel var16 = player.level();
             BlockPos pos = payload.pos();
-            if (!(player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 100.0)) {
+            if (SoleInk.isSole(pos)) {
+                strokeSole(player, payload);
+            } else if (!(player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 100.0)) {
                 if (var16.isLoaded(pos) && !var16.getBlockState(pos).isAir()) {
                     InkType inkToUse = InkType.EMPTY;
                     if (!payload.erase()) {
@@ -128,14 +135,7 @@ public final class InkNetwork {
                         }
 
                         if (changedPixels > 0 && !payload.erase()) {
-                            int inkCost = Math.max(1, (changedPixels + 3) / 4);
-                            if (!InkInventoryHelper.consumeInk(player, inkCost)) {
-                                InkSupply supply = InkInventoryHelper.findActiveInk(player);
-                                if (supply.remainingInk() > 0) {
-                                    InkInventoryHelper.consumeInk(player, supply.remainingInk());
-                                }
-                            }
-
+                            payForInk(player, changedPixels);
                             grid.mergePrecision(payload.precision());
                         }
 
@@ -150,6 +150,45 @@ public final class InkNetwork {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    private static void payForInk(ServerPlayer player, int changedPixels) {
+        int inkCost = Math.max(1, (changedPixels + 3) / 4);
+        if (!InkInventoryHelper.consumeInk(player, inkCost)) {
+            InkSupply supply = InkInventoryHelper.findActiveInk(player);
+            if (supply.remainingInk() > 0) {
+                InkInventoryHelper.consumeInk(player, supply.remainingInk());
+            }
+        }
+    }
+
+    private static void strokeSole(ServerPlayer player, InkNetwork.InkStrokePayload payload) {
+        ItemStack boots = SoleInk.drawnBy(player);
+        InkSupply supply = InkInventoryHelper.findActiveInk(player);
+        if (boots != null && (payload.erase() || supply.hasInk())) {
+            JoinedFeet.part(player);
+            int[] changed = new int[]{0};
+            SoleInk.edit(boots, payload.pos(), grid -> {
+                for (int index : payload.pixels()) {
+                    if (grid.setPixel(Math.floorMod(index, 32), Math.floorDiv(index, 32), payload.erase() ? InkType.EMPTY : supply.inkType())) {
+                        changed[0]++;
+                    }
+                }
+            });
+            if (changed[0] > 0 && !payload.erase()) {
+                payForInk(player, changed[0]);
+            }
+        }
+    }
+
+    private static void handleJoinFeet(InkNetwork.JoinFeetPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            if (payload.joined()) {
+                JoinedFeet.join(player);
+            } else {
+                JoinedFeet.part(player);
             }
         }
     }
@@ -258,11 +297,17 @@ public final class InkNetwork {
 
     private static void handleClearFace(InkNetwork.ClearFaceInkPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
-            ServerLevel var5 = player.level();
+            ServerLevel var6 = player.level();
             BlockPos pos = payload.pos();
-            if (!(player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 100.0) && var5.isLoaded(pos)) {
-                clearFace(var5, pos, payload.face());
-                SealManager.onInkChanged(var5, pos, payload.face(), player);
+            if (SoleInk.isSole(pos)) {
+                ItemStack boots = SoleInk.drawnBy(player);
+                if (boots != null) {
+                    JoinedFeet.part(player);
+                    SoleInk.edit(boots, pos, InkFaceGrid::clear);
+                }
+            } else if (!(player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 100.0) && var6.isLoaded(pos)) {
+                clearFace(var6, pos, payload.face());
+                SealManager.onInkChanged(var6, pos, payload.face(), player);
             }
         }
     }
@@ -407,10 +452,34 @@ public final class InkNetwork {
         }
     }
 
+    public record JoinFeetPayload(boolean joined) implements CustomPacketPayload {
+        public static final Type<InkNetwork.JoinFeetPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("witch_atelier", "join_feet"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, InkNetwork.JoinFeetPayload> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.BOOL, InkNetwork.JoinFeetPayload::joined, InkNetwork.JoinFeetPayload::new
+        );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     public record MasterySyncPayload(PlayerMasteryData data) implements CustomPacketPayload {
         public static final Type<InkNetwork.MasterySyncPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("witch_atelier", "mastery_sync"));
         public static final StreamCodec<RegistryFriendlyByteBuf, InkNetwork.MasterySyncPayload> STREAM_CODEC = StreamCodec.composite(
             PlayerMasteryData.STREAM_CODEC, InkNetwork.MasterySyncPayload::data, InkNetwork.MasterySyncPayload::new
+        );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public record SoleThrustPayload(SoleThrust thrust) implements CustomPacketPayload {
+        public static final Type<InkNetwork.SoleThrustPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("witch_atelier", "sole_thrust"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, InkNetwork.SoleThrustPayload> STREAM_CODEC = StreamCodec.composite(
+            SoleThrust.STREAM_CODEC, InkNetwork.SoleThrustPayload::thrust, InkNetwork.SoleThrustPayload::new
         );
 
         @Override
@@ -431,7 +500,7 @@ public final class InkNetwork {
         }
     }
 
-    public record SpellVisualPayload(int id, Vec3 center, Direction face, int age, SpellVisual.Shape shape) implements CustomPacketPayload {
+    public record SpellVisualPayload(int id, int wearer, Vec3 center, Direction face, int age, SpellVisual.Shape shape) implements CustomPacketPayload {
         public static final Type<InkNetwork.SpellVisualPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("witch_atelier", "spell_visual"));
         public static final StreamCodec<RegistryFriendlyByteBuf, InkNetwork.SpellVisualPayload> STREAM_CODEC = StreamCodec.of(
             (buf, payload) -> payload.write(buf), InkNetwork.SpellVisualPayload::read
@@ -439,6 +508,7 @@ public final class InkNetwork {
 
         private void write(RegistryFriendlyByteBuf buf) {
             buf.writeVarInt(this.id);
+            buf.writeVarInt(this.wearer);
             Vec3.STREAM_CODEC.encode(buf, this.center);
             Direction.STREAM_CODEC.encode(buf, this.face);
             buf.writeVarInt(this.age);
@@ -456,6 +526,7 @@ public final class InkNetwork {
 
         private static InkNetwork.SpellVisualPayload read(RegistryFriendlyByteBuf buf) {
             int id = buf.readVarInt();
+            int wearer = buf.readVarInt();
             Vec3 center = Vec3.STREAM_CODEC.decode(buf);
             Direction face = Direction.STREAM_CODEC.decode(buf);
             int age = buf.readVarInt();
@@ -464,6 +535,7 @@ public final class InkNetwork {
             if (element >= 0 && element <= SpellElement.values().length) {
                 return new InkNetwork.SpellVisualPayload(
                     id,
+                    wearer,
                     center,
                     face,
                     age,

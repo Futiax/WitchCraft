@@ -33,6 +33,10 @@ public record SpellGeometry(Seal seal, double power, double radius) {
     }
 
     private SpellVisual.Point wallSide() {
+        if (this.seal.overflow() == Seal.Overflow.WALL) {
+            return SpellVisual.Point.ZERO;
+        }
+
         double[] drift = this.seal.drift();
         double length = Math.hypot(drift[0], drift[1]);
         return length < 0.5 ? SpellVisual.Point.ZERO : new SpellVisual.Point(drift[0] / length, 0.0, drift[1] / length);
@@ -65,16 +69,58 @@ public record SpellGeometry(Seal seal, double power, double radius) {
         return wall;
     }
 
+    public double surgeHeight() {
+        return Math.min(12.0, (2.0 + 1.5 * this.power) * this.seal.reach());
+    }
+
+    public List<List<SpellVisual.Point>> spikes() {
+        double foot = this.radius + 0.9;
+        int count = Math.clamp(Math.round((Math.PI * 2) * foot / 1.6), 4, 20);
+        List<List<SpellVisual.Point>> spikes = new ArrayList<>();
+
+        for (int i = 0; i < count; i++) {
+            double angle = (Math.PI * 2) * i / count;
+            int height = Math.clamp(Math.round((1.0 + this.power) * (i % 2 == 0 ? 1.0 : 0.5)), 1, 6);
+            List<SpellVisual.Point> spike = new ArrayList<>();
+
+            for (int j = 0; j < height; j++) {
+                double far = foot + 0.35 * j;
+                spike.add(new SpellVisual.Point(far * Math.cos(angle), 0.5 + j, far * Math.sin(angle)));
+            }
+
+            spikes.add(spike);
+        }
+
+        return spikes;
+    }
+
     public int bridgeLength() {
         return (int)Math.round(this.columnLength());
     }
 
     public SpellVisual.Shape shape(SpellVisual.Point aim, Influence influence) {
         SpellElement element = this.seal.element();
-        SpellVisual.Kind kind = element == null ? SpellVisual.Kind.BURST : SpellVisual.Kind.of(this.seal.form(), this.seal.reversed());
+        SpellVisual.Kind var10000;
+        if (element == null) {
+            var10000 = SpellVisual.Kind.BURST;
+        } else {
+            switch (this.seal.overflow()) {
+                case WALL:
+                    var10000 = SpellVisual.Kind.WALL;
+                    break;
+                case SURGE:
+                    var10000 = SpellVisual.Kind.JET;
+                    break;
+                default:
+                    var10000 = SpellVisual.Kind.of(this.seal.form(), this.seal.reversed());
+            }
+        }
+
+        SpellVisual.Kind kind = var10000;
+        boolean surge = this.seal.overflow() == Seal.Overflow.SURGE;
 
         double size = switch (kind) {
-            case JET -> this.seal.form() == Seal.Form.LAUNCH ? 1.5 + 0.5 * this.power : this.columnLength();
+            case JET -> surge ? this.surgeHeight() : (this.seal.form() == Seal.Form.LAUNCH ? 1.5 + 0.5 * this.power : this.columnLength());
             case SPREAD -> this.spreadReach();
             case HALO -> this.haloReach();
             case ORB -> element.kin() == SpellElement.WIND ? this.levitationHeight() : this.focusHeight();
@@ -97,12 +143,12 @@ public record SpellGeometry(Seal seal, double power, double radius) {
         return new SpellVisual.Shape(
             kind,
             element,
-            kind == SpellVisual.Kind.JET ? this.beam() : this.radius,
+            kind == SpellVisual.Kind.JET && !surge ? this.beam() : this.radius,
             size,
             this.power,
             spin,
             inwards,
-            kind == SpellVisual.Kind.WALL ? this.wallSide() : aim,
+            kind == SpellVisual.Kind.WALL ? this.wallSide() : (surge ? SpellVisual.Point.UP : aim),
             false
         );
     }

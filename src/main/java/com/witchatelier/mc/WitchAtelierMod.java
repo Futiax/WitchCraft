@@ -8,6 +8,7 @@ import com.witchatelier.mc.magic.AutoTracer;
 import com.witchatelier.mc.magic.InkMover;
 import com.witchatelier.mc.magic.InkNetwork;
 import com.witchatelier.mc.magic.InkServerEvents;
+import com.witchatelier.mc.magic.spell.JoinedFeet;
 import com.witchatelier.mc.magic.spell.SealManager;
 import com.witchatelier.mc.registry.ModAttachments;
 import com.witchatelier.mc.registry.ModBlockEntities;
@@ -73,6 +74,9 @@ public final class WitchAtelierMod {
         NeoForge.EVENT_BUS.addListener(IslandResidents::onEntityTick);
         NeoForge.EVENT_BUS.addListener(AutoTracer::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(AutoTracer::onPlayerLoggedOut);
+        NeoForge.EVENT_BUS.addListener(JoinedFeet::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(JoinedFeet::onPlayerLoggedOut);
+        NeoForge.EVENT_BUS.addListener(JoinedFeet::onServerStopping);
         NeoForge.EVENT_BUS.addListener(SealManager::onLevelTick);
         NeoForge.EVENT_BUS.addListener(SealManager::onServerStopping);
         NeoForge.EVENT_BUS.addListener(AtelierMasteryCommand::onRegisterCommands);

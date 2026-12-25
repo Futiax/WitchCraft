@@ -11,6 +11,8 @@ import com.witchatelier.core.magic.Turn;
 import com.witchatelier.core.magic.StrokePrecisionEvaluator.Sample;
 import com.witchatelier.core.magic.SymbolCatalog.Category;
 import com.witchatelier.core.magic.SymbolCatalog.Entry;
+import com.witchatelier.core.magic.SymbolShapes.Pixels;
+import com.witchatelier.core.magic.SymbolTrace.Pixel;
 import com.witchatelier.mc.client.magic.FocusModeController.TracePreview;
 import com.witchatelier.mc.magic.ChunkInkData;
 import com.witchatelier.mc.magic.FaceProjection;
@@ -76,7 +78,7 @@ public final class FocusCalligraphyScreen extends Screen {
     private static int dragAngle = 0;
     private static int turnParts = 4;
     private static final Entry CIRCLE = new Entry("circle", "", Category.SIGN_UNCLASSIFIED, false);
-    private static final SymbolShapes.Pixels CIRCLE_ICON = circleIcon(10);
+    private static final Pixels CIRCLE_ICON = circleIcon(10);
     private static final double PLANE_REACH = 4.0;
     private static int circleRadius = 15;
     private boolean stroking = false;
@@ -157,18 +159,18 @@ public final class FocusCalligraphyScreen extends Screen {
         return Component.literal("×" + SymbolShapes.SCALES.get(codexVersion));
     }
 
-    private static SymbolShapes.Pixels circleIcon(int radius) {
+    private static Pixels circleIcon(int radius) {
         int size = 2 * radius + 1;
         BitSet ink = new BitSet(size * size);
 
-        for (SymbolTrace.Pixel pixel : SymbolTrace.of("circle", radius, 0)) {
+        for (Pixel pixel : SymbolTrace.of("circle", radius, 0)) {
             ink.set((pixel.v() + radius) * size + pixel.u() + radius);
         }
 
-        return new SymbolShapes.Pixels(size, size, ink);
+        return new Pixels(size, size, ink);
     }
 
-    private static SymbolShapes.Pixels art(Entry entry, int version) {
+    private static Pixels art(Entry entry, int version) {
         return entry == CIRCLE ? CIRCLE_ICON : SymbolShapes.versions(entry.id()).get(version);
     }
 
@@ -237,7 +239,7 @@ public final class FocusCalligraphyScreen extends Screen {
         Entry shown = hovered != null ? hovered : selected;
         int textX = x + 44 + 11;
         if (shown != null) {
-            SymbolShapes.Pixels art = art(shown, codexVersion);
+            Pixels art = art(shown, codexVersion);
             SymbolIcon.draw(graphics, art, x + 6, 57, 44, -12965352);
             if (shown != CIRCLE && mx >= x + 6 && mx < x + 6 + 44 && my >= 57 && my < 101) {
                 this.extractLargeView(graphics, art);
@@ -286,7 +288,7 @@ public final class FocusCalligraphyScreen extends Screen {
         graphics.text(this.font, page, x + (122 - this.font.width(page)) / 2, bottom - 13, -12965352, false);
     }
 
-    private void extractLargeView(GuiGraphicsExtractor graphics, SymbolShapes.Pixels art) {
+    private void extractLargeView(GuiGraphicsExtractor graphics, Pixels art) {
         int size = Math.min(170, this.codexBottom() - 40 - 20);
         int left = this.codexX() - size - 14;
         graphics.fill(left, 40, left + size + 10, 40 + size + 20, -219093818);
@@ -377,7 +379,14 @@ public final class FocusCalligraphyScreen extends Screen {
             if (this.isInsideHudBars(mx, my)) {
                 FocusModeController.setHoverHit(null);
             } else {
-                FocusModeController.setHoverHit(FocusModeController.screenToPlaneHit(mx, my, this.width, this.height));
+                FocusModeController.setHoverHit(
+                    FocusModeController.screenToPlaneHit(
+                        this.minecraft.mouseHandler.getScaledXPos(this.minecraft.getWindow()),
+                        this.minecraft.mouseHandler.getScaledYPos(this.minecraft.getWindow()),
+                        this.width,
+                        this.height
+                    )
+                );
             }
 
             this.updateTracePreview();
@@ -483,18 +492,16 @@ public final class FocusCalligraphyScreen extends Screen {
         if (hit == null) {
             FocusModeController.setTracePreview(null);
         } else {
-            int originU = snapToMiddle(hit.planeU());
-            int originV = snapToMiddle(hit.planeV());
+            int originU = pixelOf(hit.planeU());
+            int originV = pixelOf(hit.planeV());
             int size = this.pressedSymbol == CIRCLE ? fittingRadius(originU, originV) : codexVersion;
-            List<SymbolTrace.Pixel> path = SymbolTrace.at(this.pressedSymbol.id(), size, planeAngle());
+            List<Pixel> path = SymbolTrace.at(this.pressedSymbol.id(), size, planeAngle());
             FocusModeController.setTracePreview(new TracePreview(path, this.tracedPixels(path.size()), size, originU, originV));
         }
     }
 
-    private static int snapToMiddle(double plane) {
-        int pixel = (int)Math.floor(plane * 32.0);
-        int middle = 16;
-        return Math.abs(pixel - middle) <= 1 ? middle : pixel;
+    private static int pixelOf(double plane) {
+        return (int)Math.floor(plane * 32.0);
     }
 
     private void extractDraggedSymbol(GuiGraphicsExtractor graphics, int mx, int my) {
@@ -528,6 +535,14 @@ public final class FocusCalligraphyScreen extends Screen {
         Component angle = Component.translatable("screen.witch_atelier.trace.angle", turnParts, String.format(Locale.ROOT, "%.0f", Turn.degrees(dragAngle)));
         if (!circle) {
             status = Component.empty().append(status).append("  •  ").append(angle);
+        }
+
+        if (preview != null) {
+            int middle = 16;
+            status = Component.empty()
+                .append(status)
+                .append("  •  ")
+                .append(Component.translatable("screen.witch_atelier.trace.offset", preview.originU() - middle, preview.originV() - middle));
         }
 
         int color = drawn == 0 ? -30086 : -1510913;
