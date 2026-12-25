@@ -1,28 +1,37 @@
 package com.witchatelier.mc.item;
 
-import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.Item.Properties;
-import net.minecraft.world.item.Item.TooltipContext;
 import net.minecraft.world.item.component.TooltipDisplay;
 import org.jspecify.annotations.Nullable;
 
+import java.util.function.Consumer;
+
 public class MagicInkItem extends Item {
     public static final int MAX_INK = 1000;
+    /// Liquid color of the base Magic Ink (ARGB), the bright tone of its bottle texture.
+    public static final int DEFAULT_LIQUID_COLOR = 0xFF282F46;
+
     private final ChatFormatting accentColor;
+    private final int liquidColor;
     private final @Nullable String effectTooltipKey;
 
-    public MagicInkItem(Properties properties) {
-        this(properties, ChatFormatting.AQUA, null);
+    public MagicInkItem(Item.Properties properties) {
+        this(properties, ChatFormatting.AQUA, DEFAULT_LIQUID_COLOR, null);
     }
 
-    public MagicInkItem(Properties properties, ChatFormatting accentColor, @Nullable String effectTooltipKey) {
+    public MagicInkItem(
+            Item.Properties properties,
+            ChatFormatting accentColor,
+            int liquidColor,
+            @Nullable String effectTooltipKey
+    ) {
         super(properties);
         this.accentColor = accentColor;
+        this.liquidColor = liquidColor;
         this.effectTooltipKey = effectTooltipKey;
     }
 
@@ -30,15 +39,25 @@ public class MagicInkItem extends Item {
         return this.accentColor;
     }
 
+    /// ARGB color of the liquid, used to tint the ink inside an inkwell.
+    /// The alpha channel makes the liquid see-through (Invisible Ink).
+    public int getLiquidColor() {
+        return this.liquidColor;
+    }
+
     public static int getInk(ItemStack stack) {
-        return !stack.isDamageableItem() ? 0 : Math.max(0, stack.getMaxDamage() - stack.getDamageValue());
+        if (!stack.isDamageableItem()) {
+            return 0;
+        }
+        return Math.max(0, stack.getMaxDamage() - stack.getDamageValue());
     }
 
     public static void setInk(ItemStack stack, int ink) {
-        if (stack.isDamageableItem()) {
-            int clamped = Math.max(0, Math.min(stack.getMaxDamage(), ink));
-            stack.setDamageValue(stack.getMaxDamage() - clamped);
+        if (!stack.isDamageableItem()) {
+            return;
         }
+        int clamped = Math.max(0, Math.min(stack.getMaxDamage(), ink));
+        stack.setDamageValue(stack.getMaxDamage() - clamped);
     }
 
     public static boolean consumeInk(ItemStack stack, int amount) {
@@ -46,7 +65,6 @@ public class MagicInkItem extends Item {
         if (current < amount) {
             return false;
         }
-
         setInk(stack, current - amount);
         return true;
     }
@@ -60,10 +78,21 @@ public class MagicInkItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay tooltipDisplay, Consumer<Component> tooltipAdder, TooltipFlag flag) {
-        tooltipAdder.accept(Component.translatable("item.witch_atelier.magic_ink.tooltip", getInk(stack), stack.getMaxDamage()).withStyle(this.accentColor));
+    public void appendHoverText(
+            ItemStack stack,
+            TooltipContext context,
+            TooltipDisplay tooltipDisplay,
+            Consumer<Component> tooltipAdder,
+            TooltipFlag flag
+    ) {
+        tooltipAdder.accept(Component.translatable(
+                "item.witch_atelier.magic_ink.tooltip",
+                getInk(stack),
+                stack.getMaxDamage()
+        ).withStyle(this.accentColor));
         if (this.effectTooltipKey != null) {
-            tooltipAdder.accept(Component.translatable(this.effectTooltipKey).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            tooltipAdder.accept(Component.translatable(this.effectTooltipKey)
+                    .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         }
     }
 }

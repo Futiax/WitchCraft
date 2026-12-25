@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:book",
+    "witch_atelier:silverwood_fiber"
+  ],
+  "result": {
+    "id": "witch_atelier:codex",
+    "count": 1
+  }
+}

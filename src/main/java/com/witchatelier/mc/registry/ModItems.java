@@ -1,14 +1,17 @@
 package com.witchatelier.mc.registry;
 
+import com.witchatelier.mc.item.CodexItem;
 import com.witchatelier.mc.item.CreativeInkItem;
 import com.witchatelier.mc.item.MagicInkItem;
 import com.witchatelier.mc.item.MagicPenItem;
 import com.witchatelier.mc.item.SilverwoodKnifeItem;
 import com.witchatelier.mc.item.SilverwoodSeedItem;
+import com.witchatelier.mc.item.SymbolTomeItem;
 import com.witchatelier.mc.item.TranquileafBlockItem;
 import com.witchatelier.mc.item.WoodBloodStickItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -17,6 +20,7 @@ import net.minecraft.world.food.FoodProperties.Builder;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -84,28 +88,35 @@ public final class ModItems {
         "wood_blood_stick", WoodBloodStickItem::new, props -> props.durability(64).stacksTo(1)
     );
     public static final DeferredItem<MagicInkItem> MAGIC_INK = ITEMS.registerItem("magic_ink", MagicInkItem::new, props -> props.durability(1000).stacksTo(1));
-    public static final DeferredItem<MagicInkItem> AZUREMOON_INK = registerInkVariant("azuremoon_ink", ChatFormatting.AQUA);
-    public static final DeferredItem<MagicInkItem> WATERPROOF_INK = registerInkVariant("waterproof_ink", ChatFormatting.DARK_AQUA);
-    public static final DeferredItem<MagicInkItem> LUMINOUS_INK = registerInkVariant("luminous_ink", ChatFormatting.YELLOW);
-    public static final DeferredItem<MagicInkItem> INVISIBLE_INK = registerInkVariant("invisible_ink", ChatFormatting.WHITE);
-    public static final DeferredItem<MagicInkItem> CRIMSON_INK = registerInkVariant("crimson_ink", ChatFormatting.RED);
-    public static final DeferredItem<MagicInkItem> VERDANT_INK = registerInkVariant("verdant_ink", ChatFormatting.GREEN);
-    public static final DeferredItem<MagicInkItem> SOMNUS_INK = registerInkVariant("somnus_ink", ChatFormatting.BLUE);
-    public static final DeferredItem<MagicInkItem> GILDED_INK = registerInkVariant("gilded_ink", ChatFormatting.GOLD);
-    public static final DeferredItem<MagicInkItem> AMETHYST_INK = registerInkVariant("amethyst_ink", ChatFormatting.LIGHT_PURPLE);
-    public static final DeferredItem<MagicInkItem> AMBER_HONEY_INK = registerInkVariant("amber_honey_ink", ChatFormatting.GOLD);
+    public static final DeferredItem<MagicInkItem> AZUREMOON_INK = registerInkVariant("azuremoon_ink", ChatFormatting.AQUA, -13057842);
+    public static final DeferredItem<MagicInkItem> WATERPROOF_INK = registerInkVariant("waterproof_ink", ChatFormatting.DARK_AQUA, -14912876);
+    public static final DeferredItem<MagicInkItem> LUMINOUS_INK = registerInkVariant("luminous_ink", ChatFormatting.YELLOW, -1265114);
+    public static final DeferredItem<MagicInkItem> INVISIBLE_INK = registerInkVariant("invisible_ink", ChatFormatting.WHITE, 954527994);
+    public static final DeferredItem<MagicInkItem> CRIMSON_INK = registerInkVariant("crimson_ink", ChatFormatting.RED, -4840908);
+    public static final DeferredItem<MagicInkItem> VERDANT_INK = registerInkVariant("verdant_ink", ChatFormatting.GREEN, -13854136);
+    public static final DeferredItem<MagicInkItem> SOMNUS_INK = registerInkVariant("somnus_ink", ChatFormatting.BLUE, -10067272);
+    public static final DeferredItem<MagicInkItem> GILDED_INK = registerInkVariant("gilded_ink", ChatFormatting.GOLD, -3105238);
+    public static final DeferredItem<MagicInkItem> AMETHYST_INK = registerInkVariant("amethyst_ink", ChatFormatting.LIGHT_PURPLE, -7453494);
+    public static final DeferredItem<MagicInkItem> AMBER_HONEY_INK = registerInkVariant("amber_honey_ink", ChatFormatting.GOLD, -2852328);
     public static final DeferredItem<CreativeInkItem> CREATIVE_INK = ITEMS.registerItem(
         "creative_ink", CreativeInkItem::new, props -> props.stacksTo(1).rarity(Rarity.EPIC)
     );
+    public static final DeferredItem<SymbolTomeItem> SYMBOL_TOME = ITEMS.registerItem(
+        "symbol_tome", SymbolTomeItem::new, props -> props.stacksTo(1).rarity(Rarity.RARE)
+    );
+    public static final DeferredItem<CodexItem> CODEX = ITEMS.registerItem("codex", CodexItem::new, props -> props.stacksTo(1));
     public static final DeferredItem<MagicPenItem> MAGIC_PEN = ITEMS.registerItem("magic_pen", MagicPenItem::new, props -> props.stacksTo(1));
+    public static final DeferredItem<SpawnEggItem> MAGE_SPAWN_EGG = ITEMS.registerItem(
+        "mage_spawn_egg", SpawnEggItem::new, props -> props.spawns((EntityType<?>)ModEntities.MAGE.get())
+    );
 
     private static DeferredItem<BlockItem> registerEdiblePlant(DeferredBlock<? extends Block> block, int nutrition, float saturation) {
         return ITEMS.registerSimpleBlockItem(block, props -> props.food(new Builder().nutrition(nutrition).saturationModifier(saturation).build()));
     }
 
-    private static DeferredItem<MagicInkItem> registerInkVariant(String name, ChatFormatting color) {
+    private static DeferredItem<MagicInkItem> registerInkVariant(String name, ChatFormatting color, int liquidColor) {
         String effectKey = "item.witch_atelier." + name + ".effect";
-        return ITEMS.registerItem(name, props -> new MagicInkItem(props, color, effectKey), props -> props.durability(1000).stacksTo(1));
+        return ITEMS.registerItem(name, props -> new MagicInkItem(props, color, liquidColor, effectKey), props -> props.durability(1000).stacksTo(1));
     }
 
     private ModItems() {

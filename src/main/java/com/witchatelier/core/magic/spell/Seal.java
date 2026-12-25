@@ -1,0 +1,219 @@
+package com.witchatelier.core.magic.spell;
+
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import org.jspecify.annotations.Nullable;
+
+public record Seal(
+    int[] ring,
+    int[] content,
+    List<int[]> lasting,
+    double centerU,
+    double centerV,
+    double side,
+    @Nullable SpellElement element,
+    double sigilScore,
+    double sigilSide,
+    List<Seal.Sign> signs,
+    boolean empty
+) {
+    private static final double NOMINAL_SHARE = 0.21875;
+    private static final int LASTING_BASE = 5;
+
+    public static int resistance(int scale) {
+        return (int)Math.pow(5.0, scale);
+    }
+
+    public Seal.Form form() {
+        Map<SpellSign, Double> weights = new EnumMap<>(SpellSign.class);
+
+        for (Seal.Sign sign : this.signs) {
+            if (sign.type().manifests()) {
+                weights.merge(sign.type(), sign.length(), Double::sum);
+            }
+        }
+
+        if (weights.isEmpty()) {
+            return Seal.Form.RAW;
+        }
+
+        if (weights.containsKey(SpellSign.CRUSH)) {
+            return Seal.Form.CRUSH;
+        }
+
+        if (weights.size() > 1) {
+            weights.remove(SpellSign.CONVERGENCE);
+        }
+
+        return Seal.Form.of(weights.entrySet().stream().max(Entry.comparingByValue()).orElseThrow().getKey());
+    }
+
+    private List<Seal.Sign> mainSigns() {
+        Seal.Form form = this.form();
+        return this.signs.stream().filter(s -> s.type().manifests() && Seal.Form.of(s.type()) == form).toList();
+    }
+
+    public boolean reversed() {
+        if (!this.form().isDirected()) {
+            return false;
+        }
+
+        double inwards = 0.0;
+        double total = 0.0;
+
+        for (Seal.Sign sign : this.mainSigns()) {
+            inwards += sign.length() * this.towardsCenter(sign);
+            total += sign.length();
+        }
+
+        return inwards < -0.5 * total;
+    }
+
+    private double towardsCenter(Seal.Sign sign) {
+        double du = this.centerU - sign.u();
+        double dv = this.centerV - sign.v();
+        double distance = Math.max(1.0E-6, Math.hypot(du, dv));
+        return (sign.dirU() * du + sign.dirV() * dv) / distance;
+    }
+
+    public double spin() {
+        if (!this.form().isDirected()) {
+            return 0.0;
+        }
+
+        double spin = 0.0;
+        double total = 0.0;
+
+        for (Seal.Sign sign : this.mainSigns()) {
+            double ru = sign.u() - this.centerU;
+            double rv = sign.v() - this.centerV;
+            spin += sign.length() * (ru * sign.dirV() - rv * sign.dirU()) / Math.max(1.0E-6, Math.hypot(ru, rv));
+            total += sign.length();
+        }
+
+        return total == 0.0 ? 0.0 : clean(spin / total);
+    }
+
+    public double[] drift() {
+        return !this.form().isDirected() ? new double[]{0.0, 0.0} : drift(this.mainSigns());
+    }
+
+    public double[] aim() {
+        List<Seal.Sign> sights = this.signs.stream().filter(s -> s.type() == SpellSign.SIGHTS).toList();
+        double[] aimed = drift(sights);
+        return Math.hypot(aimed[0], aimed[1]) > 0.0 && this.isAimable() ? aimed : this.drift();
+    }
+
+    private boolean isAimable() {
+        return switch (this.form()) {
+            case COLUMN, LEVITATION, REFUSE, LAUNCH, PROJECTION -> true;
+            default -> false;
+        };
+    }
+
+    private static double[] drift(List<Seal.Sign> signs) {
+        double u = 0.0;
+        double v = 0.0;
+        double total = 0.0;
+
+        for (Seal.Sign sign : signs) {
+            u += sign.length() * sign.dirU();
+            v += sign.length() * sign.dirV();
+            total += sign.length();
+        }
+
+        return total == 0.0 ? new double[]{0.0, 0.0} : new double[]{clean(u / total), clean(v / total)};
+    }
+
+    private static double clean(double value) {
+        return Math.abs(value) < 0.08 ? 0.0 : value;
+    }
+
+    public int count(SpellSign type) {
+        return (int)this.signs.stream().filter(s -> s.type() == type).count();
+    }
+
+    public double power() {
+        double sigil = Math.clamp(0.5 + 0.5 * this.sigilSide / (this.side * 0.21875), 0.6, 1.6);
+        int convergence = this.form() == Seal.Form.CONVERGENCE ? 0 : this.count(SpellSign.CONVERGENCE);
+        return this.side / 32.0 * sigil * (1.0 + 0.15 * Math.min(4, convergence) + 0.25 * Math.min(4, this.count(SpellSign.STRENGTHENING)));
+    }
+
+    public double expansion() {
+        return 1.0 + 0.35 * Math.min(4, this.count(SpellSign.EXPANSION));
+    }
+
+    public double reach() {
+        double length = this.mainSigns().stream().mapToDouble(Seal.Sign::length).average().orElse(this.side * 0.21875);
+        return Math.clamp(length / (this.side * 0.21875), 0.5, 2.0) * this.expansion() * (1.0 + 0.25 * this.sights());
+    }
+
+    public int sights() {
+        return Math.min(4, this.count(SpellSign.SIGHTS));
+    }
+
+    public double precision() {
+        double sum = this.sigilScore;
+
+        for (Seal.Sign sign : this.signs) {
+            sum += sign.score();
+        }
+
+        return sum / (1 + this.signs.size());
+    }
+
+    public double balance() {
+        double u = 0.0;
+        double v = 0.0;
+        double total = 0.0;
+
+        for (Seal.Sign sign : this.signs) {
+            if (sign.type().isDirected()) {
+                double du = sign.u() - this.centerU;
+                double dv = sign.v() - this.centerV;
+                u += du;
+                v += dv;
+                total += Math.hypot(du, dv);
+            }
+        }
+
+        return total == 0.0 ? 1.0 : 1.0 - Math.min(1.0, Math.hypot(u, v) / total);
+    }
+
+    public int durationTicks() {
+        double neatness = this.precision() / 100.0;
+        return (int)Math.round(20.0 * (8.0 + 52.0 * neatness * neatness * (0.4 + 0.6 * this.balance())));
+    }
+
+    public boolean sameSpell(Seal other) {
+        return this.element == other.element && this.empty == other.empty && this.signs.equals(other.signs);
+    }
+
+    public enum Form {
+        RAW,
+        COLUMN,
+        DISPERSION,
+        LEVITATION,
+        PULL,
+        CONVERGENCE,
+        CRUSH,
+        REFUSE,
+        LAUNCH,
+        PROJECTION,
+        RAIN,
+        ORB;
+
+        private static Seal.Form of(SpellSign sign) {
+            return valueOf(sign.name());
+        }
+
+        private boolean isDirected() {
+            return this != RAW && SpellSign.valueOf(this.name()).isDirected();
+        }
+    }
+
+    public record Sign(SpellSign type, double u, double v, int dirU, int dirV, double length, double score) {
+    }
+}

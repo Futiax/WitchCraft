@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "com.witchatelier.mc.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PistonBaseBlockMixin"
+  ],
+  "client": [
+    "CameraMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

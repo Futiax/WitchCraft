@@ -1,12 +1,15 @@
 {
   "parent": "minecraft:block/block",
+  "render_type": "translucent",
   "textures": {
-    "side": "witch_atelier:block/inkwell_side",
-    "top": "witch_atelier:block/inkwell_top",
-    "particle": "witch_atelier:block/inkwell_side"
+    "glass": "witch_atelier:block/inkwell_glass",
+    "ink": "witch_atelier:block/inkwell_ink",
+    "ink_edge": "witch_atelier:block/inkwell_ink_edge",
+    "particle": "witch_atelier:block/inkwell_glass"
   },
   "elements": [
     {
+      "name": "body",
       "from": [
         4,
         0,
@@ -14,252 +17,422 @@
       ],
       "to": [
         12,
-        1,
+        6,
         12
       ],
       "faces": {
         "north": {
           "uv": [
-            4,
-            14,
-            12,
-            15
+            0,
+            0,
+            8,
+            6
           ],
-          "texture": "#side"
+          "texture": "#glass"
         },
         "south": {
           "uv": [
-            4,
-            14,
-            12,
-            15
+            0,
+            0,
+            8,
+            6
           ],
-          "texture": "#side"
+          "texture": "#glass"
         },
         "east": {
           "uv": [
-            4,
-            14,
-            12,
-            15
+            0,
+            0,
+            8,
+            6
           ],
-          "texture": "#side"
+          "texture": "#glass"
         },
         "west": {
           "uv": [
-            4,
-            14,
-            12,
-            15
+            0,
+            0,
+            8,
+            6
           ],
-          "texture": "#side"
+          "texture": "#glass"
         },
         "up": {
           "uv": [
-            4,
-            4,
-            12,
-            12
+            0,
+            6,
+            8,
+            14
           ],
-          "texture": "#side"
+          "texture": "#glass"
         },
         "down": {
           "uv": [
-            4,
-            4,
-            12,
-            12
+            0,
+            6,
+            8,
+            14
           ],
-          "texture": "#side"
+          "texture": "#glass",
+          "cullface": "down"
         }
       }
     },
     {
+      "name": "shoulder",
       "from": [
         5,
-        1,
+        6,
         5
       ],
       "to": [
         11,
-        6,
+        7,
         11
       ],
       "faces": {
         "north": {
           "uv": [
-            2,
-            6,
+            8,
+            0,
             14,
-            13
+            1
           ],
-          "texture": "#side"
+          "texture": "#glass"
         },
         "south": {
           "uv": [
-            2,
-            6,
+            8,
+            0,
             14,
-            13
+            1
           ],
-          "texture": "#side"
+          "texture": "#glass"
         },
         "east": {
           "uv": [
-            2,
-            6,
+            8,
+            0,
             14,
-            13
+            1
           ],
-          "texture": "#side"
+          "texture": "#glass"
         },
         "west": {
           "uv": [
-            2,
-            6,
+            8,
+            0,
             14,
-            13
+            1
           ],
-          "texture": "#side"
+          "texture": "#glass"
         },
         "up": {
           "uv": [
-            3,
-            3,
-            13,
-            13
+            8,
+            4,
+            14,
+            10
           ],
-          "texture": "#top"
-        },
-        "down": {
-          "uv": [
-            3,
-            3,
-            13,
-            13
-          ],
-          "texture": "#top"
+          "texture": "#glass"
         }
       }
     },
     {
+      "name": "neck",
       "from": [
         6,
-        6,
+        7,
         6
       ],
       "to": [
         10,
-        8,
+        9,
         10
       ],
       "faces": {
         "north": {
           "uv": [
-            4,
+            8,
             2,
             12,
-            5
+            4
           ],
-          "texture": "#side"
+          "texture": "#glass"
         },
         "south": {
           "uv": [
-            4,
+            8,
             2,
             12,
-            5
+            4
           ],
-          "texture": "#side"
+          "texture": "#glass"
         },
         "east": {
           "uv": [
-            4,
+            8,
             2,
             12,
-            5
+            4
           ],
-          "texture": "#side"
+          "texture": "#glass"
         },
         "west": {
           "uv": [
-            4,
+            8,
             2,
             12,
-            5
+            4
           ],
-          "texture": "#side"
-        },
-        "up": {
-          "uv": [
-            4,
-            4,
-            12,
-            12
-          ],
-          "texture": "#top"
+          "texture": "#glass"
         }
       }
     },
     {
+      "name": "lip",
       "from": [
-        5.5,
-        1.2,
-        5.5
+        5,
+        9,
+        5
       ],
       "to": [
-        10.5,
-        3.5,
-        10.5
+        11,
+        10,
+        11
       ],
       "faces": {
         "north": {
           "uv": [
-            5,
-            6,
-            11,
-            11
+            8,
+            1,
+            14,
+            2
           ],
-          "texture": "#top"
+          "texture": "#glass"
         },
         "south": {
           "uv": [
-            5,
-            6,
-            11,
-            11
+            8,
+            1,
+            14,
+            2
           ],
-          "texture": "#top"
+          "texture": "#glass"
         },
         "east": {
           "uv": [
-            5,
-            6,
-            11,
-            11
+            8,
+            1,
+            14,
+            2
           ],
-          "texture": "#top"
+          "texture": "#glass"
         },
         "west": {
           "uv": [
-            5,
-            6,
-            11,
-            11
+            8,
+            1,
+            14,
+            2
           ],
-          "texture": "#top"
+          "texture": "#glass"
         },
         "up": {
           "uv": [
-            5,
-            5,
-            11,
-            11
+            8,
+            10,
+            14,
+            16
           ],
-          "texture": "#top"
+          "texture": "#glass"
+        },
+        "down": {
+          "uv": [
+            8,
+            4,
+            14,
+            10
+          ],
+          "texture": "#glass"
+        }
+      }
+    },
+    {
+      "name": "ink",
+      "from": [
+        5,
+        1.0,
+        5
+      ],
+      "to": [
+        11,
+        3.5,
+        11
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            6,
+            2.5
+          ],
+          "texture": "#ink",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            6,
+            2.5
+          ],
+          "texture": "#ink",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            6,
+            2.5
+          ],
+          "texture": "#ink",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            6,
+            2.5
+          ],
+          "texture": "#ink",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            14,
+            6
+          ],
+          "texture": "#ink",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            14,
+            6
+          ],
+          "texture": "#ink",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "ink_edge",
+      "from": [
+        4.98,
+        1.0,
+        4.98
+      ],
+      "to": [
+        11.02,
+        3.52,
+        11.02
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            6,
+            2.5
+          ],
+          "texture": "#ink_edge",
+          "tintindex": 1
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            6,
+            2.5
+          ],
+          "texture": "#ink_edge",
+          "tintindex": 1
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            6,
+            2.5
+          ],
+          "texture": "#ink_edge",
+          "tintindex": 1
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            6,
+            2.5
+          ],
+          "texture": "#ink_edge",
+          "tintindex": 1
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            14,
+            6
+          ],
+          "texture": "#ink_edge",
+          "tintindex": 1
         }
       }
     }
   ],
-  "render_type": "translucent"
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ]
+    }
+  }
 }

@@ -2,32 +2,35 @@ package com.witchatelier.mc.block;
 
 import com.witchatelier.mc.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 
 public class SilverwoodLogBlock extends RotatedPillarBlock {
     private static final float BRANCH_GROW_CHANCE = 0.005F;
 
-    public SilverwoodLogBlock(Properties properties) {
+    public SilverwoodLogBlock(BlockBehaviour.Properties properties) {
         super(properties);
     }
 
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         super.randomTick(state, level, pos, random);
-        tryGrowBranch(level, pos.west(), random);
-        tryGrowBranch(level, pos.east(), random);
-        tryGrowBranch(level, pos.north(), random);
-        tryGrowBranch(level, pos.south(), random);
+        tryGrowBranch(level, pos, Direction.WEST, random);
+        tryGrowBranch(level, pos, Direction.EAST, random);
+        tryGrowBranch(level, pos, Direction.NORTH, random);
+        tryGrowBranch(level, pos, Direction.SOUTH, random);
     }
 
-    private static void tryGrowBranch(ServerLevel level, BlockPos targetPos, RandomSource random) {
-        if (random.nextFloat() < 0.005F && level.getBlockState(targetPos).is(Blocks.AIR)) {
-            level.setBlock(targetPos, ((SilverwoodBranchYoungBlock)ModBlocks.SILVERWOOD_BRANCH_YOUNG.get()).defaultBlockState(), 3);
+    private static void tryGrowBranch(ServerLevel level, BlockPos logPos, Direction side, RandomSource random) {
+        BlockPos targetPos = logPos.relative(side);
+        if (random.nextFloat() < BRANCH_GROW_CHANCE && level.getBlockState(targetPos).is(Blocks.AIR)) {
+            level.setBlock(targetPos, ModBlocks.SILVERWOOD_BRANCH_YOUNG.get().defaultBlockState()
+                    .setValue(SilverwoodBranchBlock.FACING, side), 3);
         }
     }
 }
