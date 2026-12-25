@@ -6,11 +6,6 @@ import com.witchatelier.core.magic.spell.SpellElement;
 import com.witchatelier.core.magic.spell.SpellGeometry;
 import com.witchatelier.core.magic.spell.SpellSign;
 import com.witchatelier.core.magic.spell.SpellVisual;
-import com.witchatelier.core.magic.spell.Seal.Form;
-import com.witchatelier.core.magic.spell.Seal.Overflow;
-import com.witchatelier.core.magic.spell.SpellVisual.Kind;
-import com.witchatelier.core.magic.spell.SpellVisual.Point;
-import com.witchatelier.core.magic.spell.SpellVisual.Shape;
 import com.witchatelier.mc.magic.FaceProjection;
 import com.witchatelier.mc.magic.InkNetwork;
 import java.util.BitSet;
@@ -92,18 +87,16 @@ public final class ActiveSeal {
     private Vec3 center;
     private Map<BlockPos, BitSet> ring;
     private Map<BlockPos, BitSet> content;
-    private List<Map<BlockPos, BitSet>> lasting;
     private Map<BlockPos, BitSet> around = Map.of();
     private final ServerPlayer caster;
     private final Vec3 normal;
     private Vec3 aim;
     private Vec3 firstAim;
-    private final Point drawnAim;
+    private final SpellVisual.Point drawnAim;
     private Vec3 uAxis;
     private Vec3 vAxis;
     private @Nullable ServerPlayer wearer;
     private SoleThrust shownThrust = SoleThrust.NONE;
-    private boolean gliding;
     private @Nullable Vec3 shownExhaust;
     private Vec3 shownAim;
     private final SpellGeometry geometry;
@@ -119,35 +112,26 @@ public final class ActiveSeal {
     private @Nullable Vec3 bridgeWay;
     private final Map<UUID, Integer> launched = new HashMap<>();
     private boolean disturbed;
-    private int unpaidTicks;
     private final Map<BlockPos, BlockState[]> conjured = new LinkedHashMap<>();
     private final Influence influence;
     private final SpellMatter matter;
     private final SpellTricks tricks;
+    private final Renewal renewal;
     private final Set<UUID> touched = new HashSet<>();
     private boolean undone;
     private boolean asleep;
     private int awakeUntil;
 
-    ActiveSeal(
-        Seal seal,
-        Direction side,
-        Vec3 center,
-        Map<BlockPos, BitSet> ring,
-        Map<BlockPos, BitSet> content,
-        List<Map<BlockPos, BitSet>> lasting,
-        ServerPlayer caster
-    ) {
+    ActiveSeal(Seal seal, Direction side, Vec3 center, Map<BlockPos, BitSet> ring, Map<BlockPos, BitSet> content, ServerPlayer caster) {
         this.seal = seal;
         this.side = side;
         this.center = center;
         this.ring = ring;
         this.content = content;
-        this.lasting = lasting;
         this.caster = caster;
         this.normal = FaceProjection.normal(side);
-        Point aim = SpellGeometry.aim(seal);
-        this.aim = seal.form() == Form.RAIN
+        SpellVisual.Point aim = SpellGeometry.aim(seal);
+        this.aim = seal.form() == Seal.Form.RAIN
             ? new Vec3(0.0, -1.0, 0.0)
             : this.normal.scale(aim.y()).add(FaceProjection.uAxis(side).scale(aim.x())).add(FaceProjection.vAxis(side).scale(aim.z()));
         this.firstAim = this.aim;
@@ -162,6 +146,7 @@ public final class ActiveSeal {
         this.influence = Influence.of(seal);
         this.matter = new SpellMatter(this.influence, caster, pos -> this.isOn(pos, side));
         this.tricks = new SpellTricks(this);
+        this.renewal = new Renewal(this);
     }
 
     public Seal seal() {
@@ -196,6 +181,26 @@ public final class ActiveSeal {
         return this.age;
     }
 
+    Renewal renewal() {
+        return this.renewal;
+    }
+
+    double renewalReach() {
+        return Math.clamp((1.5 + this.radius + this.power) * this.seal.expansion(), 2.0, 8.0);
+    }
+
+    boolean renews(BlockPos pos) {
+        return this.seal.renews()
+            && this.wearer == null
+            && !this.asleep
+            && !this.undone
+            && !this.barren
+            && !this.disturbed
+            && this.seal.count(SpellSign.DIAMOND) == 0
+            && !this.isOn(pos, this.side)
+            && Vec3.atCenterOf(pos).distanceTo(this.center) <= this.renewalReach();
+    }
+
     SpellTricks tricks() {
         return this.tricks;
     }
@@ -216,21 +221,9 @@ public final class ActiveSeal {
         return this.content;
     }
 
-    int resistance(BlockPos pos, int pixel) {
-        for (int i = 0; i < this.lasting.size(); i++) {
-            BitSet pixels = this.lasting.get(i).get(pos);
-            if (pixels != null && pixels.get(pixel)) {
-                return Seal.resistance(i + 1);
-            }
-        }
-
-        return 1;
-    }
-
-    void redrawn(Map<BlockPos, BitSet> ring, Map<BlockPos, BitSet> content, List<Map<BlockPos, BitSet>> lasting) {
+    void redrawn(Map<BlockPos, BitSet> ring, Map<BlockPos, BitSet> content) {
         this.ring = ring;
         this.content = content;
-        this.lasting = lasting;
     }
 
     public boolean isInert() {
@@ -260,7 +253,7 @@ public final class ActiveSeal {
         this.asleep = false;
         if (this.seal.element().kin() == SpellElement.EARTH) {
             this.matterBehind = EarthMatter.under(level, this.center, this.side, this.seal.element(), this.influence.hardness() > 0.0);
-            this.barren = this.matterBehind == null && this.seal.form() != Form.CRUSH;
+            this.barren = this.matterBehind == null && this.seal.form() != Seal.Form.CRUSH;
             if (this.barren) {
                 return;
             }
@@ -327,16 +320,6 @@ public final class ActiveSeal {
         return this.disturbed;
     }
 
-    int unpaidTicks() {
-        return this.unpaidTicks;
-    }
-
-    int payWear(int capacity, RandomSource random) {
-        double due = (double)capacity * this.unpaidTicks / this.seal.durationTicks();
-        this.unpaidTicks = 0;
-        return (int)(due + random.nextDouble());
-    }
-
     boolean tick(ServerLevel level) {
         this.age++;
         if (this.seal.count(SpellSign.DETECTION) > 0 && !this.watch(level)) {
@@ -350,7 +333,6 @@ public final class ActiveSeal {
 
             return true;
         } else {
-            this.unpaidTicks++;
             if (this.done && this.age > 1) {
                 return false;
             }
@@ -396,7 +378,7 @@ public final class ActiveSeal {
             if (exhaust != null) {
                 this.blow(level, touching, exhaust, this.exhaustLength(), this.exhaustWidth());
             } else {
-                label78:
+                label88:
                 switch (this.seal.form()) {
                     case CRUSH:
                         this.particles(level, this.center, 1, this.radius * 0.6);
@@ -415,21 +397,21 @@ public final class ActiveSeal {
                         switch (this.seal.overflow()) {
                             case NONE:
                                 this.column(level, touching);
-                                break label78;
+                                break label88;
                             case HELD:
                                 this.radiate(level, touching);
-                                break label78;
+                                break label88;
                             case WALL:
                                 this.wall(level, touching);
-                                break label78;
+                                break label88;
                             case SURGE:
                                 this.surge(level, touching);
-                                break label78;
+                                break label88;
                             case SPIKES:
                                 this.growSpikes(level);
                                 this.radiate(level, touching);
                             default:
-                                break label78;
+                                break label88;
                         }
                     case PULL:
                         this.pull(level, touching);
@@ -455,6 +437,10 @@ public final class ActiveSeal {
             }
 
             this.tricks.tick(level, touching);
+            if (touching && this.seal.renews() && this.wearer == null && this.seal.count(SpellSign.DIAMOND) == 0) {
+                this.renewal.tick(level);
+            }
+
             if (touching && this.seal.element() == SpellElement.FLICKER) {
                 this.flicker(level);
             }
@@ -482,6 +468,7 @@ public final class ActiveSeal {
     }
 
     private void withdraw(ServerLevel level) {
+        this.renewal.finish(level);
         List<Entry<BlockPos, BlockState[]>> blocks = List.copyOf(this.conjured.entrySet());
 
         for (int i = blocks.size() - 1; i >= 0; i--) {
@@ -521,9 +508,7 @@ public final class ActiveSeal {
             this.center.y,
             this.center.z,
             96.0,
-            new InkNetwork.SpellVisualPayload(
-                this.id, this.wearer == null ? -1 : this.wearer.getId(), this.gliding, this.center, this.side, this.age, this.shape()
-            ),
+            new InkNetwork.SpellVisualPayload(this.id, this.wearer == null ? -1 : this.wearer.getId(), this.center, this.side, this.age, this.shape()),
             new CustomPacketPayload[0]
         );
     }
@@ -534,30 +519,30 @@ public final class ActiveSeal {
         );
     }
 
-    private Shape shape() {
-        Point aim = new Point(this.aim.dot(this.uAxis), this.aim.dot(this.normal), this.aim.dot(this.vAxis));
-        Shape shape = this.geometry.shape(aim, this.influence);
+    private SpellVisual.Shape shape() {
+        SpellVisual.Point aim = new SpellVisual.Point(this.aim.dot(this.uAxis), this.aim.dot(this.normal), this.aim.dot(this.vAxis));
+        SpellVisual.Shape shape = this.geometry.shape(aim, this.influence);
         if (this.wearer == null) {
             return shape;
         }
 
         Vec3 exhaust = this.exhaust();
         if (exhaust != null) {
-            return new Shape(
-                Kind.JET,
+            return new SpellVisual.Shape(
+                SpellVisual.Kind.JET,
                 shape.element(),
                 this.exhaustWidth(),
                 this.exhaustLength(),
                 shape.power(),
                 shape.spin(),
                 this.geometry.pierced(),
-                new Point(exhaust.dot(FaceProjection.uAxis(this.side)), exhaust.dot(this.normal), exhaust.dot(FaceProjection.vAxis(this.side))),
+                new SpellVisual.Point(exhaust.dot(FaceProjection.uAxis(this.side)), exhaust.dot(this.normal), exhaust.dot(FaceProjection.vAxis(this.side))),
                 false
             );
         }
 
         Vec3 way = this.uAxis.scale(shape.aim().x()).add(this.normal.scale(shape.aim().y())).add(this.vAxis.scale(shape.aim().z()));
-        return new Shape(
+        return new SpellVisual.Shape(
             shape.kind(),
             shape.element(),
             shape.ring(),
@@ -565,7 +550,7 @@ public final class ActiveSeal {
             shape.power(),
             shape.spin(),
             shape.inwards(),
-            new Point(way.dot(FaceProjection.uAxis(this.side)), way.dot(this.normal), way.dot(FaceProjection.vAxis(this.side))),
+            new SpellVisual.Point(way.dot(FaceProjection.uAxis(this.side)), way.dot(this.normal), way.dot(FaceProjection.vAxis(this.side))),
             shape.blocked()
         );
     }
@@ -581,7 +566,7 @@ public final class ActiveSeal {
             this.center = this.wearer.position().add(0.0, 0.05, 0.0);
             this.uAxis = SoleThrust.right(this.wearer.getYRot());
             this.vAxis = SoleThrust.forward(this.wearer.getYRot()).scale(-1.0);
-            if (this.seal.form() != Form.RAIN) {
+            if (this.seal.form() != Seal.Form.RAIN) {
                 this.firstAim = this.normal.scale(this.drawnAim.y()).add(this.uAxis.scale(this.drawnAim.x())).add(this.vAxis.scale(this.drawnAim.z()));
                 if (!this.seal.follows()) {
                     this.aim = this.firstAim;
@@ -641,9 +626,8 @@ public final class ActiveSeal {
 
     private @Nullable Vec3 exhaust() {
         SoleThrust thrust = this.wearer != null && this.seal.element() != null && !this.seal.element().isSolid() ? this.thrust(0) : SoleThrust.NONE;
-        if (this.gliding && thrust.canGlide()) {
-            double lean = Math.toRadians(45.0);
-            return this.normal.scale(-Math.cos(lean)).add(this.vAxis.scale(Math.sin(lean)));
+        if (!thrust.isNone() && this.wearer.isFallFlying()) {
+            return thrust.lying(this.wearer.getYRot(), this.wearer.getXRot()).scale(-1.0);
         } else {
             return thrust.isNone()
                 ? null
@@ -651,19 +635,15 @@ public final class ActiveSeal {
         }
     }
 
-    void glide(boolean gliding) {
-        this.gliding = gliding && this.thrust().canGlide();
-    }
-
     private double exhaustLength() {
         return switch (this.seal.form()) {
-            case COLUMN -> this.seal.overflow() == Overflow.SURGE ? this.geometry.surgeHeight() : this.geometry.columnLength();
+            case COLUMN -> this.seal.overflow() == Seal.Overflow.SURGE ? this.geometry.surgeHeight() : this.geometry.columnLength();
             default -> Math.min(8.0, 2.0 + this.power);
         };
     }
 
     private double exhaustWidth() {
-        return this.seal.form() == Form.COLUMN ? this.beam : 0.6 * this.radius;
+        return this.seal.form() == Seal.Form.COLUMN ? this.beam : 0.6 * this.radius;
     }
 
     SoleThrust thrust() {
@@ -684,7 +664,7 @@ public final class ActiveSeal {
             double speed = 0.0;
             double ceiling = 0.0;
             double way = 1.0;
-            Point aim = this.drawnAim;
+            SpellVisual.Point aim = this.drawnAim;
             switch (this.seal.form()) {
                 case DISPERSION:
                 case RAW:
@@ -703,12 +683,12 @@ public final class ActiveSeal {
                 default:
                     break;
                 case COLUMN:
-                    if (this.seal.overflow() == Overflow.NONE) {
+                    if (this.seal.overflow() == Seal.Overflow.NONE) {
                         speed = (0.35 + 0.35 * this.power) * force;
-                    } else if (this.seal.overflow() == Overflow.SURGE) {
+                    } else if (this.seal.overflow() == Seal.Overflow.SURGE) {
                         speed = 0.45 + 0.2 * this.power;
                         ceiling = this.geometry.surgeHeight();
-                        aim = new Point(0.0, 1.0, 0.0);
+                        aim = new SpellVisual.Point(0.0, 1.0, 0.0);
                     }
                     break;
                 case LAUNCH:
@@ -732,7 +712,7 @@ public final class ActiveSeal {
     }
 
     double reach() {
-        Shape shape = this.shape();
+        SpellVisual.Shape shape = this.shape();
 
         return switch (shape.kind()) {
             case SPREAD, STREAM, RAIN, HALO, BALL -> Math.clamp(shape.size(), 1.0, 12.0);
@@ -829,7 +809,7 @@ public final class ActiveSeal {
     }
 
     private @Nullable Vec3 nearestTarget(ServerLevel level) {
-        double reach = this.seal.form() == Form.PROJECTION ? this.geometry.projectionLength() : Math.max(6.0, this.geometry.columnLength());
+        double reach = this.seal.form() == Seal.Form.PROJECTION ? this.geometry.projectionLength() : Math.max(6.0, this.geometry.columnLength());
         Vec3 from = this.center.add(this.normal.scale(0.2));
         return this.entities(level, this.around(reach), e -> e instanceof LivingEntity && e != this.caster)
             .stream()
@@ -921,7 +901,7 @@ public final class ActiveSeal {
     private Set<BlockPos> wallBlocks() {
         Set<BlockPos> blocks = new LinkedHashSet<>();
 
-        for (Point point : this.geometry.wall()) {
+        for (SpellVisual.Point point : this.geometry.wall()) {
             blocks.add(this.toWorld(point));
         }
 
@@ -1084,7 +1064,7 @@ public final class ActiveSeal {
 
     private void growSpikes(ServerLevel level) {
         if (this.age % 4 == 0 && this.spikeRow < 6) {
-            for (List<Point> spike : this.geometry.spikes()) {
+            for (List<SpellVisual.Point> spike : this.geometry.spikes()) {
                 if (this.spikeRow < spike.size()) {
                     BlockPos pos = this.toWorld(spike.get(this.spikeRow));
                     boolean rooted = this.spikeRow == 0 || this.conjured.containsKey(this.toWorld(spike.get(this.spikeRow - 1)));
@@ -1098,7 +1078,7 @@ public final class ActiveSeal {
         }
     }
 
-    private BlockPos toWorld(Point point) {
+    private BlockPos toWorld(SpellVisual.Point point) {
         return BlockPos.containing(this.center.add(this.uAxis.scale(point.x())).add(this.normal.scale(point.y())).add(this.vAxis.scale(point.z())));
     }
 
@@ -1228,8 +1208,8 @@ public final class ActiveSeal {
     private void rain(ServerLevel level, boolean touching) {
         if (touching) {
             double reach = this.geometry.rainReach();
-            Point down = new Point(this.aim.dot(this.uAxis), this.aim.dot(this.normal), this.aim.dot(this.vAxis));
-            Point local = SpellVisual.rainTop(down, reach);
+            SpellVisual.Point down = new SpellVisual.Point(this.aim.dot(this.uAxis), this.aim.dot(this.normal), this.aim.dot(this.vAxis));
+            SpellVisual.Point local = SpellVisual.rainTop(down, reach);
             Vec3 top = this.center.add(this.uAxis.scale(local.x())).add(this.normal.scale(local.y())).add(this.vAxis.scale(local.z()));
             int fall = (int)Math.ceil(SpellVisual.rainFall(down)) + 1;
             int r = (int)Math.ceil(reach);
@@ -1642,6 +1622,7 @@ public final class ActiveSeal {
                 yield false;
             }
             case DOORWAY -> true;
+            case REPETITION -> entity instanceof ItemEntity;
             case FLOWER, WATER_DRAGON_FLOWER, LIGHT_FLOWER, WATER_ROSE -> entity instanceof Animal || entity instanceof WaterAnimal;
             case FIRE, SMOKE -> entity.isOnFire() || entity.fireImmune();
             case LIGHT, FLICKER -> entity.isCurrentlyGlowing();
@@ -1673,6 +1654,7 @@ public final class ActiveSeal {
             case GUIDANCE, BRIDGE, LIGHT, FLICKER -> ParticleTypes.END_ROD;
             case CALLING -> ParticleTypes.NOTE;
             case DOORWAY -> ParticleTypes.REVERSE_PORTAL;
+            case REPETITION -> ParticleTypes.ENCHANT;
             case FLOWER, LIGHT_FLOWER, PURIFICATION -> ParticleTypes.HAPPY_VILLAGER;
             case FIRE -> ParticleTypes.FLAME;
             case SMOKE -> ParticleTypes.LARGE_SMOKE;
@@ -1691,6 +1673,7 @@ public final class ActiveSeal {
             case CALLING -> SoundEvents.BELL_BLOCK;
             case BRIDGE -> SoundEvents.AMETHYST_BLOCK_RESONATE;
             case DOORWAY -> SoundEvents.CHORUS_FRUIT_TELEPORT;
+            case REPETITION -> SoundEvents.AMETHYST_BLOCK_CHIME;
             case FLOWER, LIGHT_FLOWER, PURIFICATION -> SoundEvents.AMETHYST_BLOCK_CHIME;
             case FIRE -> SoundEvents.FIRECHARGE_USE;
             case SMOKE -> SoundEvents.FIRE_EXTINGUISH;

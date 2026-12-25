@@ -3,6 +3,7 @@
   "package": "com.witchatelier.mc.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "LivingEntityMixin",
     "PistonBaseBlockMixin"
   ],
   "client": [

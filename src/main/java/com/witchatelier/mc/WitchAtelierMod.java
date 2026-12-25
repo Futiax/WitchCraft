@@ -9,6 +9,7 @@ import com.witchatelier.mc.magic.InkMover;
 import com.witchatelier.mc.magic.InkNetwork;
 import com.witchatelier.mc.magic.InkServerEvents;
 import com.witchatelier.mc.magic.spell.JoinedFeet;
+import com.witchatelier.mc.magic.spell.Renewal;
 import com.witchatelier.mc.magic.spell.SealManager;
 import com.witchatelier.mc.registry.ModAttachments;
 import com.witchatelier.mc.registry.ModBlockEntities;
@@ -79,6 +80,9 @@ public final class WitchAtelierMod {
         NeoForge.EVENT_BUS.addListener(JoinedFeet::onServerStopping);
         NeoForge.EVENT_BUS.addListener(SealManager::onLevelTick);
         NeoForge.EVENT_BUS.addListener(SealManager::onServerStopping);
+        NeoForge.EVENT_BUS.addListener(SealManager::onChunkLoad);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Renewal::onBlockDrops);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Renewal::onExplosion);
         NeoForge.EVENT_BUS.addListener(AtelierMasteryCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(ReferenceSpellCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(ServerStartingEvent.class, event -> CompletableFuture.runAsync(SymbolMatcher::prepare, Util.backgroundExecutor()));

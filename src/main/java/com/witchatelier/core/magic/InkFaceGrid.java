@@ -7,8 +7,6 @@ import java.util.List;
 public final class InkFaceGrid {
     public static final int RESOLUTION = 32;
     public static final int PIXEL_COUNT = 1024;
-    public static final int MAX_WEAR = 15;
-    private static final int TYPE_BITS = 4;
     private static final int TYPE_MASK = 15;
     private final byte[] pixels;
     private int inkCount;
@@ -31,8 +29,9 @@ public final class InkFaceGrid {
         this.engraved = engraved;
         int count = 0;
 
-        for (byte b : this.pixels) {
-            if (b != 0) {
+        for (int i = 0; i < 1024; i++) {
+            this.pixels[i] = (byte)(this.pixels[i] & 15);
+            if (this.pixels[i] != 0) {
                 count++;
             }
         }
@@ -83,7 +82,7 @@ public final class InkFaceGrid {
 
     public boolean hasFreshInk() {
         for (byte pixel : this.pixels) {
-            if (InkType.byId(pixel & 15).fresh()) {
+            if (InkType.byId(pixel).fresh()) {
                 return true;
             }
         }
@@ -133,19 +132,7 @@ public final class InkFaceGrid {
     }
 
     public InkType pixelAt(int u, int v) {
-        return u >= 0 && u < 32 && v >= 0 && v < 32 ? InkType.byId(this.pixels[v * 32 + u] & 15) : InkType.EMPTY;
-    }
-
-    public int wearAt(int u, int v) {
-        return u >= 0 && u < 32 && v >= 0 && v < 32 ? (this.pixels[index(u, v)] & 0xFF) >> 4 : 0;
-    }
-
-    public void setWear(int u, int v, int wear) {
-        InkType ink = this.pixelAt(u, v);
-        if (ink.fresh()) {
-            this.pixels[index(u, v)] = (byte)(clamp(wear, 0, 15) << 4 | ink.id());
-            this.runs = null;
-        }
+        return u >= 0 && u < 32 && v >= 0 && v < 32 ? InkType.byId(this.pixels[v * 32 + u]) : InkType.EMPTY;
     }
 
     public boolean setPixel(int u, int v, InkType ink) {
@@ -260,7 +247,7 @@ public final class InkFaceGrid {
                         }
                     }
 
-                    runs.add(new InkFaceGrid.InkRun(u, v, maxU, maxV, InkType.byId(val & 15), (val & 255) >> 4));
+                    runs.add(new InkFaceGrid.InkRun(u, v, maxU, maxV, InkType.byId(val)));
                 }
             }
         }
@@ -272,6 +259,6 @@ public final class InkFaceGrid {
         return Math.max(min, Math.min(max, val));
     }
 
-    public record InkRun(int u0, int v0, int u1, int v1, InkType ink, int wear) {
+    public record InkRun(int u0, int v0, int u1, int v1, InkType ink) {
     }
 }

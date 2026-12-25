@@ -309,7 +309,7 @@ public record ReferenceSpell(String id, SealSketch sketch, boolean exact, List<R
         RAISES_GROUND(null),
         GROWS(null),
         SHRINKS(null),
-        RENEWS(null);
+        RENEWS(s -> s.seal().renews());
 
         private final @Nullable Predicate<ReferenceSpell.Sample> holds;
 

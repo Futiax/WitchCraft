@@ -1,7 +1,6 @@
 package com.witchatelier.core.magic.spell;
 
 import com.witchatelier.core.magic.SymbolCatalog;
-import com.witchatelier.core.magic.SymbolShapes;
 import com.witchatelier.core.magic.Turn;
 import com.witchatelier.core.magic.SymbolMatcher.Copy;
 import com.witchatelier.core.magic.SymbolMatcher.Drawing;
@@ -32,7 +31,7 @@ public final class SealReader {
     private static final List<String> POWERLESS = SymbolCatalog.allIds()
         .stream()
         .filter(id -> Arrays.stream(SpellElement.values()).noneMatch(e -> e.symbolId().equals(id)))
-        .filter(id -> !id.equals("repetition") && Arrays.stream(SpellSign.values()).noneMatch(s -> s.symbolId().equals(id)))
+        .filter(id -> Arrays.stream(SpellSign.values()).noneMatch(s -> s.symbolId().equals(id)))
         .toList();
     private static final double SIGIL_ZONE = 0.16;
     private static final double SIGN_ZONE = 0.14;
@@ -358,23 +357,9 @@ public final class SealReader {
         int[] ringPixels = Arrays.stream(ring.pixels())
             .filter(p -> depth[(p / width - ring.minV()) * ring.width() + p % width - ring.minU()] <= thickness)
             .toArray();
-        List<int[]> lasting = new ArrayList<>();
-
-        for (int i = 1; i <= SymbolShapes.SCALES.size(); i++) {
-            int scale = i;
-            lasting.add(
-                readings.stream()
-                    .filter(r -> r.sign() != null && r.sign().type() == SpellSign.REPETITION && scale(r) == scale)
-                    .flatMapToInt(r -> Arrays.stream(r.ink().pixels()))
-                    .map(p -> (p / ring.width() + ring.minV()) * width + p % ring.width() + ring.minU())
-                    .toArray()
-            );
-        }
-
         return new Seal(
             ringPixels,
             inside,
-            lasting,
             ring.centerU(),
             ring.centerV(),
             side,
@@ -385,23 +370,6 @@ public final class SealReader {
             content.isEmpty(),
             1
         );
-    }
-
-    private static int scale(SealReader.Reading reading) {
-        double size = Math.max(reading.ink().width(), reading.ink().height());
-        int scale = 1;
-        double closest = Double.MAX_VALUE;
-        List<SymbolShapes.Pixels> versions = SymbolShapes.versions(reading.sign().type().symbolId());
-
-        for (int i = 0; i < versions.size(); i++) {
-            double difference = Math.abs(Math.log(size / Math.max(versions.get(i).width(), versions.get(i).height())));
-            if (difference < closest) {
-                closest = difference;
-                scale = i + 1;
-            }
-        }
-
-        return scale;
     }
 
     private static List<SealReader.Reading> split(List<SealReader.Part> parts, SealReader.Part ring, double side, int width, boolean holds) {

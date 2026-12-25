@@ -6,7 +6,6 @@ import com.witchatelier.core.magic.MasteryProgress;
 import com.witchatelier.core.magic.SymbolShapes;
 import com.witchatelier.core.magic.SymbolTrace;
 import com.witchatelier.core.magic.Turn;
-import com.witchatelier.core.magic.InkFaceGrid.InkRun;
 import com.witchatelier.core.magic.SymbolCatalog.Category;
 import com.witchatelier.core.magic.SymbolCatalog.Entry;
 import com.witchatelier.core.magic.SymbolShapes.Pixels;
@@ -261,18 +260,14 @@ public final class SoleDrawingScreen extends Screen {
             grids.get(cell(entry.getKey())).setPixel(entry.getKey() % 96 % 32, entry.getKey() / 96 % 32, entry.getValue().ink());
         }
 
-        grids.forEach(
-            (pos, grid) -> {
-                int x = left + pos.getX() * 32 * scale;
-                int y = top + pos.getZ() * 32 * scale;
+        grids.forEach((pos, grid) -> {
+            int x = left + pos.getX() * 32 * scale;
+            int y = top + pos.getZ() * 32 * scale;
 
-                for (InkRun run : grid.mergeRuns()) {
-                    graphics.fill(
-                        x + run.u0() * scale, y + run.v0() * scale, x + run.u1() * scale, y + run.v1() * scale, run.ink().renderArgb(true, run.wear() / 15.0)
-                    );
-                }
+            for (InkFaceGrid.InkRun run : grid.mergeRuns()) {
+                graphics.fill(x + run.u0() * scale, y + run.v0() * scale, x + run.u1() * scale, y + run.v1() * scale, run.ink().renderArgb(true));
             }
-        );
+        });
         graphics.fill(left + size / 2, top - 2, left + size / 2 + 1, top + size + 2, -1603581397);
     }
 

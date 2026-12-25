@@ -12,7 +12,6 @@ import org.jspecify.annotations.Nullable;
 public record Seal(
     int[] ring,
     int[] content,
-    List<int[]> lasting,
     double centerU,
     double centerV,
     double side,
@@ -24,29 +23,15 @@ public record Seal(
     int linked
 ) {
     private static final double NOMINAL_SHARE = 0.21875;
-    private static final int LASTING_BASE = 5;
+    private static final double NEAT = 95.0;
+    private static final double SCRIBBLED = 0.4;
     private static final double LINK_GAIN = 0.45;
     private static final int MAX_LINKED = 9;
     private static final double MAX_IMBALANCE = 1.25;
 
-    public static int resistance(int scale) {
-        return (int)Math.pow(5.0, scale);
-    }
-
     Seal linkedTo(int alike) {
         return new Seal(
-            this.ring,
-            this.content,
-            this.lasting,
-            this.centerU,
-            this.centerV,
-            this.side,
-            this.element,
-            this.sigilScore,
-            this.sigilSide,
-            this.signs,
-            this.empty,
-            alike
+            this.ring, this.content, this.centerU, this.centerV, this.side, this.element, this.sigilScore, this.sigilSide, this.signs, this.empty, alike
         );
     }
 
@@ -67,11 +52,9 @@ public record Seal(
             );
         }
 
-        List<int[]> lasting = IntStream.range(0, this.lasting.size()).mapToObj(i -> join(this.lasting.get(i), outer.lasting.get(i))).toList();
         return new Seal(
             this.ring,
             join(this.content, outer.content),
-            lasting,
             this.centerU,
             this.centerV,
             this.side,
@@ -248,11 +231,21 @@ public record Seal(
         return (int)this.signs.stream().filter(s -> s.type() == type).count();
     }
 
+    private double neatness() {
+        double precision = Math.min(1.0, this.precision() / 95.0);
+        return this.element == null ? 1.0 : 0.4 + 0.6 * precision * precision;
+    }
+
+    public boolean renews() {
+        return this.element == SpellElement.REPETITION || this.element != null && this.count(SpellSign.REPETITION) > 0;
+    }
+
     public double power() {
         double sigil = Math.clamp(0.5 + 0.5 * this.sigilSide / (this.side * 0.21875), 0.6, 1.6);
         int convergence = this.form() == Seal.Form.CONVERGENCE ? 0 : this.count(SpellSign.CONVERGENCE);
         return this.side
             / 32.0
+            * this.neatness()
             * sigil
             * (1.0 + 0.45 * Math.clamp(this.linked - 1, 0, 8))
             * (1.0 + 0.15 * Math.min(4, convergence) + 0.25 * Math.min(4, this.count(SpellSign.STRENGTHENING)));
@@ -305,11 +298,6 @@ public record Seal(
         }
 
         return total == 0.0 ? 1.0 : 1.0 - Math.min(1.0, Math.hypot(u, v) / total);
-    }
-
-    public int durationTicks() {
-        double neatness = this.precision() / 100.0;
-        return (int)Math.round(20.0 * (8.0 + 52.0 * neatness * neatness * (0.4 + 0.6 * (this.count(SpellSign.STABILITY) > 0 ? 1.0 : this.balance()))));
     }
 
     public boolean opposes(Seal other) {

@@ -2,7 +2,6 @@ package com.witchatelier.core.magic.spell;
 
 import com.witchatelier.core.magic.SymbolShapes;
 import com.witchatelier.core.magic.SymbolShapes.Pixels;
-import com.witchatelier.core.magic.spell.Seal.Form;
 import java.util.Random;
 import org.jspecify.annotations.Nullable;
 
@@ -35,6 +34,7 @@ public final class SpellVisual {
     private static final SpellVisual.Palette CALL = new SpellVisual.Palette(16777215, 16770032, 16754380, 13195923);
     private static final SpellVisual.Palette GLASS = new SpellVisual.Palette(16777215, 14546687, 10476786, 6005705);
     private static final SpellVisual.Palette DOOR = new SpellVisual.Palette(16777215, 15326207, 11834357, 6176696);
+    private static final SpellVisual.Palette PAST = new SpellVisual.Palette(16774876, 15257492, 11899478, 8018995);
     private static final SpellVisual.Palette PETAL = new SpellVisual.Palette(16777215, 16767462, 16752059, 13063295);
     private static final SpellVisual.Palette WATER_PETAL = new SpellVisual.Palette(16777215, 13824511, 8833266, 4225476);
     private static final SpellVisual.Palette GOLDEN = new SpellVisual.Palette(16777215, 16773296, 16764764, 13666850);
@@ -122,6 +122,9 @@ public final class SpellVisual {
                     break;
                 case DOORWAY:
                     var10001 = DOOR;
+                    break;
+                case REPETITION:
+                    var10001 = PAST;
                     break;
                 case FLOWER:
                     var10001 = PETAL;
@@ -1396,7 +1399,7 @@ public final class SpellVisual {
         WALL,
         BURST;
 
-        public static SpellVisual.Kind of(Form form, boolean reversed) {
+        public static SpellVisual.Kind of(Seal.Form form, boolean reversed) {
             return switch (form) {
                 case COLUMN -> reversed ? HALO : JET;
                 case LAUNCH -> JET;
