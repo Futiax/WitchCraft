@@ -134,7 +134,6 @@ final class SpellTricks {
             case SCALEWOLF -> MobEffects.RESISTANCE;
             case LIONGOAT -> MobEffects.STRENGTH;
             case FRILLRAM -> MobEffects.JUMP_BOOST;
-            case FLOWER -> MobEffects.REGENERATION;
             default -> null;
         };
     }

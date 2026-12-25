@@ -1,5 +1,7 @@
 package com.witchatelier.core.magic.spell;
 
+import com.witchatelier.core.magic.spell.Seal.Form;
+
 public record Influence(
     double force,
     int temperature,
@@ -89,7 +91,7 @@ public record Influence(
         }
 
         boolean stills = seal.count(SpellSign.STILLNESS) > 0;
-        boolean heldIn = seal.form() == Seal.Form.COLUMN && seal.reversed();
+        boolean heldIn = seal.form() == Form.COLUMN && seal.reversed();
         if (stills || heldIn) {
             mix.force = 0.0;
             mix.swirl = 0.0;
@@ -283,7 +285,8 @@ public record Influence(
             || this.charge > 0.0
             || this.edge > 0.0
             || this.hardness > 0.0
-            || this.growth > 0.0;
+            || this.growth > 0.0
+            || this.purity > 0.0;
     }
 
     public double burn() {

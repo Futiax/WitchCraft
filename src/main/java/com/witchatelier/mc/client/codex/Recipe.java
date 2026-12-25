@@ -23,7 +23,6 @@ public record Recipe(String id, String sigil, List<String> signs, SealSketch ske
         of("garden", "flower", "expansion", "repetition_sign", "expansion", "repetition_sign"),
         of("harvester", "sword", "collection", "expansion", "collection", "expansion"),
         of("packer", "light", "binding", "gathering", "binding", "gathering"),
-        of("infirmary", "flower", "purification_sign", "repetition_sign", "purification_sign", "repetition_sign"),
         of("doors", "doorways", "repetition_sign", null, "repetition_sign", null),
         of("bubble", "light", "aeriforms_defined", "expansion", "aeriforms_defined", "expansion"),
         of("trap", "lightning", "detection", "selection", "detection", "selection"),

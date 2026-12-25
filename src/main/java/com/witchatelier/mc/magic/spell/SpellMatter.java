@@ -81,28 +81,55 @@ final class SpellMatter {
             if (!state.isAir() && level.mayInteract(this.caster, pos)) {
                 if (!(this.influence.edge() > 0.0) || !this.cut(level, pos, state)) {
                     if (!(this.influence.hardness() > 0.0) || !this.harden(level, pos, state)) {
-                        if (this.influence.growth() > 0.0 && level.getRandom().nextInt(24) == 0) {
-                            grow(level, pos, state);
-                        }
+                        if (!(this.influence.purity() > 0.0) || !clean(level, pos, state)) {
+                            if (this.influence.growth() > 0.0 && level.getRandom().nextInt(24) == 0) {
+                                grow(level, pos, state);
+                            }
 
-                        if (this.influence.temperature() > 20) {
-                            this.heat(level, pos.immutable(), state, ticks);
-                        }
+                            if (this.influence.temperature() > 20) {
+                                this.heat(level, pos.immutable(), state, ticks);
+                            }
 
-                        if (this.influence.smothersFire() || this.influence.isGale() && !CampfireBlock.isLitCampfire(state)) {
-                            putOut(level, pos, state);
-                        }
+                            if (this.influence.smothersFire() || this.influence.isGale() && !CampfireBlock.isLitCampfire(state)) {
+                                putOut(level, pos, state);
+                            }
 
-                        if (this.influence.isWet() || this.influence.isFreezing()) {
-                            this.wet(level, pos, state);
-                        }
+                            if (this.influence.isWet() || this.influence.isFreezing()) {
+                                this.wet(level, pos, state);
+                            }
 
-                        if (this.influence.charge() > 0.0) {
-                            strike(level, pos, state);
+                            if (this.influence.charge() > 0.0) {
+                                strike(level, pos, state);
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+
+    private static boolean clean(ServerLevel level, BlockPos pos, BlockState state) {
+        Identifier id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        String path = id.getPath().replaceFirst("^infested_", "").replaceFirst("^mossy_", "");
+        Block pure = path.equals(id.getPath()) ? null : BuiltInRegistries.BLOCK.getOptional(id.withPath(path)).orElse(null);
+        if (pure == null) {
+            return false;
+        }
+
+        level.setBlockAndUpdate(pos, pure.withPropertiesOf(state));
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 4, 0.3, 0.1, 0.3, 0.0);
+        return true;
+    }
+
+    static ItemStack purified(ItemStack stack) {
+        return stack.is(Items.POISONOUS_POTATO) ? new ItemStack(Items.POTATO) : ItemStack.EMPTY;
+    }
+
+    void purify(ServerLevel level, ItemEntity item) {
+        ItemStack pure = this.influence.purity() > 0.0 ? purified(item.getItem()) : ItemStack.EMPTY;
+        if (!pure.isEmpty()) {
+            item.setItem(pure.copyWithCount(item.getItem().getCount()));
+            sound(level, item.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME);
         }
     }
 
@@ -227,6 +254,7 @@ final class SpellMatter {
         for (int slot = 0; slot < container.getContainerSize(); slot++) {
             ItemStack stack = container.getItem(slot);
             ItemStack made = stack.isEmpty() ? ItemStack.EMPTY : this.cooked(level, stack);
+            made = made.isEmpty() && this.influence.purity() > 0.0 ? purified(stack) : made;
             if (made.isEmpty() && stack.getItem() instanceof BlockItem item) {
                 BlockState loose = item.getBlock().defaultBlockState();
                 BlockState set = this.influence.hardness() > 0.0

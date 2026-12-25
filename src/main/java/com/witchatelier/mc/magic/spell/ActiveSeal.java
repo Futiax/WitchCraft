@@ -6,6 +6,7 @@ import com.witchatelier.core.magic.spell.SpellElement;
 import com.witchatelier.core.magic.spell.SpellGeometry;
 import com.witchatelier.core.magic.spell.SpellSign;
 import com.witchatelier.core.magic.spell.SpellVisual;
+import com.witchatelier.core.magic.spell.Seal.Form;
 import com.witchatelier.core.magic.spell.SpellVisual.Point;
 import com.witchatelier.core.magic.spell.SpellVisual.Shape;
 import com.witchatelier.mc.magic.FaceProjection;
@@ -40,7 +41,6 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
-import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -135,7 +135,7 @@ public final class ActiveSeal {
         this.caster = caster;
         this.normal = FaceProjection.normal(side);
         Point aim = SpellGeometry.aim(seal);
-        this.aim = seal.form() == Seal.Form.RAIN
+        this.aim = seal.form() == Form.RAIN
             ? new Vec3(0.0, -1.0, 0.0)
             : this.normal.scale(aim.y()).add(FaceProjection.uAxis(side).scale(aim.x())).add(FaceProjection.vAxis(side).scale(aim.z()));
         this.firstAim = this.aim;
@@ -572,7 +572,7 @@ public final class ActiveSeal {
     }
 
     private @Nullable Vec3 nearestTarget(ServerLevel level) {
-        double reach = this.seal.form() == Seal.Form.PROJECTION ? this.geometry.projectionLength() : Math.max(6.0, this.geometry.columnLength());
+        double reach = this.seal.form() == Form.PROJECTION ? this.geometry.projectionLength() : Math.max(6.0, this.geometry.columnLength());
         Vec3 from = this.center.add(this.normal.scale(0.2));
         return this.entities(level, this.around(reach), e -> e instanceof LivingEntity && e != this.caster)
             .stream()
@@ -865,6 +865,7 @@ public final class ActiveSeal {
                 Vec3 to = focus.subtract(middle(item));
                 item.setDeltaMovement(to.scale(0.2).add(0.0, item.getGravity(), 0.0));
                 item.needsSync = true;
+                this.matter.purify(level, item);
                 this.matter.cook(level, item, 2);
             }
         }
@@ -1143,6 +1144,7 @@ public final class ActiveSeal {
         }
 
         if (entity instanceof ItemEntity item) {
+            this.matter.purify(level, item);
             this.matter.cook(level, item, 10);
             if (this.seal.count(SpellSign.BINDING) > 0) {
                 SpellMatter.pack(level, item);
@@ -1218,14 +1220,6 @@ public final class ActiveSeal {
             if (this.influence.light() > 0.0) {
                 living.addEffect(new MobEffectInstance(MobEffects.GLOWING, 60, 0, true, false));
             }
-
-            if (this.influence.purity() > 0.0) {
-                for (MobEffectInstance effect : List.copyOf(living.getActiveEffects())) {
-                    if (isHarmful(effect)) {
-                        living.removeEffect(effect.getEffect());
-                    }
-                }
-            }
         }
     }
 
@@ -1240,10 +1234,6 @@ public final class ActiveSeal {
                 level, level.damageSources().lightningBolt(), (float)this.influence.shock(living.isInWaterOrRain() || SpellMatter.wearsMetal(living))
             );
         }
-    }
-
-    private static boolean isHarmful(MobEffectInstance effect) {
-        return effect.getEffect().value().getCategory() == MobEffectCategory.HARMFUL;
     }
 
     private void soak(ServerLevel level, BlockPos pos) {
@@ -1367,7 +1357,7 @@ public final class ActiveSeal {
                 yield false;
             }
             case PURIFICATION -> {
-                if (entity instanceof LivingEntity living && living.getActiveEffects().stream().anyMatch(ActiveSeal::isHarmful)) {
+                if (entity instanceof ItemEntity item && !SpellMatter.purified(item.getItem()).isEmpty()) {
                     yield true;
                 }
 
