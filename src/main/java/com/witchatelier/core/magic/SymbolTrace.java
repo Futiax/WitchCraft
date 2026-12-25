@@ -17,6 +17,10 @@ public final class SymbolTrace {
     }
 
     public static List<SymbolTrace.Pixel> of(String symbolId, int version, int turns) {
+        return at(symbolId, version, Math.floorMod(turns, 4) * 27720);
+    }
+
+    public static List<SymbolTrace.Pixel> at(String symbolId, int version, int angle) {
         if ("circle".equals(symbolId)) {
             return circle(version);
         }
@@ -24,7 +28,11 @@ public final class SymbolTrace {
         List<SymbolShapes.Pixels> versions = SymbolShapes.versions(symbolId);
         if (version >= 0 && version < versions.size()) {
             SymbolShapes.Pixels art = versions.get(version);
-            int quarter = Math.floorMod(turns, 4);
+            if (!Turn.isQuarter(angle)) {
+                return turned(art, Turn.radians(angle));
+            }
+
+            int quarter = Turn.wrap(angle) / 27720;
             int width = quarter % 2 == 0 ? art.width() : art.height();
             int height = quarter % 2 == 0 ? art.height() : art.width();
             List<SymbolTrace.Pixel> path = new ArrayList<>();
@@ -52,6 +60,46 @@ public final class SymbolTrace {
             return path;
         } else {
             return List.of();
+        }
+    }
+
+    private static List<SymbolTrace.Pixel> turned(SymbolShapes.Pixels art, double angle) {
+        double cos = Math.cos(angle);
+        double sin = Math.sin(angle);
+        Set<SymbolTrace.Pixel> path = new LinkedHashSet<>();
+        SymbolTrace.Pixel[][] placed = new SymbolTrace.Pixel[art.width()][art.height()];
+
+        for (int[] cell : strokes(art)) {
+            double x = cell[0] - (art.width() - 1) / 2.0;
+            double y = cell[1] - (art.height() - 1) / 2.0;
+            SymbolTrace.Pixel pixel = new SymbolTrace.Pixel((int)Math.round(x * cos - y * sin), (int)Math.round(x * sin + y * cos));
+            placed[cell[0]][cell[1]] = pixel;
+
+            for (int d = 0; d < 8; d++) {
+                int nx = cell[0] + DU[d];
+                int ny = cell[1] + DV[d];
+                boolean corner = DU[d] != 0 && DV[d] != 0 && (art.isSet(nx, cell[1]) || art.isSet(cell[0], ny));
+                if (art.isSet(nx, ny) && placed[nx][ny] != null && !corner) {
+                    join(path, placed[nx][ny], pixel);
+                }
+            }
+
+            path.add(pixel);
+        }
+
+        return List.copyOf(path);
+    }
+
+    private static void join(Set<SymbolTrace.Pixel> path, SymbolTrace.Pixel from, SymbolTrace.Pixel to) {
+        int steps = Math.max(Math.abs(to.u() - from.u()), Math.abs(to.v() - from.v()));
+
+        for (int i = 1; i < steps; i++) {
+            path.add(
+                new SymbolTrace.Pixel(
+                    (int)Math.round(from.u() + (double)((to.u() - from.u()) * i) / steps),
+                    (int)Math.round(from.v() + (double)((to.v() - from.v()) * i) / steps)
+                )
+            );
         }
     }
 

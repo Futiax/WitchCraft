@@ -1,7 +1,6 @@
 package com.witchatelier.core.magic.spell;
 
 import com.witchatelier.core.magic.SymbolShapes;
-import com.witchatelier.core.magic.SymbolShapes.Pixels;
 import java.util.Random;
 import org.jspecify.annotations.Nullable;
 
@@ -34,14 +33,9 @@ public final class SpellVisual {
     private static final SpellVisual.Palette CALL = new SpellVisual.Palette(16777215, 16770032, 16754380, 13195923);
     private static final SpellVisual.Palette GLASS = new SpellVisual.Palette(16777215, 14546687, 10476786, 6005705);
     private static final SpellVisual.Palette DOOR = new SpellVisual.Palette(16777215, 15326207, 11834357, 6176696);
-    private static final SpellVisual.Palette FEATHER = new SpellVisual.Palette(16777215, 15267071, 11128299, 6525885);
-    private static final SpellVisual.Palette SCALE = new SpellVisual.Palette(16774102, 16757611, 15229487, 9380888);
     private static final SpellVisual.Palette PETAL = new SpellVisual.Palette(16777215, 16767462, 16752059, 13063295);
     private static final SpellVisual.Palette WATER_PETAL = new SpellVisual.Palette(16777215, 13824511, 8833266, 4225476);
     private static final SpellVisual.Palette GOLDEN = new SpellVisual.Palette(16777215, 16773296, 16764764, 13666850);
-    private static final SpellVisual.Palette CHESTNUT = new SpellVisual.Palette(16773596, 15318666, 12155717, 7619871);
-    private static final SpellVisual.Palette DUSK = new SpellVisual.Palette(16777215, 14472959, 10260704, 5523355);
-    private static final SpellVisual.Palette MOSS = new SpellVisual.Palette(16187376, 13232308, 8829292, 4946493);
     private static final SpellVisual.Palette BARE = new SpellVisual.Palette(16777215, 14476543, 11122928, 7240644);
     private final SpellVisual.Shape shape;
     private final double time;
@@ -127,37 +121,15 @@ public final class SpellVisual {
                 case DOORWAY:
                     var10001 = DOOR;
                     break;
-                case BIRD:
-                    var10001 = FEATHER;
-                    break;
-                case DRAGON:
-                    var10001 = SCALE;
-                    break;
                 case FLOWER:
                     var10001 = PETAL;
                     break;
                 case WATER_DRAGON_FLOWER:
                 case WATER_ROSE:
-                case FISH:
                     var10001 = WATER_PETAL;
                     break;
                 case LIGHT_FLOWER:
-                case TORCHSTAG:
-                case LIONGOAT:
                     var10001 = GOLDEN;
-                    break;
-                case HORSE:
-                case FRILLRAM:
-                    var10001 = CHESTNUT;
-                    break;
-                case OWLCAT:
-                    var10001 = DUSK;
-                    break;
-                case SCALEWOLF:
-                    var10001 = STEEL;
-                    break;
-                case VALANCE_LEECH:
-                    var10001 = MOSS;
                     break;
                 default:
                     throw new MatchException(null, null);
@@ -907,7 +879,7 @@ public final class SpellVisual {
     }
 
     private void figure(SpellElement element) {
-        Pixels art = SymbolShapes.versions(element.symbolId()).getFirst();
+        SymbolShapes.Pixels art = SymbolShapes.versions(element.symbolId()).getFirst();
         double cell = 0.0625 * Math.clamp(Math.round(1.0 + 0.5 * this.shape.power()), 1, 5);
         double lean = Math.sqrt(0.5);
         SpellVisual.Point up = new SpellVisual.Point(0.0, lean, -lean);
@@ -920,15 +892,12 @@ public final class SpellVisual {
             case BALL -> this.shape.size() - 0.5 * tall * lean;
         };
         SpellVisual.Point foot = SpellVisual.Point.UP.times((high + 0.06 * Math.sin(this.time * 0.1)) * this.opening);
-        boolean wings = element == SpellElement.BIRD || element == SpellElement.DRAGON || element == SpellElement.VALANCE_LEECH;
 
         for (int v = 0; v < art.height(); v++) {
             for (int u = 0; u < art.width(); u++) {
                 if (art.isSet(u, v)) {
                     double across = u + 0.5 - art.width() / 2.0;
-                    double beat = wings
-                        ? 0.16 * Math.abs(across) * Math.sin(this.time * 0.28)
-                        : (element == SpellElement.FISH ? 0.6 * Math.sin(this.time * 0.25 + 0.5 * across) : 0.3 * Math.sin(this.time * 0.12 + 0.35 * across));
+                    double beat = 0.3 * Math.sin(this.time * 0.12 + 0.35 * across);
                     SpellVisual.Point at = foot.plus(up, (art.height() - v - 0.5) * cell)
                         .plus(new SpellVisual.Point(across * cell, 0.0, tall * lean * 0.5))
                         .plus(front, beat * cell);

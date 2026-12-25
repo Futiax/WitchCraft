@@ -2,8 +2,9 @@ package com.witchatelier.core.magic.spell;
 
 import com.witchatelier.core.magic.SymbolCatalog;
 import com.witchatelier.core.magic.SymbolShapes;
+import com.witchatelier.core.magic.Turn;
+import com.witchatelier.core.magic.SymbolMatcher.Copy;
 import com.witchatelier.core.magic.SymbolMatcher.Drawing;
-import com.witchatelier.core.magic.SymbolShapes.Pixels;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -12,7 +13,9 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
@@ -23,6 +26,9 @@ public final class SealReader {
     private static final double MIN_SCORE = 55.0;
     private static final double SURE_SCORE = 88.0;
     private static final double CERTAIN_SCORE = 97.0;
+    private static final double CERTAIN_COPY = 92.0;
+    private static final int FACINGS = 72;
+    private static final int MIN_ASKEW = 3080;
     private static final List<String> POWERLESS = SymbolCatalog.allIds()
         .stream()
         .filter(id -> Arrays.stream(SpellElement.values()).noneMatch(e -> e.symbolId().equals(id)))
@@ -42,8 +48,8 @@ public final class SealReader {
     private static final int OUTSIDE = 0;
     private static final int INSIDE = -1;
     private static final List<SealReader.Candidate> CANDIDATES = Stream.concat(
-            Arrays.stream(SpellElement.values()).flatMap(e -> IntStream.range(0, 4).mapToObj(turns -> new SealReader.Candidate(e, null, turns))),
-            Arrays.stream(SpellSign.values()).flatMap(s -> IntStream.range(0, 4).mapToObj(turns -> new SealReader.Candidate(null, s, turns)))
+            Arrays.stream(SpellElement.values()).flatMap(e -> IntStream.range(0, 4).mapToObj(turns -> new SealReader.Candidate(e, null, turns * 27720))),
+            Arrays.stream(SpellSign.values()).flatMap(s -> IntStream.range(0, 4).mapToObj(turns -> new SealReader.Candidate(null, s, turns * 27720)))
         )
         .toList();
 
@@ -299,6 +305,11 @@ public final class SealReader {
         }
 
         Drawing drawing = new Drawing(mask, side);
+        Copy copy = drawing.turnedCopy(SymbolCatalog.allIds(), 0);
+        if (copy != null && copy.score() >= 92.0) {
+            return copy.score();
+        }
+
         drawing.prepare();
         return SymbolCatalog.allIds()
             .parallelStream()
@@ -325,7 +336,8 @@ public final class SealReader {
             }
         }
 
-        return false;
+        Copy copy = drawing.turnedCopy(SymbolCatalog.allIds(), 0);
+        return copy != null && copy.score() >= 92.0;
     }
 
     private static Seal readContent(SealReader.Part ring, int thickness, int[] depth, List<SealReader.Part> content, int[] inside, int width, boolean holds) {
@@ -379,7 +391,7 @@ public final class SealReader {
         double size = Math.max(reading.ink().width(), reading.ink().height());
         int scale = 1;
         double closest = Double.MAX_VALUE;
-        List<Pixels> versions = SymbolShapes.versions(reading.sign().type().symbolId());
+        List<SymbolShapes.Pixels> versions = SymbolShapes.versions(reading.sign().type().symbolId());
 
         for (int i = 0; i < versions.size(); i++) {
             double difference = Math.abs(Math.log(size / Math.max(versions.get(i).width(), versions.get(i).height())));
@@ -481,15 +493,38 @@ public final class SealReader {
             double distance = Math.hypot(ink.centerU() - ring.centerU(), ink.centerV() - ring.centerV()) / ringSide;
             Drawing drawing = new Drawing(crop(ink, width, side), side);
             List<SealReader.Candidate> candidates = CANDIDATES.stream().filter(c -> c.sign() == null ? holds || distance <= 0.16 : distance >= 0.14).toList();
-            double[] scores = candidates.stream().mapToDouble(c -> drawing.copyScore(c.symbolId(), c.turns())).toArray();
+            double[] scores = candidates.stream().mapToDouble(c -> drawing.copyScore(c.symbolId(), c.angle() / 27720)).toArray();
             if (Arrays.stream(scores).max().orElse(0.0) < 97.0) {
+                Copy copy = drawing.turnedCopy(candidates.stream().map(SealReader.Candidate::symbolId).distinct().toList(), awayFromCenter(ink, ring));
+                SealReader.Candidate copied = copy == null
+                    ? null
+                    : candidates.stream()
+                        .filter(c -> c.symbolId().equals(copy.symbolId()))
+                        .findFirst()
+                        .map(c -> new SealReader.Candidate(c.element(), c.sign(), copy.angle()))
+                        .orElseThrow();
+                if (copied != null && copy.score() >= 92.0) {
+                    return copied.read(ink, copy.score(), width);
+                }
+
+                Set<String> expected = candidates.stream().map(SealReader.Candidate::symbolId).collect(Collectors.toSet());
+                if (SymbolCatalog.allIds()
+                    .stream()
+                    .filter(id -> !expected.contains(id))
+                    .anyMatch(id -> IntStream.range(0, 4).anyMatch(turns -> drawing.copyScore(id, turns) >= 97.0))) {
+                    return new SealReader.Reading(97.0, null, null, ink);
+                }
+
                 drawing.prepare();
+                candidates = Stream.of(candidates.stream(), facingCenter(ink, ring, ringSide), Stream.ofNullable(copied))
+                    .flatMap(c -> (Stream<? extends SealReader.Candidate>)c)
+                    .toList();
                 scores = candidates.parallelStream()
                     .mapToDouble(
                         c -> {
-                            double scorex = drawing.scoreTurned(c.symbolId(), c.turns());
-                            return c.sign() != null && c.sign().stretches() && scorex < 90.0
-                                ? Math.max(scorex, scoreShortened(ink, width, c.sign(), c.turns()))
+                            double scorex = c == copied ? copy.score() : drawing.scoreAt(c.symbolId(), c.angle(), 55.0);
+                            return c.sign() != null && c.sign().stretches() && scorex < 90.0 && Turn.isQuarter(c.angle())
+                                ? Math.max(scorex, scoreShortened(ink, width, c.sign(), c.angle() / 27720))
                                 : scorex;
                         }
                     )
@@ -512,11 +547,27 @@ public final class SealReader {
             if (other > limit) {
                 return new SealReader.Reading(other, null, null, ink);
             } else {
-                return best < 0 ? null : candidates.get(best).read(ink, limit);
+                return best < 0 ? null : candidates.get(best).read(ink, limit, width);
             }
         } else {
             return null;
         }
+    }
+
+    private static int awayFromCenter(SealReader.Part ink, SealReader.Part ring) {
+        double angle = Math.atan2(ink.centerU() - ring.centerU(), ring.centerV() - ink.centerV());
+        return Turn.wrap((int)Math.round(angle / (Math.PI * 2) * 72.0) * 1540);
+    }
+
+    private static Stream<SealReader.Candidate> facingCenter(SealReader.Part ink, SealReader.Part ring, double ringSide) {
+        double du = ink.centerU() - ring.centerU();
+        double dv = ink.centerV() - ring.centerV();
+        int angle = awayFromCenter(ink, ring);
+        int askew = angle % 27720;
+        return !(Math.hypot(du, dv) < 0.14 * ringSide) && Math.min(askew, 27720 - askew) >= 3080
+            ? Arrays.stream(SpellSign.values())
+                .flatMap(s -> IntStream.range(0, 4).mapToObj(q -> new SealReader.Candidate(null, s, Turn.wrap(angle + q * 27720))))
+            : Stream.empty();
     }
 
     private static double scoreShortened(SealReader.Part ink, int width, SpellSign sign, int turns) {
@@ -717,22 +768,38 @@ public final class SealReader {
         return thickness;
     }
 
-    private record Candidate(@Nullable SpellElement element, @Nullable SpellSign sign, int turns) {
+    private record Candidate(@Nullable SpellElement element, @Nullable SpellSign sign, int angle) {
         private String symbolId() {
             return this.sign == null ? this.element.symbolId() : this.sign.symbolId();
         }
 
-        private SealReader.Reading read(SealReader.Part ink, double score) {
+        private SealReader.Reading read(SealReader.Part ink, double score, int width) {
             if (this.sign == null) {
                 return new SealReader.Reading(score, this.element, null, ink);
             }
 
-            int way = this.sign.pointsDown() ? this.turns + 2 : this.turns;
-            int dirU = new int[]{0, 1, 0, -1}[way % 4];
-            int dirV = new int[]{-1, 0, 1, 0}[way % 4];
+            int way = this.sign.pointsDown() ? this.angle + 55440 : this.angle;
+            double dirU = Turn.u(way);
+            double dirV = Turn.v(way);
             return new SealReader.Reading(
-                score, null, new Seal.Sign(this.sign, ink.centerU(), ink.centerV(), dirU, dirV, dirU == 0 ? ink.height() : ink.width(), score), ink
+                score,
+                null,
+                new Seal.Sign(
+                    this.sign,
+                    ink.centerU(),
+                    ink.centerV(),
+                    dirU,
+                    dirV,
+                    dirU == 0.0 ? ink.height() : (dirV == 0.0 ? ink.width() : length(ink, dirU, dirV, width)),
+                    score
+                ),
+                ink
             );
+        }
+
+        private static double length(SealReader.Part ink, double dirU, double dirV, int width) {
+            double[] along = Arrays.stream(ink.pixels()).mapToDouble(p -> p % width * dirU + p / width * dirV).toArray();
+            return Arrays.stream(along).max().orElse(0.0) - Arrays.stream(along).min().orElse(0.0) + 1.0;
         }
     }
 

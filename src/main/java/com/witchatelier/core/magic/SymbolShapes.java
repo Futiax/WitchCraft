@@ -30,6 +30,10 @@ public final class SymbolShapes {
         return shape != null && shape.stroke().get(y * 64 + x);
     }
 
+    static int[] cells(String id) {
+        return SHAPES.get(id).cells();
+    }
+
     public static List<SymbolShapes.Pixels> versions(String id) {
         SymbolShapes.Shape shape = SHAPES.get(id);
         return shape == null ? List.of() : shape.versions();
@@ -48,7 +52,12 @@ public final class SymbolShapes {
             for (String line = reader.readLine(); line != null; line = reader.readLine()) {
                 String[] parts = line.split(" ");
                 if (parts.length == 2 + SCALES.size()) {
-                    shapes.put(parts[0], new SymbolShapes.Shape(bits(parts[1]), Arrays.stream(parts).skip(2L).map(SymbolShapes::pixelArt).toList()));
+                    shapes.put(
+                        parts[0],
+                        new SymbolShapes.Shape(
+                            bits(parts[1]), bits(parts[1]).stream().toArray(), Arrays.stream(parts).skip(2L).map(SymbolShapes::pixelArt).toList()
+                        )
+                    );
                 }
             }
 
@@ -90,6 +99,6 @@ public final class SymbolShapes {
         }
     }
 
-    private record Shape(BitSet stroke, List<SymbolShapes.Pixels> versions) {
+    private record Shape(BitSet stroke, int[] cells, List<SymbolShapes.Pixels> versions) {
     }
 }

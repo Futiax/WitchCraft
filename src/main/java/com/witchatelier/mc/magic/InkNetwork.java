@@ -4,6 +4,7 @@ import com.witchatelier.core.magic.InkFaceGrid;
 import com.witchatelier.core.magic.InkType;
 import com.witchatelier.core.magic.MasteryProgress;
 import com.witchatelier.core.magic.SymbolCatalog;
+import com.witchatelier.core.magic.MasteryProgress.PracticeOutcome;
 import com.witchatelier.core.magic.spell.SpellElement;
 import com.witchatelier.core.magic.spell.SpellVisual;
 import com.witchatelier.mc.item.MagicPenItem;
@@ -162,7 +163,7 @@ public final class InkNetwork {
                 && !(player.distanceToSqr(anchor.getX() + 0.5, anchor.getY() + 0.5, anchor.getZ() + 0.5) > 100.0)
                 && (player.getMainHandItem().getItem() instanceof MagicPenItem || player.getOffhandItem().getItem() instanceof MagicPenItem)) {
                 PlayerMasteryData data = ((PlayerMasteryData)player.getData(ModAttachments.PLAYER_MASTERY)).copy();
-                SymbolCatalog.Entry symbol = SymbolCatalog.find(payload.symbolId()).orElse(null);
+                com.witchatelier.core.magic.SymbolCatalog.Entry symbol = SymbolCatalog.find(payload.symbolId()).orElse(null);
                 if (symbol != null && data.isKnown(symbol.id())) {
                     double precision = FocusDrawing.score(var17, anchor, payload.face(), gridSize, symbol.id());
                     String score = formatPercent(precision);
@@ -173,7 +174,7 @@ public final class InkNetwork {
                         );
                     } else {
                         boolean counted = drawing.stream().noneMatch(InkFaceGrid::isPracticed) && data.progress().countHandDrawing(symbol.id(), precision);
-                        MasteryProgress.PracticeOutcome outcome = data.progress().recordPractice(symbol.id(), precision);
+                        PracticeOutcome outcome = data.progress().recordPractice(symbol.id(), precision);
                         int drawings = data.progress().handDrawings(symbol.id());
                         if (!outcome.passed()) {
                             boolean mastered = outcome.required() <= 0.0;
@@ -509,7 +510,7 @@ public final class InkNetwork {
         }
     }
 
-    public record TraceSymbolPayload(BlockPos anchor, Direction face, String symbolId, int version, int turns, int originU, int originV)
+    public record TraceSymbolPayload(BlockPos anchor, Direction face, String symbolId, int version, int angle, int originU, int originV)
         implements CustomPacketPayload {
         public static final Type<InkNetwork.TraceSymbolPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("witch_atelier", "trace_symbol"));
         public static final StreamCodec<RegistryFriendlyByteBuf, InkNetwork.TraceSymbolPayload> STREAM_CODEC = StreamCodec.composite(
@@ -522,7 +523,7 @@ public final class InkNetwork {
             ByteBufCodecs.VAR_INT,
             InkNetwork.TraceSymbolPayload::version,
             ByteBufCodecs.VAR_INT,
-            InkNetwork.TraceSymbolPayload::turns,
+            InkNetwork.TraceSymbolPayload::angle,
             ByteBufCodecs.VAR_INT,
             InkNetwork.TraceSymbolPayload::originU,
             ByteBufCodecs.VAR_INT,

@@ -1,7 +1,9 @@
 package com.witchatelier.mc;
 
 import com.mojang.logging.LogUtils;
+import com.witchatelier.core.magic.SymbolMatcher;
 import com.witchatelier.mc.command.AtelierMasteryCommand;
+import com.witchatelier.mc.command.ReferenceSpellCommand;
 import com.witchatelier.mc.magic.AutoTracer;
 import com.witchatelier.mc.magic.InkMover;
 import com.witchatelier.mc.magic.InkNetwork;
@@ -21,11 +23,14 @@ import com.witchatelier.mc.registry.ModVillagers;
 import com.witchatelier.mc.world.entity.IslandResidents;
 import com.witchatelier.mc.world.entity.TheftEvents;
 import com.witchatelier.mc.world.structure.MageIslandWardEvents;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.util.Util;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import org.slf4j.Logger;
 
 @Mod("witch_atelier")
@@ -71,6 +76,8 @@ public final class WitchAtelierMod {
         NeoForge.EVENT_BUS.addListener(SealManager::onLevelTick);
         NeoForge.EVENT_BUS.addListener(SealManager::onServerStopping);
         NeoForge.EVENT_BUS.addListener(AtelierMasteryCommand::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(ReferenceSpellCommand::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(ServerStartingEvent.class, event -> CompletableFuture.runAsync(SymbolMatcher::prepare, Util.backgroundExecutor()));
         LOGGER.info("Initialized Witch Atelier (NeoForge 26.4.1)");
     }
 }

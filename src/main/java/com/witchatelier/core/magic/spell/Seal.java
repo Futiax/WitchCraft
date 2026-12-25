@@ -338,6 +338,6 @@ public record Seal(
         }
     }
 
-    public record Sign(SpellSign type, double u, double v, int dirU, int dirV, double length, double score) {
+    public record Sign(SpellSign type, double u, double v, double dirU, double dirV, double length, double score) {
     }
 }

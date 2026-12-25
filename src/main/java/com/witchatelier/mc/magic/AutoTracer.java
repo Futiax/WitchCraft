@@ -43,7 +43,7 @@ public final class AutoTracer {
         boolean circle = "circle".equals(symbolId);
         if ((circle || SymbolShapes.has(symbolId) && data.isKnown(symbolId)) && canReach(player, request.anchor())) {
             MasteryProgress progress = data.progress();
-            List<SymbolTrace.Pixel> path = SymbolTrace.of(symbolId, request.version(), request.turns());
+            List<SymbolTrace.Pixel> path = SymbolTrace.at(symbolId, request.version(), request.angle());
             int drawn = circle ? path.size() : progress.tracedPixels(symbolId, path.size());
             if (drawn != 0) {
                 Deque<AutoTracer.Job> jobs = JOBS.computeIfAbsent(player.getUUID(), k -> new ArrayDeque<>());
@@ -98,7 +98,7 @@ public final class AutoTracer {
 
             job.due--;
             SymbolTrace.Pixel pixel = job.path.get(job.next++);
-            BlockPos pos = paint(job, job.originU + pixel.u(), job.originV + pixel.v(), supply.inkType());
+            BlockPos pos = paint(job.level, job.anchor, job.face, job.originU + pixel.u(), job.originV + pixel.v(), supply.inkType());
             if (pos != null) {
                 changed.add(pos);
                 if (job.unpaid++ % 4 == 0) {
@@ -117,27 +117,60 @@ public final class AutoTracer {
         return inked;
     }
 
-    private static BlockPos paint(AutoTracer.Job job, int u, int v, InkType ink) {
+    public static boolean drawAtOnce(ServerPlayer player, BlockPos anchor, Direction face, int originU, int originV, List<SymbolTrace.Pixel> path) {
+        ServerLevel level = player.level();
+
+        for (SymbolTrace.Pixel pixel : path) {
+            BlockPos pos = blockAt(level, anchor, face, originU + pixel.u(), originV + pixel.v());
+            InkFaceGrid grid = pos == null ? null : ((ChunkInkData)level.getChunkAt(pos).getData(ModAttachments.CHUNK_INK)).getFace(pos, face);
+            if (pos == null || grid != null && !grid.isEmpty()) {
+                return false;
+            }
+        }
+
+        Set<BlockPos> changed = new LinkedHashSet<>();
+
+        for (SymbolTrace.Pixel pixel : path) {
+            BlockPos pos = paint(level, anchor, face, originU + pixel.u(), originV + pixel.v(), InkType.SILVERWOOD);
+            if (pos != null) {
+                changed.add(pos);
+            }
+        }
+
+        for (BlockPos pos : changed) {
+            InkNetwork.broadcastFaceUpdate(level, pos, face, ((ChunkInkData)level.getChunkAt(pos).getData(ModAttachments.CHUNK_INK)).getFace(pos, face));
+            SealManager.onInkChanged(level, pos, face, player);
+        }
+
+        return true;
+    }
+
+    private static BlockPos blockAt(ServerLevel level, BlockPos anchor, Direction face, int u, int v) {
         int cellU = Math.floorDiv(u, 32);
         int cellV = Math.floorDiv(v, 32);
         if (Math.abs(cellU) <= 4 && Math.abs(cellV) <= 4) {
-            BlockPos pos = FaceProjection.cell(job.anchor, job.face, cellU, cellV);
-            if (job.level.isLoaded(pos) && !job.level.getBlockState(pos).isAir()) {
-                LevelChunk chunk = job.level.getChunkAt(pos);
-                InkFaceGrid grid = ((ChunkInkData)chunk.getData(ModAttachments.CHUNK_INK)).getOrCreateFace(pos, job.face);
-                if (!grid.setPixel(Math.floorMod(u, 32), Math.floorMod(v, 32), ink)) {
-                    return null;
-                }
-
-                grid.setTraced(true);
-                chunk.markUnsaved();
-                return pos;
-            } else {
-                return null;
-            }
+            BlockPos pos = FaceProjection.cell(anchor, face, cellU, cellV);
+            return level.isLoaded(pos) && !level.getBlockState(pos).isAir() ? pos : null;
         } else {
             return null;
         }
+    }
+
+    private static BlockPos paint(ServerLevel level, BlockPos anchor, Direction face, int u, int v, InkType ink) {
+        BlockPos pos = blockAt(level, anchor, face, u, v);
+        if (pos == null) {
+            return null;
+        }
+
+        LevelChunk chunk = level.getChunkAt(pos);
+        InkFaceGrid grid = ((ChunkInkData)chunk.getData(ModAttachments.CHUNK_INK)).getOrCreateFace(pos, face);
+        if (!grid.setPixel(Math.floorMod(u, 32), Math.floorMod(v, 32), ink)) {
+            return null;
+        }
+
+        grid.setTraced(true);
+        chunk.markUnsaved();
+        return pos;
     }
 
     private static final class Job {

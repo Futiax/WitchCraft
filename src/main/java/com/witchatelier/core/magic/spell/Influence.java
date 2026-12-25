@@ -1,7 +1,5 @@
 package com.witchatelier.core.magic.spell;
 
-import com.witchatelier.core.magic.spell.Seal.Form;
-
 public record Influence(
     double force,
     int temperature,
@@ -44,7 +42,6 @@ public record Influence(
     private static final double LIFTS = 1.0;
     private static final double FLAME = 700.0;
     private static final double FROST = -80.0;
-    private static final double LUKEWARM = 20.0;
     private static final double COOLING = 30.0;
     private static final double HELD_IN = 0.03;
 
@@ -91,7 +88,7 @@ public record Influence(
         }
 
         boolean stills = seal.count(SpellSign.STILLNESS) > 0;
-        boolean heldIn = seal.form() == Form.COLUMN && seal.reversed();
+        boolean heldIn = seal.form() == Seal.Form.COLUMN && seal.reversed();
         if (stills || heldIn) {
             mix.force = 0.0;
             mix.swirl = 0.0;
@@ -193,9 +190,6 @@ public record Influence(
             case WAVES:
                 mix.wave = 1.0;
                 break;
-            case BIRD:
-                mix.lift = 0.5;
-                break;
             case FLOWER:
                 mix.growth = 1.0;
                 break;
@@ -209,24 +203,10 @@ public record Influence(
                 break;
             case WATER_ROSE:
                 mix.humidity = 1.0;
-                break;
-            case TORCHSTAG:
-                mix.light = 1.0;
-                mix.heat = 20.0;
-                break;
-            case VALANCE_LEECH:
-                mix.purity = 1.0;
             case GUIDANCE:
             case CALLING:
             case BRIDGE:
             case DOORWAY:
-            case DRAGON:
-            case HORSE:
-            case OWLCAT:
-            case SCALEWOLF:
-            case LIONGOAT:
-            case FISH:
-            case FRILLRAM:
         }
     }
 

@@ -6,12 +6,8 @@ import com.witchatelier.core.magic.spell.SpellElement;
 import com.witchatelier.core.magic.spell.SpellGeometry;
 import com.witchatelier.core.magic.spell.SpellSign;
 import com.witchatelier.core.magic.spell.SpellVisual;
-import com.witchatelier.core.magic.spell.Seal.Form;
-import com.witchatelier.core.magic.spell.SpellVisual.Point;
-import com.witchatelier.core.magic.spell.SpellVisual.Shape;
 import com.witchatelier.mc.magic.FaceProjection;
-import com.witchatelier.mc.magic.InkNetwork.SpellEndPayload;
-import com.witchatelier.mc.magic.InkNetwork.SpellVisualPayload;
+import com.witchatelier.mc.magic.InkNetwork;
 import java.util.BitSet;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -134,8 +130,8 @@ public final class ActiveSeal {
         this.lasting = lasting;
         this.caster = caster;
         this.normal = FaceProjection.normal(side);
-        Point aim = SpellGeometry.aim(seal);
-        this.aim = seal.form() == Form.RAIN
+        SpellVisual.Point aim = SpellGeometry.aim(seal);
+        this.aim = seal.form() == Seal.Form.RAIN
             ? new Vec3(0.0, -1.0, 0.0)
             : this.normal.scale(aim.y()).add(FaceProjection.uAxis(side).scale(aim.x())).add(FaceProjection.vAxis(side).scale(aim.z()));
         this.firstAim = this.aim;
@@ -462,24 +458,26 @@ public final class ActiveSeal {
             this.center.y,
             this.center.z,
             96.0,
-            new SpellVisualPayload(this.id, this.center, this.side, this.age, this.shape()),
+            new InkNetwork.SpellVisualPayload(this.id, this.center, this.side, this.age, this.shape()),
             new CustomPacketPayload[0]
         );
     }
 
     private void hide(ServerLevel level) {
         PacketDistributor.sendToPlayersNear(
-            level, null, this.center.x, this.center.y, this.center.z, 144.0, new SpellEndPayload(this.id), new CustomPacketPayload[0]
+            level, null, this.center.x, this.center.y, this.center.z, 144.0, new InkNetwork.SpellEndPayload(this.id), new CustomPacketPayload[0]
         );
     }
 
-    private Shape shape() {
-        Point aim = new Point(this.aim.dot(FaceProjection.uAxis(this.side)), this.aim.dot(this.normal), this.aim.dot(FaceProjection.vAxis(this.side)));
+    private SpellVisual.Shape shape() {
+        SpellVisual.Point aim = new SpellVisual.Point(
+            this.aim.dot(FaceProjection.uAxis(this.side)), this.aim.dot(this.normal), this.aim.dot(FaceProjection.vAxis(this.side))
+        );
         return this.geometry.shape(aim, this.influence);
     }
 
     double reach() {
-        Shape shape = this.shape();
+        SpellVisual.Shape shape = this.shape();
 
         return switch (shape.kind()) {
             case SPREAD, STREAM, RAIN, HALO, BALL -> Math.clamp(shape.size(), 1.0, 12.0);
@@ -572,7 +570,7 @@ public final class ActiveSeal {
     }
 
     private @Nullable Vec3 nearestTarget(ServerLevel level) {
-        double reach = this.seal.form() == Form.PROJECTION ? this.geometry.projectionLength() : Math.max(6.0, this.geometry.columnLength());
+        double reach = this.seal.form() == Seal.Form.PROJECTION ? this.geometry.projectionLength() : Math.max(6.0, this.geometry.columnLength());
         Vec3 from = this.center.add(this.normal.scale(0.2));
         return this.entities(level, this.around(reach), e -> e instanceof LivingEntity && e != this.caster)
             .stream()
@@ -664,7 +662,7 @@ public final class ActiveSeal {
     private Set<BlockPos> wallBlocks() {
         Set<BlockPos> blocks = new LinkedHashSet<>();
 
-        for (Point point : this.geometry.wall()) {
+        for (SpellVisual.Point point : this.geometry.wall()) {
             blocks.add(
                 BlockPos.containing(
                     this.center
@@ -924,8 +922,10 @@ public final class ActiveSeal {
     private void rain(ServerLevel level, boolean touching) {
         if (touching) {
             double reach = this.geometry.rainReach();
-            Point down = new Point(this.aim.dot(FaceProjection.uAxis(this.side)), this.aim.dot(this.normal), this.aim.dot(FaceProjection.vAxis(this.side)));
-            Point local = SpellVisual.rainTop(down, reach);
+            SpellVisual.Point down = new SpellVisual.Point(
+                this.aim.dot(FaceProjection.uAxis(this.side)), this.aim.dot(this.normal), this.aim.dot(FaceProjection.vAxis(this.side))
+            );
+            SpellVisual.Point local = SpellVisual.rainTop(down, reach);
             Vec3 top = this.center
                 .add(FaceProjection.uAxis(this.side).scale(local.x()))
                 .add(this.normal.scale(local.y()))
@@ -1345,8 +1345,7 @@ public final class ActiveSeal {
                 yield false;
             }
             case DOORWAY -> true;
-            case BIRD, DRAGON, FLOWER, WATER_DRAGON_FLOWER, LIGHT_FLOWER, WATER_ROSE, HORSE, OWLCAT, SCALEWOLF, TORCHSTAG, LIONGOAT, FISH, VALANCE_LEECH, FRILLRAM -> entity instanceof Animal
-                || entity instanceof WaterAnimal;
+            case FLOWER, WATER_DRAGON_FLOWER, LIGHT_FLOWER, WATER_ROSE -> entity instanceof Animal || entity instanceof WaterAnimal;
             case FIRE, SMOKE -> entity.isOnFire() || entity.fireImmune();
             case LIGHT, FLICKER -> entity.isCurrentlyGlowing();
             case LIGHTNING -> {
@@ -1371,14 +1370,14 @@ public final class ActiveSeal {
             case EARTH -> new BlockParticleOption(ParticleTypes.BLOCK, Blocks.COARSE_DIRT.defaultBlockState());
             case ICE -> ParticleTypes.SNOWFLAKE;
             case SAND -> new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SAND.defaultBlockState());
-            case WIND, AIR, UPDRAFT, WHIRLWIND, CLOUD, BIRD, HORSE, VALANCE_LEECH, FRILLRAM -> ParticleTypes.CLOUD;
-            case WATER, WAVES, WATER_DRAGON_FLOWER, WATER_ROSE, FISH -> ParticleTypes.SPLASH;
+            case WIND, AIR, UPDRAFT, WHIRLWIND, CLOUD -> ParticleTypes.CLOUD;
+            case WATER, WAVES, WATER_DRAGON_FLOWER, WATER_ROSE -> ParticleTypes.SPLASH;
             case SWORD -> ParticleTypes.CRIT;
-            case GUIDANCE, BRIDGE, OWLCAT, SCALEWOLF, TORCHSTAG, LIONGOAT, LIGHT, FLICKER -> ParticleTypes.END_ROD;
+            case GUIDANCE, BRIDGE, LIGHT, FLICKER -> ParticleTypes.END_ROD;
             case CALLING -> ParticleTypes.NOTE;
             case DOORWAY -> ParticleTypes.REVERSE_PORTAL;
-            case DRAGON, FIRE -> ParticleTypes.FLAME;
             case FLOWER, LIGHT_FLOWER, PURIFICATION -> ParticleTypes.HAPPY_VILLAGER;
+            case FIRE -> ParticleTypes.FLAME;
             case SMOKE -> ParticleTypes.LARGE_SMOKE;
             case LIGHTNING -> ParticleTypes.ELECTRIC_SPARK;
         };
@@ -1388,14 +1387,14 @@ public final class ActiveSeal {
         return switch (this.seal.element()) {
             case EARTH, SAND -> SoundEvents.BRUSH_GRAVEL_COMPLETED;
             case ICE -> SoundEvents.SNOWBALL_THROW;
-            case WIND, AIR, UPDRAFT, WHIRLWIND, CLOUD, BIRD, VALANCE_LEECH -> SoundEvents.BREEZE_JUMP;
-            case WATER, WAVES, WATER_DRAGON_FLOWER, WATER_ROSE, FISH -> SoundEvents.BUCKET_EMPTY;
+            case WIND, AIR, UPDRAFT, WHIRLWIND, CLOUD -> SoundEvents.BREEZE_JUMP;
+            case WATER, WAVES, WATER_DRAGON_FLOWER, WATER_ROSE -> SoundEvents.BUCKET_EMPTY;
             case SWORD -> SoundEvents.PLAYER_ATTACK_SWEEP;
             case GUIDANCE -> SoundEvents.LODESTONE_COMPASS_LOCK;
             case CALLING -> SoundEvents.BELL_BLOCK;
             case BRIDGE -> SoundEvents.AMETHYST_BLOCK_RESONATE;
             case DOORWAY -> SoundEvents.CHORUS_FRUIT_TELEPORT;
-            case DRAGON, FLOWER, LIGHT_FLOWER, HORSE, OWLCAT, SCALEWOLF, TORCHSTAG, LIONGOAT, FRILLRAM, PURIFICATION -> SoundEvents.AMETHYST_BLOCK_CHIME;
+            case FLOWER, LIGHT_FLOWER, PURIFICATION -> SoundEvents.AMETHYST_BLOCK_CHIME;
             case FIRE -> SoundEvents.FIRECHARGE_USE;
             case SMOKE -> SoundEvents.FIRE_EXTINGUISH;
             case LIGHT, FLICKER -> SoundEvents.BEACON_ACTIVATE;

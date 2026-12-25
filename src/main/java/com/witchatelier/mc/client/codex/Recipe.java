@@ -1,12 +1,10 @@
 package com.witchatelier.mc.client.codex;
 
 import com.witchatelier.core.magic.SymbolCatalog;
+import com.witchatelier.core.magic.SymbolShapes;
+import com.witchatelier.core.magic.SymbolTrace;
 import com.witchatelier.core.magic.SymbolCatalog.Entry;
-import com.witchatelier.core.magic.SymbolShapes.Pixels;
-import com.witchatelier.core.magic.SymbolTrace.Pixel;
 import com.witchatelier.core.magic.spell.SealSketch;
-import com.witchatelier.core.magic.spell.SealSketch.Facing;
-import com.witchatelier.core.magic.spell.SealSketch.Placed;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.LinkedHashMap;
@@ -15,7 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
 
-public record Recipe(String id, String sigil, List<String> signs, SealSketch sketch, Pixels drawing) {
+public record Recipe(String id, String sigil, List<String> signs, SealSketch sketch, SymbolShapes.Pixels drawing) {
     public static final List<Recipe> ALL = List.of(
         of("lift", "wind", "levitation", "levitation", "levitation", "levitation"),
         of("oven", "fire", "diamond", "strengthening", "strengthening", "strengthening"),
@@ -31,12 +29,12 @@ public record Recipe(String id, String sigil, List<String> signs, SealSketch ske
     );
 
     private static Recipe of(String id, String sigil, String... around) {
-        List<Placed> placed = new ArrayList<>();
+        List<SealSketch.Placed> placed = new ArrayList<>();
         List<String> signs = new ArrayList<>();
 
         for (int quarter = 0; quarter < around.length; quarter++) {
             if (around[quarter] != null) {
-                placed.add(new Placed(around[quarter], 0, quarter, Facing.INWARDS));
+                placed.add(new SealSketch.Placed(around[quarter], 0, quarter, SealSketch.Facing.INWARDS));
                 signs.add(around[quarter]);
             }
         }
@@ -46,16 +44,16 @@ public record Recipe(String id, String sigil, List<String> signs, SealSketch ske
         return new Recipe(id, sigil, List.copyOf(signs), sketch, drawn(sketch));
     }
 
-    private static Pixels drawn(SealSketch sketch) {
+    private static SymbolShapes.Pixels drawn(SealSketch sketch) {
         int half = sketch.radius() + 1;
         int side = 2 * half + 1;
         BitSet ink = new BitSet(side * side);
 
-        for (Pixel pixel : sketch.trace()) {
+        for (SymbolTrace.Pixel pixel : sketch.trace()) {
             ink.set((pixel.v() + half) * side + pixel.u() + half);
         }
 
-        return new Pixels(side, side, ink);
+        return new SymbolShapes.Pixels(side, side, ink);
     }
 
     SealSketch doubled() {
@@ -63,7 +61,7 @@ public record Recipe(String id, String sigil, List<String> signs, SealSketch ske
             this.sigil,
             1,
             2 * this.sketch.radius(),
-            this.sketch.signs().stream().map(sign -> new Placed(sign.id(), 1, sign.quarter(), sign.facing())).toList(),
+            this.sketch.signs().stream().map(sign -> new SealSketch.Placed(sign.id(), 1, sign.place(), sign.of(), sign.facing())).toList(),
             true,
             0.0,
             0
