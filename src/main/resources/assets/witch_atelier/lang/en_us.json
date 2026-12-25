@@ -668,12 +668,15 @@
   "message.witch_atelier.soles.blank": "Nothing is drawn under your feet",
   "message.witch_atelier.soles.open": "No ring closes under your feet",
   "codex.witch_atelier.advanced.soles.title": "Under the soles",
-  "codex.witch_atelier.advanced.soles": "A ring can also lie across your own two feet. Take the brush in one hand, boots in the other, and draw under them.\n\nFeet apart, the ring is cut. Feet together, it closes and the spell starts. It stops as soon as you part them, and down you go.\n\nThe spell follows you and spares you: it blows downwards, which pushes you upwards. The ink wears out meanwhile.",
+  "codex.witch_atelier.advanced.soles": "A ring can also lie across your own two feet.\n\nFeet apart, it is cut. Feet together, it closes and the spell starts. It stops as soon as you part them, and down you go.\n\nThe spell follows you and spares you: it blows downwards, which pushes you upwards. When it leans to a side, you go to the other.",
   "command.witch_atelier.reference.no_boots": "Hold a pair of boots, or wear them",
   "command.witch_atelier.reference.no_room_boots": "This seal is too large for soles",
   "codex.witch_atelier.demo.feet_apart": "Feet apart",
   "codex.witch_atelier.demo.feet_apart.text": "The ring is cut: you stay on the ground.",
   "codex.witch_atelier.demo.feet_joined": "Feet together",
-  "codex.witch_atelier.demo.feet_joined.text": "The ring is whole: the wind lifts you.",
-  "screen.witch_atelier.trace.offset": "Off center: %s, %s"
+  "codex.witch_atelier.demo.feet_joined.text": "The ring is whole: the wind blows at the ground and lifts you.",
+  "screen.witch_atelier.trace.offset": "Off center: %s, %s",
+  "codex.witch_atelier.advanced.boots.title": "Painting boots",
+  "codex.witch_atelier.advanced.boots": "Any boots will do, but no other piece of armor.\n\nTake the brush in one hand, the boots in the other, then [%2$s].\n\nAlready wearing them? Sneak ([%3$s]), aim at nothing, then [%2$s].\n\nKeep some ink on you, as for a block.",
+  "codex.witch_atelier.advanced.boots.right": "You see both soles, toes at the top. Draw by hand, or drag a symbol from the list.\n\nWhile dragging it:\nWheel: size\nCtrl + wheel: turn\n\nShift + click: erase\n\nEnd with a circle across both feet. Put the boots on and hold [%4$s]."
 }

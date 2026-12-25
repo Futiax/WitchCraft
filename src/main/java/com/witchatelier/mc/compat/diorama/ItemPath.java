@@ -1,6 +1,8 @@
 package com.witchatelier.mc.compat.diorama;
 
-import com.witchatelier.core.magic.spell.SpellVisual;
+import com.witchatelier.core.magic.spell.SpellVisual.Kind;
+import com.witchatelier.core.magic.spell.SpellVisual.Point;
+import com.witchatelier.core.magic.spell.SpellVisual.Shape;
 import com.witchatelier.mc.client.codex.Demonstration;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,13 +18,13 @@ final class ItemPath {
         return switch (motion) {
             case IN, TURNED_AWAY, PINNED, STILL, TELEPORTED -> at(center, angle, ring + 1.6, 0.35);
             case OUT, WHIRL, BOB, DANCE, BUNDLE, VANISH -> at(center, angle, ring + 0.45, 0.35);
-            case LIFT, THROWN, HELD, SPARED -> at(center, 0.0, 0.0, 0.35);
+            case LIFT, THROWN, HELD, SPARED, WORN -> at(center, 0.0, 0.0, 0.35);
             case HANG -> at(center, angle, ring * 0.7, 3.2);
             case MIMIC -> at(center, angle, 0.7 * ring, 0.35);
         };
     }
 
-    static List<ItemPath.Leg> of(Demonstration.Motion motion, double angle, Vec3 center, double ring, SpellVisual.Shape shape) {
+    static List<ItemPath.Leg> of(Demonstration.Motion motion, double angle, Vec3 center, double ring, Shape shape) {
         int start = 56;
         List<ItemPath.Leg> path = new ArrayList<>();
         switch (motion) {
@@ -79,12 +81,12 @@ final class ItemPath {
                 path.add(new ItemPath.Leg(start, 30, at(center, angle, 0.25, 0.35).add(ring + 0.6, 0.0, 0.0)));
                 break;
             case LIFT:
-                double height = Math.min(4.5, shape.kind() == SpellVisual.Kind.ORB ? shape.size() : 2.0);
+                double height = Math.min(4.5, shape.kind() == Kind.ORB ? shape.size() : 2.0);
                 path.add(new ItemPath.Leg(start, 40, at(center, 0.0, 0.0, 0.35 + height)));
                 path.add(new ItemPath.Leg(170, 26, at(center, 0.0, 0.0, 0.35)));
                 break;
             case THROWN:
-                SpellVisual.Point aim = shape.aim();
+                Point aim = shape.aim();
                 Vec3 top = center.add(aim.x() * 1.4, 1.35 + aim.y() * 2.5, aim.z() * 1.4);
                 path.add(new ItemPath.Leg(start, 12, top));
                 path.add(new ItemPath.Leg(start + 12, 18, center.add(aim.x() * 2.4, 0.35, aim.z() * 2.4)));
@@ -94,6 +96,10 @@ final class ItemPath {
                     path.add(new ItemPath.Leg(start + i * 27, 15, at(center, angle + i * 1.7, ring + 0.5, 0.35)));
                     path.add(new ItemPath.Leg(start + i * 27 + 15, 12, at(center, 0.0, 0.0, 0.35)));
                 }
+                break;
+            case WORN:
+                path.add(new ItemPath.Leg(54, 36, at(center, 0.0, 0.0, 2.5500000000000003)));
+                path.add(new ItemPath.Leg(170, 8, at(center, 0.0, 0.0, 0.35)));
                 break;
             case HANG:
                 path.add(new ItemPath.Leg(start, 12, at(center, angle, ring * 0.7, 1.3)));

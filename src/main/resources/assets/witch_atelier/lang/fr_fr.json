@@ -668,12 +668,15 @@
   "message.witch_atelier.soles.blank": "Rien n'est dessiné sous vos pieds",
   "message.witch_atelier.soles.open": "Aucun anneau ne se ferme sous vos pieds",
   "codex.witch_atelier.advanced.soles.title": "Sous les semelles",
-  "codex.witch_atelier.advanced.soles": "Un anneau peut aussi être à cheval sur vos deux pieds. Prenez le pinceau dans une main, des bottes dans l'autre, et dessinez dessous.\n\nPieds écartés, l'anneau est coupé. Pieds joints, il se ferme et le sort part. Il s'arrête dès que vous les écartez, et vous retombez.\n\nLe sort vous suit et vous épargne : il souffle vers le bas, ce qui vous pousse vers le haut. L'encre s'use pendant ce temps.",
+  "codex.witch_atelier.advanced.soles": "Un anneau peut aussi être à cheval sur vos deux pieds.\n\nPieds écartés, il est coupé. Pieds joints, il se ferme et le sort part. Il s'arrête dès que vous les écartez, et vous retombez.\n\nLe sort vous suit et vous épargne : il souffle vers le bas, ce qui vous pousse vers le haut. Un souffle penché vous envoie du côté opposé.",
   "command.witch_atelier.reference.no_boots": "Prenez des bottes en main ou enfilez-les",
   "command.witch_atelier.reference.no_room_boots": "Ce sceau est trop grand pour des semelles",
   "codex.witch_atelier.demo.feet_apart": "Pieds écartés",
   "codex.witch_atelier.demo.feet_apart.text": "L'anneau est coupé : vous restez au sol.",
   "codex.witch_atelier.demo.feet_joined": "Pieds joints",
-  "codex.witch_atelier.demo.feet_joined.text": "L'anneau est entier : le vent vous soulève.",
-  "screen.witch_atelier.trace.offset": "Écart au centre : %s, %s"
+  "codex.witch_atelier.demo.feet_joined.text": "L'anneau est entier : le vent souffle vers le sol et vous soulève.",
+  "screen.witch_atelier.trace.offset": "Écart au centre : %s, %s",
+  "codex.witch_atelier.advanced.boots.title": "Peindre des bottes",
+  "codex.witch_atelier.advanced.boots": "Toutes les bottes conviennent, mais pas le reste de l'armure.\n\nPrenez le pinceau dans une main, les bottes dans l'autre, puis [%2$s].\n\nVous les portez déjà ? Accroupissez-vous ([%3$s]), visez le vide, puis [%2$s].\n\nGardez de l'encre sur vous, comme pour un bloc.",
+  "codex.witch_atelier.advanced.boots.right": "Vous voyez les deux semelles, pointes en haut. Dessinez à la main, ou glissez un symbole de la liste.\n\nEn le glissant :\nMolette : taille\nCtrl + molette : tourner\n\nMaj + clic : effacer\n\nFinissez par un cercle à cheval sur les deux pieds. Enfilez les bottes et maintenez [%4$s]."
 }

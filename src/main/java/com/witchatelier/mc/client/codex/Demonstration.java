@@ -19,7 +19,12 @@ public record Demonstration(
     @Nullable BlockState ground,
     int roof
 ) {
+    public boolean underBoots() {
+        return this.movers.stream().anyMatch(mover -> mover.motion() == Demonstration.Motion.WORN);
+    }
+
     public enum Motion {
+        WORN,
         IN,
         OUT,
         WHIRL,

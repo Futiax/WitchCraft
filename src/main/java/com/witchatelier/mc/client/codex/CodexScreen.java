@@ -5,6 +5,7 @@ import com.witchatelier.core.magic.SymbolCatalog;
 import com.witchatelier.core.magic.SymbolShapes;
 import com.witchatelier.core.magic.SymbolCatalog.Entry;
 import com.witchatelier.core.magic.SymbolShapes.Pixels;
+import com.witchatelier.mc.client.FeetClientEvents;
 import com.witchatelier.mc.client.magic.FocusModeController;
 import com.witchatelier.mc.client.magic.SymbolIcon;
 import com.witchatelier.mc.client.magic.WheelSteps;
@@ -594,7 +595,13 @@ public final class CodexScreen extends Screen {
 
         this.write(
             graphics,
-            Component.translatable(key, Component.keybind("key.attack"), Component.keybind("key.use"), Component.keybind("key.sneak")),
+            Component.translatable(
+                key,
+                Component.keybind("key.attack"),
+                Component.keybind("key.use"),
+                Component.keybind("key.sneak"),
+                FeetClientEvents.JOIN_FEET.getTranslatedKeyMessage()
+            ),
             x,
             y,
             -12965352
