@@ -38,6 +38,7 @@ public final class SealReader {
     private static final int DIRECTIONS = 64;
     private static final double MIN_ARC = 0.12;
     private static final double MIN_SURROUNDED = 0.6;
+    private static final double SIGN_ADVANTAGE = 5.0;
     private static final int OUTSIDE = 0;
     private static final int INSIDE = -1;
     private static final List<SealReader.Candidate> CANDIDATES = Stream.concat(
@@ -56,28 +57,151 @@ public final class SealReader {
     public static List<SealReader.Found> find(boolean[] ink, int width, int height) {
         List<SealReader.Part> parts = parts(ink, width, height);
         parts.sort(Comparator.<SealReader.Part>comparingInt(p -> p.width() * p.height()).reversed());
-        Map<SealReader.Ring, List<SealReader.Found>> rings = new LinkedHashMap<>();
+        Map<SealReader.Part, List<SealReader.Found>> seals = new LinkedHashMap<>();
         List<SealReader.Part> loose = new ArrayList<>();
         boolean[] taken = new boolean[ink.length];
 
         for (SealReader.Part part : parts) {
             if (!taken[part.pixels()[0]]) {
-                SealReader.Ring ring = Math.min(part.width(), part.height()) < 12 ? null : SealReader.Ring.of(part, width, taken);
-                List<SealReader.Found> found = ring == null ? List.of() : readRing(ring, ink, width);
+                List<SealReader.Found> found = List.of();
+                if (Math.min(part.width(), part.height()) >= 12) {
+                    SealReader.Ring ring = SealReader.Ring.of(part, width);
+
+                    for (int i = 0; i < ring.inner().length; i++) {
+                        taken[(part.minV() + i / part.width()) * width + part.minU() + i % part.width()] |= ring.inner()[i];
+                    }
+
+                    found = readLine(ring, ink, width);
+                }
+
                 if (found.isEmpty()) {
                     loose.add(part);
                 } else {
-                    rings.put(ring, found);
+                    seals.put(part, found);
                 }
             }
         }
 
         List<SealReader.Found> all = new ArrayList<>();
-        rings.forEach((ringx, foundx) -> {
-            boolean waiting = isSurrounded(ringx.part(), loose, width);
+        seals.forEach((partx, foundx) -> {
+            boolean waiting = isSurrounded(partx, loose, width);
             foundx.forEach(f -> all.add(new SealReader.Found(f.seal(), f.around(), waiting)));
         });
         return all;
+    }
+
+    private static List<SealReader.Found> readLine(SealReader.Ring line, boolean[] ink, int width) {
+        List<SealReader.Found> linked = readLinked(line, ink, width);
+        return linked.stream().filter(f -> f.seal().linked() > 0).count() <= 1L && line.isPlain() ? readRing(line, ink, width) : linked;
+    }
+
+    private static List<SealReader.Found> readLinked(SealReader.Ring line, boolean[] ink, int width) {
+        SealReader.Part part = line.part();
+        List<SealReader.Ring> rings = new ArrayList<>();
+
+        for (SealReader.Part hole : holes(line)) {
+            if (Math.min(hole.width(), hole.height()) >= 14 && !rings.stream().anyMatch(r -> r.covers(toDrawing(hole.pixels()[0], part, width), width))) {
+                SealReader.Ring ring = SealReader.Ring.of(edge(hole, line, width), width);
+                if (ring.isPlain()) {
+                    rings.add(ring);
+                }
+            }
+        }
+
+        if (!rings.isEmpty() && (rings.size() != 1 || !line.isPlain())) {
+            List<SealReader.Found> all = new ArrayList<>();
+
+            for (SealReader.Ring ring : rings) {
+                List<SealReader.Found> found = readRing(ring, ink, width);
+                if (found.stream().anyMatch(f -> f.seal().element() != null)) {
+                    all.addAll(found);
+                }
+            }
+
+            double score = all.stream().mapToDouble(f -> f.seal().sigilScore()).max().orElse(0.0);
+            if (score != 0.0 && !(symbolScore(line, ink, width) >= score)) {
+                List<Seal> direct = all.stream().filter(f -> f.around().length == 0 && f.seal().element() != null).map(SealReader.Found::seal).toList();
+                return all.stream()
+                    .map(
+                        f -> {
+                            int alike = f.around().length > 0 ? 0 : (int)direct.stream().filter(s -> s.element() == f.seal().element()).count();
+                            int[] around = direct.size() < 2
+                                ? f.around()
+                                : IntStream.concat(Arrays.stream(f.around()), Arrays.stream(part.pixels())).distinct().toArray();
+                            return new SealReader.Found(f.seal().linkedTo(alike), around, false);
+                        }
+                    )
+                    .toList();
+            } else {
+                return List.of();
+            }
+        } else {
+            return List.of();
+        }
+    }
+
+    private static List<SealReader.Part> holes(SealReader.Ring line) {
+        int w = line.part().width();
+        int h = line.part().height();
+        List<SealReader.Part> holes = new ArrayList<>();
+        boolean[] seen = new boolean[line.depth().length];
+        ArrayDeque<Integer> queue = new ArrayDeque<>();
+
+        for (int start = 0; start < seen.length; start++) {
+            if (!seen[start] && line.depth()[start] == -1) {
+                List<Integer> cells = new ArrayList<>();
+                seen[start] = true;
+                queue.add(start);
+
+                while (!queue.isEmpty()) {
+                    int cell = queue.remove();
+                    cells.add(cell);
+
+                    for (int side = 0; side < 4; side++) {
+                        int u = cell % w + (side == 0 ? 1 : (side == 1 ? -1 : 0));
+                        int v = cell / w + (side == 2 ? 1 : (side == 3 ? -1 : 0));
+                        if (u >= 0 && v >= 0 && u < w && v < h && !seen[v * w + u] && line.depth()[v * w + u] == -1) {
+                            seen[v * w + u] = true;
+                            queue.add(v * w + u);
+                        }
+                    }
+                }
+
+                holes.add(bounded(cells.stream().mapToInt(Integer::intValue).toArray(), w));
+            }
+        }
+
+        holes.sort(Comparator.<SealReader.Part>comparingInt(p -> p.pixels().length).reversed());
+        return holes;
+    }
+
+    private static SealReader.Part edge(SealReader.Part hole, SealReader.Ring line, int width) {
+        BitSet edge = new BitSet();
+
+        for (int cell : hole.pixels()) {
+            for (int i = 0; i < 9; i++) {
+                int next = cell + (i / 3 - 1) * line.part().width() + i % 3 - 1;
+                if (line.depth()[next] > 0) {
+                    edge.set(next);
+                }
+            }
+        }
+
+        return bounded(edge.stream().map(cellx -> toDrawing(cellx, line.part(), width)).toArray(), width);
+    }
+
+    private static int toDrawing(int cell, SealReader.Part frame, int width) {
+        return (cell / frame.width() + frame.minV()) * width + cell % frame.width() + frame.minU();
+    }
+
+    private static SealReader.Part bounded(int[] pixels, int width) {
+        return new SealReader.Part(
+            pixels,
+            Arrays.stream(pixels).map(p -> p % width).min().orElseThrow(),
+            Arrays.stream(pixels).map(p -> p / width).min().orElseThrow(),
+            Arrays.stream(pixels).map(p -> p % width).max().orElseThrow(),
+            Arrays.stream(pixels).map(p -> p / width).max().orElseThrow()
+        );
     }
 
     private static boolean isSurrounded(SealReader.Part ring, List<SealReader.Part> loose, int width) {
@@ -119,14 +243,21 @@ public final class SealReader {
 
         List<SealReader.Part> symbols = parts(content, part.width(), part.height());
         symbols.removeIf(symbol -> symbol.pixels().length < 4 && ring.depth()[symbol.pixels()[0]] > 0);
-        Seal seal = readContent(part, ring.thickness(), ring.depth(), symbols, inside.stream().mapToInt(Integer::intValue).toArray(), width);
+        Seal seal = readContent(part, ring.thickness(), ring.depth(), symbols, inside.stream().mapToInt(Integer::intValue).toArray(), width, !nested.isEmpty());
         List<SealReader.Found> all = new ArrayList<>();
         if (seal.element() != null || nested.isEmpty() && !looksLikeSymbol(part, content, width)) {
             all.add(new SealReader.Found(seal, new int[0], false));
         }
 
         for (SealReader.Found found : nested) {
-            all.add(new SealReader.Found(found.seal(), IntStream.concat(Arrays.stream(seal.ring()), Arrays.stream(found.around())).toArray(), false));
+            boolean shared = seal.element() == null && !seal.signs().isEmpty() && found.seal().element() != null;
+            all.add(
+                new SealReader.Found(
+                    shared ? found.seal().with(seal) : found.seal(),
+                    IntStream.concat(Arrays.stream(seal.ring()), Arrays.stream(found.around())).toArray(),
+                    false
+                )
+            );
         }
 
         return all;
@@ -141,21 +272,14 @@ public final class SealReader {
 
         for (SealReader.Part part : parts) {
             if (content[part.pixels()[0]]) {
-                SealReader.Part line = new SealReader.Part(
-                    Arrays.stream(part.pixels()).map(p -> (p / frame.width() + frame.minV()) * width + p % frame.width() + frame.minU()).toArray(),
-                    part.minU() + frame.minU(),
-                    part.minV() + frame.minV(),
-                    part.maxU() + frame.minU(),
-                    part.maxV() + frame.minV()
-                );
-                SealReader.Ring ring = SealReader.Ring.of(line, width, new boolean[ink.length]);
-                List<SealReader.Found> found = ring == null ? List.of() : readRing(ring, ink, width);
+                SealReader.Ring ring = SealReader.Ring.of(bounded(Arrays.stream(part.pixels()).map(p -> toDrawing(p, frame, width)).toArray(), width), width);
+                List<SealReader.Found> found = readLine(ring, ink, width);
                 double score = found.stream().filter(f -> f.seal().element() != null).mapToDouble(f -> f.seal().sigilScore()).max().orElse(0.0);
                 if (score != 0.0 && !(symbolScore(ring, ink, width) >= score)) {
                     nested.addAll(found.stream().filter(f -> f.seal().element() != null).toList());
 
                     for (int i = 0; i < content.length; i++) {
-                        content[i] &= !ring.covers((frame.minV() + i / frame.width()) * width + frame.minU() + i % frame.width(), width);
+                        content[i] &= !ring.covers(toDrawing(i, frame, width), width);
                     }
                 }
             }
@@ -204,10 +328,10 @@ public final class SealReader {
         return false;
     }
 
-    private static Seal readContent(SealReader.Part ring, int thickness, int[] depth, List<SealReader.Part> content, int[] inside, int width) {
+    private static Seal readContent(SealReader.Part ring, int thickness, int[] depth, List<SealReader.Part> content, int[] inside, int width, boolean holds) {
         double side = (ring.width() + ring.height()) / 2.0;
         SealReader.Part frame = new SealReader.Part(ring.pixels(), 0, 0, ring.width() - 1, ring.height() - 1);
-        List<SealReader.Reading> readings = !content.isEmpty() && content.size() <= 160 ? split(content, frame, side, ring.width()) : List.of();
+        List<SealReader.Reading> readings = !content.isEmpty() && content.size() <= 160 ? split(content, frame, side, ring.width(), holds) : List.of();
         SealReader.Reading sigil = readings.stream().filter(r -> r.element() != null).max(Comparator.comparingDouble(SealReader.Reading::score)).orElse(null);
         List<Seal.Sign> signs = new ArrayList<>();
 
@@ -246,7 +370,8 @@ public final class SealReader {
             sigil == null ? 0.0 : sigil.score(),
             sigil == null ? 0.0 : Math.max(sigil.ink().width(), sigil.ink().height()),
             List.copyOf(signs),
-            content.isEmpty()
+            content.isEmpty(),
+            1
         );
     }
 
@@ -267,7 +392,7 @@ public final class SealReader {
         return scale;
     }
 
-    private static List<SealReader.Reading> split(List<SealReader.Part> parts, SealReader.Part ring, double side, int width) {
+    private static List<SealReader.Reading> split(List<SealReader.Part> parts, SealReader.Part ring, double side, int width, boolean holds) {
         int n = parts.size();
         TreeMap<Integer, List<int[]>> gaps = new TreeMap<>();
         int maxGap = (int)Math.ceil(0.16 * side);
@@ -288,7 +413,7 @@ public final class SealReader {
         for (int i = 0; i < n; i++) {
             group[i] = i;
             inks[i] = parts.get(i);
-            best[i] = better(read(inks[i], ring, side, width), new SealReader.Split(0.0, List.of()));
+            best[i] = better(read(inks[i], ring, side, width, holds), new SealReader.Split(0.0, List.of()));
         }
 
         for (List<int[]> pairs : gaps.values()) {
@@ -325,7 +450,7 @@ public final class SealReader {
                     }
 
                     inks[g] = ink;
-                    best[g] = better(read(ink, ring, side, width), new SealReader.Split(worth, pieces));
+                    best[g] = better(read(ink, ring, side, width, holds), new SealReader.Split(worth, pieces));
                 }
             }
         }
@@ -350,27 +475,34 @@ public final class SealReader {
         return worth >= pieces.worth() ? new SealReader.Split(worth, List.of(whole)) : pieces;
     }
 
-    private static SealReader.@Nullable Reading read(SealReader.Part ink, SealReader.Part ring, double ringSide, int width) {
+    private static SealReader.@Nullable Reading read(SealReader.Part ink, SealReader.Part ring, double ringSide, int width, boolean holds) {
         int side = Math.max(ink.width(), ink.height());
         if (side >= 3 && !(side > 0.7 * ringSide)) {
             double distance = Math.hypot(ink.centerU() - ring.centerU(), ink.centerV() - ring.centerV()) / ringSide;
             Drawing drawing = new Drawing(crop(ink, width, side), side);
-            List<SealReader.Candidate> candidates = CANDIDATES.stream().filter(c -> c.sign() == null ? distance <= 0.16 : distance >= 0.14).toList();
+            List<SealReader.Candidate> candidates = CANDIDATES.stream().filter(c -> c.sign() == null ? holds || distance <= 0.16 : distance >= 0.14).toList();
             double[] scores = candidates.stream().mapToDouble(c -> drawing.copyScore(c.symbolId(), c.turns())).toArray();
             if (Arrays.stream(scores).max().orElse(0.0) < 97.0) {
                 drawing.prepare();
-                scores = candidates.parallelStream().mapToDouble(c -> {
-                    double score = drawing.scoreTurned(c.symbolId(), c.turns());
-                    return c.sign() != null && c.sign().stretches() && score < 90.0 ? Math.max(score, scoreShortened(ink, width, c.sign(), c.turns())) : score;
-                }).toArray();
+                scores = candidates.parallelStream()
+                    .mapToDouble(
+                        c -> {
+                            double scorex = drawing.scoreTurned(c.symbolId(), c.turns());
+                            return c.sign() != null && c.sign().stretches() && scorex < 90.0
+                                ? Math.max(scorex, scoreShortened(ink, width, c.sign(), c.turns()))
+                                : scorex;
+                        }
+                    )
+                    .toArray();
             }
 
             int best = -1;
             double bestScore = 55.0;
 
             for (int i = 0; i < scores.length; i++) {
-                if (scores[i] > bestScore) {
-                    bestScore = scores[i];
+                double score = candidates.get(i).sign() == null && distance > 0.16 ? scores[i] - 5.0 : scores[i];
+                if (score > bestScore) {
+                    bestScore = score;
                     best = i;
                 }
             }
@@ -628,8 +760,8 @@ public final class SealReader {
     private record Reading(double score, @Nullable SpellElement element, Seal.@Nullable Sign sign, SealReader.Part ink) {
     }
 
-    private record Ring(SealReader.Part part, int[] depth, int thickness, boolean[] inner) {
-        private static SealReader.@Nullable Ring of(SealReader.Part part, int width, boolean[] taken) {
+    private record Ring(SealReader.Part part, int[] depth, int thickness, boolean[] inner, int area) {
+        private static SealReader.Ring of(SealReader.Part part, int width) {
             int[] depth = SealReader.depthFromOutside(part, width);
             int thickness = SealReader.thickness(depth);
             boolean[] inner = new boolean[depth.length];
@@ -638,10 +770,13 @@ public final class SealReader {
             for (int i = 0; i < depth.length; i++) {
                 inner[i] = depth[i] == -1 || depth[i] > thickness;
                 area += inner[i] ? 1 : 0;
-                taken[(part.minV() + i / part.width()) * width + part.minU() + i % part.width()] |= inner[i];
             }
 
-            return area < 0.6 * part.width() * part.height() ? null : new SealReader.Ring(part, depth, thickness, inner);
+            return new SealReader.Ring(part, depth, thickness, inner, area);
+        }
+
+        private boolean isPlain() {
+            return this.area >= 0.6 * this.part.width() * this.part.height();
         }
 
         private boolean covers(int pixel, int width) {

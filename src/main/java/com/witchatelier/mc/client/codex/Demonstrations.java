@@ -352,7 +352,26 @@ public final class Demonstrations {
         return switch (subject) {
             case "nested" -> List.of(
                 stage(SpellElement.FIRE).show("outer_open", SealSketch.around(30, false, new SealSketch.Nested(fire, 0, 0))),
-                stage(SpellElement.FIRE).show("outer_closed", SealSketch.around(30, true, new SealSketch.Nested(fire, 0, 0)))
+                stage(SpellElement.FIRE).show("outer_closed", SealSketch.around(30, true, new SealSketch.Nested(fire, 0, 0))),
+                stage(SpellElement.FIRE)
+                    .show(
+                        "outer_signs",
+                        new SealSketch(
+                            null,
+                            0,
+                            34,
+                            Arrays.stream(AROUND).mapToObj(quarter -> new SealSketch.Placed("strengthening", 0, quarter, SealSketch.Facing.INWARDS)).toList(),
+                            true,
+                            0.0,
+                            0,
+                            List.of(new SealSketch.Nested(new SealSketch("fire", 0, 11, List.of(), true, 0.0, 0), 0, 0)),
+                            false
+                        )
+                    )
+            );
+            case "linked" -> List.of(
+                Demonstrations.Stage.EMPTY.show("alone", SealSketch.row(fire, 3, false)),
+                Demonstrations.Stage.EMPTY.show("tied", SealSketch.row(fire, 3, true))
             );
             case "split" -> List.of(
                 Demonstrations.Stage.EMPTY.show("apart", new SealSketch(wind.sigil(), wind.size(), wind.radius(), wind.signs(), false, 0.0, 0)),

@@ -429,7 +429,7 @@
   "codex.witch_atelier.demo.pair": "Face to face",
   "codex.witch_atelier.demo.pair.text": "Two opposite signs are enough for balance.",
   "codex.witch_atelier.demo.lopsided": "Lopsided",
-  "codex.witch_atelier.demo.lopsided.text": "A single sign on the left: the jet leans, and lasts less.",
+  "codex.witch_atelier.demo.lopsided.text": "A single sign on the left: the jet leans that way, and lasts less.",
   "codex.witch_atelier.demo.one_block": "One block",
   "codex.witch_atelier.demo.one_block.text": "A ring one block wide.",
   "codex.witch_atelier.demo.two_blocks": "Two blocks",
@@ -575,7 +575,7 @@
   "message.witch_atelier.seal.waiting": "The outer ring is not closed: the seal is waiting",
   "codex.witch_atelier.chapter.advanced": "Advanced magic",
   "codex.witch_atelier.advanced.nested.title": "A ring in a ring",
-  "codex.witch_atelier.advanced.nested": "A whole seal can be drawn inside another ring. It only works if both are closed.\n\nThe outer ring becomes a switch: with nothing else in it, that is all it does. Put several seals inside, and a single stroke starts them all.\n\nWith a sigil of its own, it casts its spell too.",
+  "codex.witch_atelier.advanced.nested": "Draw a seal inside another ring: it only works if both are closed. A single stroke can start several that way.\n\nSigns drawn between the two rings add to the seal in the middle. To alter a spell without redrawing it all, change what surrounds it.\n\nWith a sigil, that space becomes a second spell, mixed with the first.",
   "codex.witch_atelier.advanced.split.title": "The split ring",
   "codex.witch_atelier.advanced.split": "A ring may straddle two objects. Apart, it is open. Together, it closes and the spell starts again.\n\nDraw a seal over several blocks, one of them held by a sticky piston. The block moves, the spell goes out. It comes back, and so does the spell.\n\nInk does not wear while it is off.",
   "codex.witch_atelier.advanced.opposites.title": "Opposite spells",
@@ -593,5 +593,13 @@
   "codex.witch_atelier.demo.other_way": "The other way",
   "codex.witch_atelier.demo.other_way.text": "Signs towards the ring: everything is pushed away.",
   "codex.witch_atelier.demo.both_ways": "Both",
-  "codex.witch_atelier.demo.both_ways.text": "Side by side, they cancel out. Nothing moves."
+  "codex.witch_atelier.demo.both_ways.text": "Side by side, they cancel out. Nothing moves.",
+  "codex.witch_atelier.advanced.linked.title": "Linked seals",
+  "codex.witch_atelier.advanced.linked": "Draw a line from one ring to another: the two seals become one. If they have the same sigil, each grows stronger.\n\nSeveral small linked seals can thus beat a large one that takes as much room. If you can draw that small.\n\nCut the line, and each goes back to its former strength.",
+  "codex.witch_atelier.demo.outer_signs": "Signs around",
+  "codex.witch_atelier.demo.outer_signs.text": "Four signs of strength between the rings: the fire in the middle is much hotter.",
+  "codex.witch_atelier.demo.alone": "On their own",
+  "codex.witch_atelier.demo.alone.text": "Three small fires side by side. This is the strength of the middle one.",
+  "codex.witch_atelier.demo.tied": "Linked",
+  "codex.witch_atelier.demo.tied.text": "A line between the rings: nearly the same ink, much more strength."
 }

@@ -1,9 +1,12 @@
 package com.witchatelier.core.magic.spell;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 
 public record Seal(
@@ -17,14 +20,72 @@ public record Seal(
     double sigilScore,
     double sigilSide,
     List<Seal.Sign> signs,
-    boolean empty
+    boolean empty,
+    int linked
 ) {
     private static final double NOMINAL_SHARE = 0.21875;
     private static final int LASTING_BASE = 5;
+    private static final double LINK_GAIN = 0.45;
+    private static final int MAX_LINKED = 9;
     private static final double MAX_IMBALANCE = 1.25;
 
     public static int resistance(int scale) {
         return (int)Math.pow(5.0, scale);
+    }
+
+    Seal linkedTo(int alike) {
+        return new Seal(
+            this.ring,
+            this.content,
+            this.lasting,
+            this.centerU,
+            this.centerV,
+            this.side,
+            this.element,
+            this.sigilScore,
+            this.sigilSide,
+            this.signs,
+            this.empty,
+            alike
+        );
+    }
+
+    Seal with(Seal outer) {
+        List<Seal.Sign> all = new ArrayList<>(this.signs);
+
+        for (Seal.Sign sign : outer.signs) {
+            all.add(
+                new Seal.Sign(
+                    sign.type(),
+                    sign.u() - outer.centerU + this.centerU,
+                    sign.v() - outer.centerV + this.centerV,
+                    sign.dirU(),
+                    sign.dirV(),
+                    sign.length(),
+                    sign.score()
+                )
+            );
+        }
+
+        List<int[]> lasting = IntStream.range(0, this.lasting.size()).mapToObj(i -> join(this.lasting.get(i), outer.lasting.get(i))).toList();
+        return new Seal(
+            this.ring,
+            join(this.content, outer.content),
+            lasting,
+            this.centerU,
+            this.centerV,
+            this.side,
+            this.element,
+            this.sigilScore,
+            this.sigilSide,
+            List.copyOf(all),
+            this.empty,
+            this.linked
+        );
+    }
+
+    private static int[] join(int[] first, int[] second) {
+        return IntStream.concat(Arrays.stream(first), Arrays.stream(second)).toArray();
     }
 
     public Seal.Form form() {
@@ -98,7 +159,13 @@ public record Seal(
     }
 
     public double[] drift() {
-        return !this.form().isDirected() ? new double[]{0.0, 0.0} : drift(this.mainSigns());
+        if (!this.form().isDirected()) {
+            return new double[]{0.0, 0.0};
+        }
+
+        double[] drift = drift(this.mainSigns());
+        boolean leans = this.form() == Seal.Form.COLUMN && this.mainSigns().stream().allMatch(s -> this.towardsCenter(s) > 0.5);
+        return leans ? new double[]{0.0 - drift[0], 0.0 - drift[1]} : drift;
     }
 
     public double[] aim() {
@@ -171,7 +238,11 @@ public record Seal(
     public double power() {
         double sigil = Math.clamp(0.5 + 0.5 * this.sigilSide / (this.side * 0.21875), 0.6, 1.6);
         int convergence = this.form() == Seal.Form.CONVERGENCE ? 0 : this.count(SpellSign.CONVERGENCE);
-        return this.side / 32.0 * sigil * (1.0 + 0.15 * Math.min(4, convergence) + 0.25 * Math.min(4, this.count(SpellSign.STRENGTHENING)));
+        return this.side
+            / 32.0
+            * sigil
+            * (1.0 + 0.45 * Math.clamp(this.linked - 1, 0, 8))
+            * (1.0 + 0.15 * Math.min(4, convergence) + 0.25 * Math.min(4, this.count(SpellSign.STRENGTHENING)));
     }
 
     public double expansion() {
@@ -240,7 +311,7 @@ public record Seal(
     }
 
     public boolean sameSpell(Seal other) {
-        return this.element == other.element && this.empty == other.empty && this.signs.equals(other.signs);
+        return this.element == other.element && this.empty == other.empty && this.signs.equals(other.signs) && this.linked == other.linked;
     }
 
     public enum Form {

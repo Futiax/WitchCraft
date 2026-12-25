@@ -429,7 +429,7 @@
   "codex.witch_atelier.demo.pair": "Face à face",
   "codex.witch_atelier.demo.pair.text": "Deux signes opposés suffisent à l'équilibre.",
   "codex.witch_atelier.demo.lopsided": "Bancal",
-  "codex.witch_atelier.demo.lopsided.text": "Un seul signe à gauche : le jet penche, et dure moins.",
+  "codex.witch_atelier.demo.lopsided.text": "Un seul signe à gauche : le jet penche de ce côté, et dure moins.",
   "codex.witch_atelier.demo.one_block": "Un bloc",
   "codex.witch_atelier.demo.one_block.text": "Un anneau d'un bloc de large.",
   "codex.witch_atelier.demo.two_blocks": "Deux blocs",
@@ -575,7 +575,7 @@
   "message.witch_atelier.seal.waiting": "L'anneau extérieur n'est pas fermé : le sceau attend",
   "codex.witch_atelier.chapter.advanced": "Magie avancée",
   "codex.witch_atelier.advanced.nested.title": "Un anneau dans l'autre",
-  "codex.witch_atelier.advanced.nested": "On peut dessiner un sceau entier à l'intérieur d'un autre anneau. Il ne marche que si les deux sont fermés.\n\nL'anneau extérieur devient un interrupteur : vide autour des sceaux, il ne fait rien d'autre. Mettez-en plusieurs dedans, et un seul trait les lance tous.\n\nAvec son propre sigil, il lance aussi son sort.",
+  "codex.witch_atelier.advanced.nested": "Dessinez un sceau dans un autre anneau : il ne marche que si les deux sont fermés. Un seul trait peut ainsi en lancer plusieurs.\n\nLes signes tracés entre les deux anneaux s'ajoutent au sceau du milieu. Pour changer un sort sans tout refaire, changez ce qui l'entoure.\n\nAvec un sigil, cet espace devient un second sort, mêlé au premier.",
   "codex.witch_atelier.advanced.split.title": "L'anneau coupé en deux",
   "codex.witch_atelier.advanced.split": "Un anneau peut être à cheval sur deux objets. Séparés, il est ouvert. Réunis, il se ferme et le sort repart.\n\nDessinez un sceau sur plusieurs blocs, dont un tenu par un piston collant. Le bloc bouge, le sort s'éteint. Il revient, le sort aussi.\n\nL'encre ne s'use pas quand il est éteint.",
   "codex.witch_atelier.advanced.opposites.title": "Sorts contraires",
@@ -593,5 +593,13 @@
   "codex.witch_atelier.demo.other_way": "Dans l'autre",
   "codex.witch_atelier.demo.other_way.text": "Signes vers l'anneau : tout est repoussé.",
   "codex.witch_atelier.demo.both_ways": "Les deux",
-  "codex.witch_atelier.demo.both_ways.text": "Côte à côte, ils s'annulent. Rien ne bouge."
+  "codex.witch_atelier.demo.both_ways.text": "Côte à côte, ils s'annulent. Rien ne bouge.",
+  "codex.witch_atelier.advanced.linked.title": "Sceaux reliés",
+  "codex.witch_atelier.advanced.linked": "Tirez un trait d'un anneau à l'autre : les deux sceaux n'en font plus qu'un. S'ils ont le même sigil, chacun devient plus fort.\n\nPlusieurs petits sceaux reliés battent ainsi un grand sceau qui prend la même place. Encore faut-il savoir dessiner petit.\n\nCoupez le trait, et chacun retrouve sa force d'avant.",
+  "codex.witch_atelier.demo.outer_signs": "Signes autour",
+  "codex.witch_atelier.demo.outer_signs.text": "Quatre signes de force entre les anneaux : le feu du milieu chauffe bien plus.",
+  "codex.witch_atelier.demo.alone": "Chacun pour soi",
+  "codex.witch_atelier.demo.alone.text": "Trois petits feux voisins. Voici la force de celui du milieu.",
+  "codex.witch_atelier.demo.tied": "Reliés",
+  "codex.witch_atelier.demo.tied.text": "Un trait entre les anneaux : même encre ou presque, bien plus de force."
 }

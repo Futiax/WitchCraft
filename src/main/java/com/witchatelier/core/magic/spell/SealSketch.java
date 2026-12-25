@@ -4,12 +4,21 @@ import com.witchatelier.core.magic.SymbolTrace;
 import com.witchatelier.core.magic.SymbolTrace.Pixel;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 import org.jspecify.annotations.Nullable;
 
 public record SealSketch(
-    @Nullable String sigil, int size, int radius, List<SealSketch.Placed> signs, boolean closed, double shake, int seed, List<SealSketch.Nested> nested
+    @Nullable String sigil,
+    int size,
+    int radius,
+    List<SealSketch.Placed> signs,
+    boolean closed,
+    double shake,
+    int seed,
+    List<SealSketch.Nested> nested,
+    boolean linked
 ) {
     private static final int ATTEMPTS = 40;
     private static final int MARGIN = 4;
@@ -19,11 +28,22 @@ public record SealSketch(
     private static final int[] DV = new int[]{-1, 0, 1, 0};
 
     public SealSketch(@Nullable String sigil, int size, int radius, List<SealSketch.Placed> signs, boolean closed, double shake, int seed) {
-        this(sigil, size, radius, signs, closed, shake, seed, List.of());
+        this(sigil, size, radius, signs, closed, shake, seed, List.of(), false);
     }
 
     public static SealSketch around(int radius, boolean closed, SealSketch.Nested... nested) {
-        return new SealSketch(null, 0, radius, List.of(), closed, 0.0, 0, List.of(nested));
+        return new SealSketch(null, 0, radius, List.of(), closed, 0.0, 0, List.of(nested), false);
+    }
+
+    public static SealSketch row(SealSketch seal, int count, boolean linked) {
+        int step = 2 * seal.radius + 6;
+        List<SealSketch.Nested> all = new ArrayList<>();
+
+        for (int i = 0; i < count; i++) {
+            all.add(new SealSketch.Nested(seal, i * step - (count - 1) * step / 2, 0));
+        }
+
+        return new SealSketch(null, 0, (count - 1) * step / 2 + seal.radius, List.of(), linked, 0.0, 0, List.copyOf(all), true);
     }
 
     public List<Pixel> trace() {
@@ -56,8 +76,20 @@ public record SealSketch(
             inner.sketch().trace().forEach(pixel -> ink.add(new Pixel(inner.u() + pixel.u(), inner.v() + pixel.v())));
         }
 
-        List<Pixel> ring = SymbolTrace.of("circle", this.radius, 0);
-        ink.addAll(ring.subList(0, this.closed ? ring.size() : (int)(ring.size() * 0.88)));
+        if (!this.linked) {
+            List<Pixel> ring = SymbolTrace.of("circle", this.radius, 0);
+            ink.addAll(ring.subList(0, this.closed ? ring.size() : (int)(ring.size() * 0.88)));
+            return ink;
+        }
+
+        for (int i = 1; i < this.nested.size() && this.closed; i++) {
+            SealSketch.Nested from = this.nested.get(i - 1);
+
+            for (int u = from.u() + from.sketch().radius() + 1; u < this.nested.get(i).u() - this.nested.get(i).sketch().radius(); u++) {
+                ink.add(new Pixel(u, 0));
+            }
+        }
+
         return ink;
     }
 
@@ -72,7 +104,7 @@ public record SealSketch(
 
     public SealSketch shaky(double shake) {
         for (int i = 0; i < 40; i++) {
-            SealSketch sketch = new SealSketch(this.sigil, this.size, this.radius, this.signs, this.closed, shake, i, this.nested);
+            SealSketch sketch = new SealSketch(this.sigil, this.size, this.radius, this.signs, this.closed, shake, i, this.nested, this.linked);
             Seal seal = sketch.read();
             if (seal != null && seal.element() != null && seal.element().symbolId().equals(this.sigil) && seal.signs().size() == this.signs.size()) {
                 return sketch;
@@ -95,7 +127,11 @@ public record SealSketch(
         }
 
         List<Seal> seals = SealReader.read(ink, side, side);
-        return seals.size() == 1 ? seals.getFirst() : null;
+        double middle = side / 2.0;
+        boolean alike = seals.stream().allMatch(s -> s.element() == seals.getFirst().element() && s.reversed() == seals.getFirst().reversed());
+        return !seals.isEmpty() && alike
+            ? seals.stream().min(Comparator.comparingDouble(s -> Math.hypot(s.centerU() - middle, s.centerV() - middle))).orElseThrow()
+            : null;
     }
 
     public enum Facing {

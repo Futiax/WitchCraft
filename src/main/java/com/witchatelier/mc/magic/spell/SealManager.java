@@ -118,6 +118,9 @@ public final class SealManager {
                     } else {
                         interrupt(level, seal);
                         seals.remove(seal);
+                        if (!seal.around().isEmpty() && isWhole(level, seal.side(), seal.ring())) {
+                            onInkChanged(level, seal.ring().keySet().iterator().next(), seal.side(), seal.caster());
+                        }
                     }
                 }
             }
