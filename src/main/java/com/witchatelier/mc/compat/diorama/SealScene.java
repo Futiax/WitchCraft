@@ -1,0 +1,202 @@
+package com.witchatelier.mc.compat.diorama;
+
+import com.diorama.api.DioramaScene;
+import com.diorama.api.DioramaSceneBuilder;
+import com.witchatelier.core.magic.SymbolTrace.Pixel;
+import com.witchatelier.core.magic.spell.Seal;
+import com.witchatelier.core.magic.spell.SpellElement;
+import com.witchatelier.core.magic.spell.SpellGeometry;
+import com.witchatelier.core.magic.spell.Seal.Form;
+import com.witchatelier.core.magic.spell.SpellVisual.Kind;
+import com.witchatelier.core.magic.spell.SpellVisual.Shape;
+import com.witchatelier.mc.client.codex.Demonstration;
+import com.witchatelier.mc.client.codex.SealStudy;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+public record SealScene(DioramaScene blocks, List<Pixel> trace, @Nullable Shape shape, Vec3 center, boolean grinds) {
+    static final int DRAWING = 6;
+    static final int START = 50;
+    static final int END = 170;
+    private static final int TOTAL = 200;
+    private static final int FELT = 25;
+    private static final int MAX_HEIGHT = 8;
+    private static final int MAX_HALF = 4;
+
+    public static SealScene of(Demonstration demonstration, SealStudy study, SealScene.Frame frame) {
+        int middle = frame.half();
+        int width = 2 * middle + 1;
+        Vec3 center = new Vec3(middle + 0.5, 1.0, middle + 0.5);
+        BlockState ground = demonstration.ground();
+        DioramaSceneBuilder scene = DioramaScene.builder(Identifier.fromNamespaceAndPath("witch_atelier", "codex"))
+            .size(width, frame.height(), width)
+            .camera(-28.0F, 32.0F, 1.0F);
+        if (ground == null) {
+            scene.basePlate(width, width);
+        } else {
+            scene.basePlate(width, width, ground, ground);
+        }
+
+        Seal seal = study.seal();
+        Shape shape = study.shape();
+        double ring = study.sketch().radius() / 32.0;
+        int beside = Math.min(middle, (int)Math.ceil(ring));
+
+        for (Demonstration.Prop prop : demonstration.props()) {
+            scene.setBlock(middle + prop.dirX() * beside, 1, middle + prop.dirZ() * beside, prop.before(), false);
+        }
+
+        if (demonstration.roof() > 0) {
+            scene.setBlock(middle, demonstration.roof(), middle, Blocks.STONE_BRICKS.defaultBlockState(), false);
+            if (shape != null && shape.kind() == Kind.JET && shape.inwards() == 0.0) {
+                shape = new Shape(
+                    shape.kind(),
+                    shape.element(),
+                    shape.ring(),
+                    Math.min(shape.size(), demonstration.roof() - 1.0),
+                    shape.power(),
+                    shape.spin(),
+                    shape.inwards(),
+                    shape.aim(),
+                    true
+                );
+            }
+        }
+
+        for (int i = 0; i < demonstration.movers().size(); i++) {
+            Demonstration.Mover mover = demonstration.movers().get(i);
+            Vec3 at = ItemPath.start(mover.motion(), angle(i), center, ring);
+            scene.floatingItem("mover" + i, at.x, at.y, at.z, mover.item(), 0.9F);
+        }
+
+        boolean solid = seal != null && seal.element() != null && seal.element().kin() == SpellElement.EARTH;
+        boolean grinds = solid && seal.form() == Form.CRUSH && !seal.reversed();
+        Map<Integer, Runnable> events = new LinkedHashMap<>();
+        if (shape != null && seal.element() != null) {
+            Shape running = shape;
+            events.put(50, () -> {
+                if (seal.form() == Form.CRUSH && solid) {
+                    for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, width - 1, 0, width - 1)) {
+                        double x = Math.max(0.0, Math.abs(pos.getX() - middle) - 0.5);
+                        double z = Math.max(0.0, Math.abs(pos.getZ() - middle) - 0.5);
+                        if (!(Math.hypot(x, z) > Math.max(0.0, ring - 0.25))) {
+                            if (grinds) {
+                                scene.removeBlock(pos.getX(), 0, pos.getZ());
+                            } else {
+                                scene.setBlock(pos.getX(), 0, pos.getZ(), Blocks.SANDSTONE.defaultBlockState(), false);
+                            }
+                        }
+                    }
+                }
+            });
+            if (solid && seal.form() == Form.COLUMN && !seal.reversed()) {
+                int height = Math.min(6, (int)Math.round(new SpellGeometry(seal).columnLength() / 2.0));
+
+                for (int i = 0; i < height; i++) {
+                    int y = 1 + i;
+                    events.put(54 + 4 * i, () -> scene.setBlock(middle, y, middle, conjured(seal), true));
+                    events.put(170 + i, () -> scene.removeBlock(middle, y, middle));
+                }
+            } else if (solid && seal.form() == Form.LEVITATION) {
+                int y = 1 + (int)Math.floor(1.5 + seal.power());
+                int r = Math.min(middle, (int)Math.floor(seal.power()));
+                events.put(54, () -> scene.fill(middle - r, y, middle - r, middle + r, y, middle + r, conjured(seal), true));
+                events.put(170, () -> scene.fill(middle - r, y, middle - r, middle + r, y, middle + r, Blocks.AIR.defaultBlockState(), false));
+            }
+
+            events.put(75, () -> {
+                for (Demonstration.Prop prop : demonstration.props()) {
+                    BlockState after = prop.after().apply(study.influence());
+                    if (after != prop.before() && running.size() >= beside - 0.5) {
+                        scene.setBlock(middle + prop.dirX() * beside, 1, middle + prop.dirZ() * beside, after, false);
+                    }
+                }
+            });
+
+            for (int i = 0; i < demonstration.movers().size(); i++) {
+                Demonstration.Mover mover = demonstration.movers().get(i);
+                String id = "mover" + i;
+                List<ItemPath.Leg> path = ItemPath.of(mover.motion(), angle(i), center, ring, running);
+
+                for (ItemPath.Leg leg : path) {
+                    merge(events, leg.tick(), () -> scene.moveItem(id, leg.to().x, leg.to().y, leg.to().z, leg.duration()));
+                }
+
+                if (mover.after() != mover.item()) {
+                    Vec3 at = path.getLast().to();
+                    merge(events, 135, () -> scene.floatingItem(id, at.x, at.y, at.z, mover.after(), 0.9F));
+                }
+            }
+        }
+
+        int[] cursor = new int[]{0};
+        events.entrySet().stream().sorted(Entry.comparingByKey()).forEach(event -> {
+            scene.idle(event.getKey() - cursor[0]);
+            cursor[0] = event.getKey();
+            event.getValue().run();
+        });
+        scene.idle(200 - cursor[0]);
+        return new SealScene(framed(scene.build(), width, frame.height()), study.sketch().trace(), shape, center, grinds);
+    }
+
+    private static DioramaScene framed(DioramaScene scene, int width, int height) {
+        return new DioramaScene(
+            scene.id(), scene.title(), scene.iconSupplier(), width, height, width, scene.totalTicks(), scene.keyframes(), scene.steps(), scene.cameraDefaults()
+        );
+    }
+
+    private static void merge(Map<Integer, Runnable> events, int tick, Runnable event) {
+        events.merge(tick, event, (first, second) -> () -> {
+            first.run();
+            second.run();
+        });
+    }
+
+    private static BlockState conjured(Seal seal) {
+        return (seal.element() == SpellElement.SAND ? Blocks.SANDSTONE : Blocks.COARSE_DIRT).defaultBlockState();
+    }
+
+    private static double angle(int index) {
+        return Math.toRadians(20.0 + 65.0 * index - (index > 1 ? 150.0 : 0.0));
+    }
+
+    public record Frame(int half, int height) {
+        public static SealScene.Frame around(List<SealStudy> studies, int roof) {
+            double half = 2.0;
+            double height = Math.max(2.0, roof + 1.0);
+
+            for (SealStudy study : studies) {
+                half = Math.max(half, study.sketch().radius() / 32.0 + 0.5);
+                Shape shape = study.shape();
+                if (shape != null) {
+                    double size = shape.size();
+
+                    half = Math.max(half, switch (shape.kind()) {
+                        case JET, SHOT -> Math.abs(shape.aim().x()) * size;
+                        case SPREAD, STREAM, BALL, RAIN -> size;
+                        case HALO, ORB, STAR, BURST -> 0.0;
+                    });
+
+                    height = Math.max(height, 1.0 + switch (shape.kind()) {
+                        case JET -> roof > 0 ? roof : shape.aim().y() * size;
+                        case SHOT -> shape.aim().y() * size + 1.0;
+                        case SPREAD, STREAM, HALO, BURST -> 1.5;
+                        case BALL -> 2.0 * size;
+                        case RAIN -> 4.0;
+                        case ORB, STAR -> size + 0.7;
+                    });
+                }
+            }
+
+            return new SealScene.Frame((int)Math.min(4.0, Math.ceil(half - 0.25)), (int)Math.min(8.0, Math.ceil(height)));
+        }
+    }
+}

@@ -3,10 +3,15 @@ package com.witchatelier.mc.magic.spell;
 import com.witchatelier.core.magic.spell.Influence;
 import com.witchatelier.core.magic.spell.Seal;
 import com.witchatelier.core.magic.spell.SpellElement;
+import com.witchatelier.core.magic.spell.SpellGeometry;
 import com.witchatelier.core.magic.spell.SpellSign;
 import com.witchatelier.core.magic.spell.SpellVisual;
+import com.witchatelier.core.magic.spell.Seal.Form;
+import com.witchatelier.core.magic.spell.SpellVisual.Point;
+import com.witchatelier.core.magic.spell.SpellVisual.Shape;
 import com.witchatelier.mc.magic.FaceProjection;
-import com.witchatelier.mc.magic.InkNetwork;
+import com.witchatelier.mc.magic.InkNetwork.SpellEndPayload;
+import com.witchatelier.mc.magic.InkNetwork.SpellVisualPayload;
 import java.util.BitSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -76,6 +81,7 @@ public final class ActiveSeal {
     private final ServerPlayer caster;
     private final Vec3 normal;
     private final Vec3 aim;
+    private final SpellGeometry geometry;
     private final double power;
     private final double radius;
     private final double beam;
@@ -105,12 +111,14 @@ public final class ActiveSeal {
         this.lasting = lasting;
         this.caster = caster;
         this.normal = FaceProjection.normal(side);
-        double[] drift = seal.aim();
-        Vec3 sideways = FaceProjection.uAxis(side).scale(drift[0]).add(FaceProjection.vAxis(side).scale(drift[1]));
-        this.aim = seal.form() == Seal.Form.RAIN ? new Vec3(0.0, -1.0, 0.0) : this.normal.add(sideways.scale(2.0)).normalize();
-        this.power = seal.power();
-        this.radius = Math.max(0.5, seal.side() / 64.0);
-        this.beam = seal.sights() > 0 ? 0.6 * this.radius : this.radius;
+        Point aim = SpellGeometry.aim(seal);
+        this.aim = seal.form() == Form.RAIN
+            ? new Vec3(0.0, -1.0, 0.0)
+            : this.normal.scale(aim.y()).add(FaceProjection.uAxis(side).scale(aim.x())).add(FaceProjection.vAxis(side).scale(aim.z()));
+        this.geometry = new SpellGeometry(seal);
+        this.power = this.geometry.power();
+        this.radius = this.geometry.radius();
+        this.beam = this.geometry.beam();
         this.influence = Influence.of(seal);
         this.matter = new SpellMatter(this.influence, caster, pos -> this.isOn(pos, side));
     }
@@ -277,7 +285,7 @@ public final class ActiveSeal {
                 this.project(level, touching);
                 break;
             case ORB:
-                this.fill(level, this.center.add(this.normal.scale(this.orbRadius())), this.orbRadius(), touching);
+                this.fill(level, this.center.add(this.normal.scale(this.geometry.orbRadius())), this.geometry.orbRadius(), touching);
         }
 
         if (touching && this.seal.element() == SpellElement.FLICKER) {
@@ -337,103 +345,28 @@ public final class ActiveSeal {
             this.center.y,
             this.center.z,
             96.0,
-            new InkNetwork.SpellVisualPayload(this.id, this.center, this.side, this.age, this.shape()),
+            new SpellVisualPayload(this.id, this.center, this.side, this.age, this.shape()),
             new CustomPacketPayload[0]
         );
     }
 
     private void hide(ServerLevel level) {
         PacketDistributor.sendToPlayersNear(
-            level, null, this.center.x, this.center.y, this.center.z, 144.0, new InkNetwork.SpellEndPayload(this.id), new CustomPacketPayload[0]
+            level, null, this.center.x, this.center.y, this.center.z, 144.0, new SpellEndPayload(this.id), new CustomPacketPayload[0]
         );
     }
 
-    private SpellVisual.Shape shape() {
-        SpellVisual.Kind kind = this.isInert() ? SpellVisual.Kind.BURST : SpellVisual.Kind.of(this.seal.form(), this.seal.reversed());
-
-        double size = switch (kind) {
-            case JET -> this.seal.form() == Seal.Form.LAUNCH ? 1.5 + 0.5 * this.power : this.columnLength();
-            case SPREAD -> this.spreadReach();
-            case HALO -> this.haloReach();
-            case ORB -> this.seal.element().kin() == SpellElement.WIND ? this.levitationHeight() : this.focusHeight();
-            case STREAM -> this.pullReach();
-            case BALL -> this.orbRadius();
-            case SHOT -> this.projectionLength();
-            case STAR -> this.pointHeight();
-            case RAIN -> this.rainReach();
-            case BURST -> 2.0 + 2.0 * this.radius;
-        };
-        SpellVisual.Point aim = new SpellVisual.Point(
-            this.aim.dot(FaceProjection.uAxis(this.side)), this.aim.dot(this.normal), this.aim.dot(FaceProjection.vAxis(this.side))
-        );
-        double spin = this.seal.form() == Seal.Form.PULL ? this.seal.spin() : Math.min(1.0, this.influence.swirl());
-
-        double inwards = switch (kind) {
-            case JET, SHOT -> this.pierced();
-            case STREAM -> this.seal.form() == Seal.Form.REFUSE ? -1.0 : this.pullInwards();
-            default -> 0.0;
-        };
-        return new SpellVisual.Shape(
-            kind, this.seal.element(), kind == SpellVisual.Kind.JET ? this.beam : this.radius, size, this.power, spin, inwards, aim, false
-        );
-    }
-
-    private double columnLength() {
-        return Math.min(24.0, (3.0 + 5.0 * this.power) * this.seal.reach());
-    }
-
-    private double spreadReach() {
-        return Math.min(
-            12.0, this.seal.form() == Seal.Form.RAW ? (1.0 + 0.5 * this.power) * this.seal.expansion() : (1.5 + 1.5 * this.power) * this.seal.reach()
-        );
-    }
-
-    private double haloReach() {
-        return (2.0 + 2.0 * this.power) * this.seal.reach();
-    }
-
-    private double levitationHeight() {
-        return Math.min(24.0, (1.5 + 2.0 * this.power) * this.seal.reach());
-    }
-
-    private double focusHeight() {
-        return Math.min(this.levitationHeight(), 1.0 + 0.5 * this.power);
-    }
-
-    private double pullReach() {
-        return Math.min(12.0, (3.0 + 3.0 * this.power) * this.seal.reach());
-    }
-
-    private double pullInwards() {
-        return Math.abs(this.seal.spin()) > 0.9 ? 0.0 : (this.seal.reversed() ? -1.0 : 1.0);
-    }
-
-    private double rainReach() {
-        return Math.min(12.0, (1.5 + this.power) * this.seal.expansion());
-    }
-
-    private double orbRadius() {
-        return Math.min(8.0, (1.0 + 0.7 * this.power) * this.seal.expansion());
-    }
-
-    private double projectionLength() {
-        return Math.min(24.0, (5.0 + 6.0 * this.power) * this.seal.reach());
-    }
-
-    private int pierced() {
-        return 3 * Math.min(4, this.seal.count(SpellSign.PIERCING));
-    }
-
-    private double pointHeight() {
-        return 0.6 + 0.4 * this.power;
+    private Shape shape() {
+        Point aim = new Point(this.aim.dot(FaceProjection.uAxis(this.side)), this.aim.dot(this.normal), this.aim.dot(FaceProjection.vAxis(this.side)));
+        return this.geometry.shape(aim, this.influence);
     }
 
     private void column(ServerLevel level, boolean touching) {
-        double length = this.columnLength();
+        double length = this.geometry.columnLength();
         if (this.seal.element() == SpellElement.EARTH) {
             this.growPillar(level, length);
         } else {
-            double beamLength = SpellPath.length(level, this.center, this.aim, length, this.pierced());
+            double beamLength = SpellPath.length(level, this.center, this.aim, length, this.geometry.pierced());
             Vec3 end = this.center.add(this.aim.scale(beamLength));
 
             for (double d = 0.3; d < beamLength; d += 1.5) {
@@ -482,7 +415,7 @@ public final class ActiveSeal {
     }
 
     private void disperse(ServerLevel level, boolean touching) {
-        double reach = this.spreadReach();
+        double reach = this.geometry.spreadReach();
         RandomSource random = level.getRandom();
 
         for (int i = 0; i < 2.0 + reach; i++) {
@@ -508,7 +441,7 @@ public final class ActiveSeal {
     }
 
     private void radiate(ServerLevel level, boolean touching) {
-        double reach = this.haloReach();
+        double reach = this.geometry.haloReach();
         if (touching) {
             this.particles(level, this.center, 1, this.radius * 0.4);
 
@@ -537,9 +470,9 @@ public final class ActiveSeal {
     private void levitate(ServerLevel level, boolean touching) {
         double[] drift = this.seal.aim();
         boolean thrust = Math.hypot(drift[0], drift[1]) > 0.0;
-        double height = this.levitationHeight();
+        double height = this.geometry.levitationHeight();
         Vec3 up = !thrust && this.seal.reversed() ? this.normal.scale(-1.0) : this.aim;
-        Vec3 focus = this.center.add(this.normal.scale(this.focusHeight()));
+        Vec3 focus = this.center.add(this.normal.scale(this.geometry.focusHeight()));
         SpellElement element = this.seal.element().kin();
         if (element == SpellElement.WIND) {
             for (double d = 0.3; d < height; d += 0.9) {
@@ -575,9 +508,9 @@ public final class ActiveSeal {
     }
 
     private void pull(ServerLevel level, boolean touching) {
-        double reach = this.pullReach();
+        double reach = this.geometry.pullReach();
         double spin = this.seal.spin();
-        double inwards = this.pullInwards();
+        double inwards = this.geometry.pullInwards();
         RandomSource random = level.getRandom();
 
         for (int i = 0; this.age % 10 == 0 && i < reach / 2.0; i++) {
@@ -605,7 +538,7 @@ public final class ActiveSeal {
     }
 
     private void converge(ServerLevel level, boolean touching) {
-        Vec3 point = this.center.add(this.normal.scale(this.pointHeight()));
+        Vec3 point = this.center.add(this.normal.scale(this.geometry.pointHeight()));
         double reach = 1.0 + this.power;
         this.particles(level, point, 3, 0.05);
 
@@ -626,11 +559,9 @@ public final class ActiveSeal {
 
     private void rain(ServerLevel level, boolean touching) {
         if (touching) {
-            double reach = this.rainReach();
-            SpellVisual.Point down = new SpellVisual.Point(
-                this.aim.dot(FaceProjection.uAxis(this.side)), this.aim.dot(this.normal), this.aim.dot(FaceProjection.vAxis(this.side))
-            );
-            SpellVisual.Point local = SpellVisual.rainTop(down, reach);
+            double reach = this.geometry.rainReach();
+            Point down = new Point(this.aim.dot(FaceProjection.uAxis(this.side)), this.aim.dot(this.normal), this.aim.dot(FaceProjection.vAxis(this.side)));
+            Point local = SpellVisual.rainTop(down, reach);
             Vec3 top = this.center
                 .add(FaceProjection.uAxis(this.side).scale(local.x()))
                 .add(this.normal.scale(local.y()))
@@ -672,8 +603,8 @@ public final class ActiveSeal {
         double reach = Math.min(12.0, (4.0 + 2.0 * this.power) * this.seal.expansion() * (collects ? 2.0 : 1.0));
 
         Vec3 goal = this.center.add(this.normal.scale(switch (this.seal.form()) {
-            case LEVITATION -> this.focusHeight();
-            case CONVERGENCE -> this.pointHeight();
+            case LEVITATION -> this.geometry.focusHeight();
+            case CONVERGENCE -> this.geometry.pointHeight();
             default -> 0.3;
         }));
         Container container = collects ? this.container(level) : null;
@@ -702,7 +633,7 @@ public final class ActiveSeal {
     }
 
     private void refuse(ServerLevel level, boolean touching) {
-        double reach = this.pullReach();
+        double reach = this.geometry.pullReach();
         Vec3 way = this.aim.subtract(this.normal.scale(this.aim.dot(this.normal)));
 
         for (Entity entity : entities(level, AABB.ofSize(this.center, reach * 2.0, reach * 2.0, reach * 2.0), e -> true)) {
@@ -734,7 +665,7 @@ public final class ActiveSeal {
     }
 
     private void project(ServerLevel level, boolean touching) {
-        double length = SpellPath.length(level, this.center, this.aim, this.projectionLength(), this.pierced());
+        double length = SpellPath.length(level, this.center, this.aim, this.geometry.projectionLength(), this.geometry.pierced());
         this.fill(level, this.center.add(this.aim.scale(Math.max(0.0, length - 0.1))), SpellVisual.shotRadius(this.power), touching);
     }
 
@@ -961,7 +892,7 @@ public final class ActiveSeal {
 
         double length = switch (this.seal.form()) {
             case LEVITATION -> 1.0 + 0.5 * this.power;
-            case COLUMN -> this.seal.reversed() ? 0.5 : this.columnLength();
+            case COLUMN -> this.seal.reversed() ? 0.5 : this.geometry.columnLength();
             default -> 0.5;
         };
 
