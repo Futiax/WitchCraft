@@ -21,6 +21,7 @@ public record Seal(
 ) {
     private static final double NOMINAL_SHARE = 0.21875;
     private static final int LASTING_BASE = 5;
+    private static final double MAX_IMBALANCE = 1.25;
 
     public static int resistance(int scale) {
         return (int)Math.pow(5.0, scale);
@@ -225,6 +226,17 @@ public record Seal(
     public int durationTicks() {
         double neatness = this.precision() / 100.0;
         return (int)Math.round(20.0 * (8.0 + 52.0 * neatness * neatness * (0.4 + 0.6 * (this.count(SpellSign.STABILITY) > 0 ? 1.0 : this.balance()))));
+    }
+
+    public boolean opposes(Seal other) {
+        return this.element != null
+            && this.element == other.element
+            && this.form() == other.form()
+            && this.form() != Seal.Form.CRUSH
+            && this.reversed() != other.reversed()
+            && Math.abs(this.spin()) < 0.5
+            && Math.abs(other.spin()) < 0.5
+            && Math.max(this.power(), other.power()) <= 1.25 * Math.min(this.power(), other.power());
     }
 
     public boolean sameSpell(Seal other) {

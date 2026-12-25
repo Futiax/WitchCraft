@@ -45,7 +45,7 @@ public final class CodexScreen extends Screen {
     private static final int TAB_W = 26;
     private static final int TAB_H = 10;
     private static final int CONTENTS_Y = 78;
-    private static final int CONTENTS_STEP = 22;
+    private static final int CONTENTS_STEP = 18;
     private static final int CELL = 18;
     private static final int COLUMNS = 7;
     private static final int GRID_Y = 26;
@@ -268,7 +268,7 @@ public final class CodexScreen extends Screen {
 
     private @Nullable CodexChapter lineAt(double mx, double my) {
         if (this.spread().left() instanceof CodexSpread.Contents && !(mx < this.left() + 10) && !(mx >= this.left() + 10 + 132)) {
-            int line = Math.floorDiv((int)my - this.top() - 78, 22);
+            int line = Math.floorDiv((int)my - this.top() - 78, 18);
             return line >= 0 && line < CodexChapter.values().length - 1 ? CodexChapter.values()[line + 1] : null;
         } else {
             return null;
@@ -551,9 +551,9 @@ public final class CodexScreen extends Screen {
 
         for (CodexChapter chapter : CodexChapter.values()) {
             if (chapter != CodexChapter.CONTENTS) {
-                int lineY = this.top() + 78 + (chapter.ordinal() - 1) * 22;
+                int lineY = this.top() + 78 + (chapter.ordinal() - 1) * 18;
                 if (chapter == hovered) {
-                    graphics.fill(x - 2, lineY, x + 132 + 2, lineY + 22 - 3, 947935776);
+                    graphics.fill(x - 2, lineY, x + 132 + 2, lineY + 18 - 3, 947935776);
                 }
 
                 graphics.fill(x, lineY + 2, x + 20, lineY + 14, chapter.color);

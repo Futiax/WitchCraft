@@ -8,13 +8,23 @@ import java.util.List;
 import java.util.Random;
 import org.jspecify.annotations.Nullable;
 
-public record SealSketch(@Nullable String sigil, int size, int radius, List<SealSketch.Placed> signs, boolean closed, double shake, int seed) {
+public record SealSketch(
+    @Nullable String sigil, int size, int radius, List<SealSketch.Placed> signs, boolean closed, double shake, int seed, List<SealSketch.Nested> nested
+) {
     private static final int ATTEMPTS = 40;
     private static final int MARGIN = 4;
     private static final double SIGN_DISTANCE = 0.64;
     private static final double GAP = 0.12;
     private static final int[] DU = new int[]{0, 1, 0, -1};
     private static final int[] DV = new int[]{-1, 0, 1, 0};
+
+    public SealSketch(@Nullable String sigil, int size, int radius, List<SealSketch.Placed> signs, boolean closed, double shake, int seed) {
+        this(sigil, size, radius, signs, closed, shake, seed, List.of());
+    }
+
+    public static SealSketch around(int radius, boolean closed, SealSketch.Nested... nested) {
+        return new SealSketch(null, 0, radius, List.of(), closed, 0.0, 0, List.of(nested));
+    }
 
     public List<Pixel> trace() {
         List<Pixel> ink = new ArrayList<>();
@@ -42,6 +52,10 @@ public record SealSketch(@Nullable String sigil, int size, int radius, List<Seal
             );
         }
 
+        for (SealSketch.Nested inner : this.nested) {
+            inner.sketch().trace().forEach(pixel -> ink.add(new Pixel(inner.u() + pixel.u(), inner.v() + pixel.v())));
+        }
+
         List<Pixel> ring = SymbolTrace.of("circle", this.radius, 0);
         ink.addAll(ring.subList(0, this.closed ? ring.size() : (int)(ring.size() * 0.88)));
         return ink;
@@ -58,7 +72,7 @@ public record SealSketch(@Nullable String sigil, int size, int radius, List<Seal
 
     public SealSketch shaky(double shake) {
         for (int i = 0; i < 40; i++) {
-            SealSketch sketch = new SealSketch(this.sigil, this.size, this.radius, this.signs, this.closed, shake, i);
+            SealSketch sketch = new SealSketch(this.sigil, this.size, this.radius, this.signs, this.closed, shake, i, this.nested);
             Seal seal = sketch.read();
             if (seal != null && seal.element() != null && seal.element().symbolId().equals(this.sigil) && seal.signs().size() == this.signs.size()) {
                 return sketch;
@@ -89,6 +103,9 @@ public record SealSketch(@Nullable String sigil, int size, int radius, List<Seal
         OUTWARDS,
         SIDEWAYS,
         TOGETHER;
+    }
+
+    public record Nested(SealSketch sketch, int u, int v) {
     }
 
     public record Placed(String id, int size, int quarter, SealSketch.Facing facing) {

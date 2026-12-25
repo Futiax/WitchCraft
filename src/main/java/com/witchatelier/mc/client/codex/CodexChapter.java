@@ -9,7 +9,8 @@ enum CodexChapter {
     LESSONS("II", -12620148),
     SIGILS("III", -5745362),
     SIGNS("IV", -11568571),
-    RECIPES("V", -6653153);
+    RECIPES("V", -6653153),
+    ADVANCED("VI", -10857322);
 
     final String number;
     final int color;

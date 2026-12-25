@@ -26,6 +26,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.Map.Entry;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -89,6 +90,20 @@ public final class SealManager {
             .orElse(null);
     }
 
+    static boolean isOpposed(ServerLevel level, ActiveSeal seal) {
+        return SEALS.getOrDefault(level, List.of())
+            .stream()
+            .anyMatch(
+                s -> s != seal
+                    && !s.isInert()
+                    && !s.isDisturbed()
+                    && !s.isAsleep()
+                    && s.side() == seal.side()
+                    && s.seal().opposes(seal.seal())
+                    && s.center().distanceTo(seal.center()) <= s.radius() + seal.radius() + 1.0
+            );
+    }
+
     public static void onLevelTick(Post event) {
         if (event.getLevel() instanceof ServerLevel level) {
             List<ActiveSeal> seals = SEALS.computeIfAbsent(level, k -> new ArrayList<>());
@@ -150,14 +165,17 @@ public final class SealManager {
     }
 
     private static void read(ServerLevel level, SealManager.Drawing drawing, ServerPlayer player, List<ActiveSeal> seals) {
-        for (Seal seal : SealReader.read(drawing.ink(), drawing.width(), drawing.height())) {
+        for (SealReader.Found found : SealReader.find(drawing.ink(), drawing.width(), drawing.height())) {
+            Seal seal = found.seal();
+            Map<BlockPos, BitSet> around = drawing.byBlock(found.around());
             Map<BlockPos, BitSet> ring = drawing.byBlock(seal.ring());
             Map<BlockPos, BitSet> content = drawing.byBlock(seal.content());
             List<Map<BlockPos, BitSet>> lasting = seal.lasting().stream().map(drawing::byBlock).toList();
             ActiveSeal known = seals.stream().filter(s -> s.side() == drawing.side() && s.sharesRing(ring)).findFirst().orElse(null);
             if (known != null) {
-                if (known.seal().sameSpell(seal)) {
+                if (!found.waiting() && known.seal().sameSpell(seal)) {
                     known.redrawn(ring, content, lasting);
+                    known.enclose(around);
                     continue;
                 }
 
@@ -165,25 +183,30 @@ public final class SealManager {
                 seals.remove(known);
             }
 
-            Vec3 center = drawing.toWorld(seal.centerU(), seal.centerV());
-            ActiveSeal active = new ActiveSeal(seal, drawing.side(), center, ring, content, lasting, player);
-            if (seal.empty()) {
-                active.discharge(level);
-                burnOut(level, active);
-                tell(player, Component.translatable("message.witch_atelier.seal.empty").withStyle(ChatFormatting.GRAY));
+            if (found.waiting()) {
+                tell(player, Component.translatable("message.witch_atelier.seal.waiting").withStyle(ChatFormatting.GRAY));
             } else {
-                double charge = charge(pixelsOf(level, active));
-                if (charge == 0.0) {
+                Vec3 center = drawing.toWorld(seal.centerU(), seal.centerV());
+                ActiveSeal active = new ActiveSeal(seal, drawing.side(), center, ring, content, lasting, player);
+                active.enclose(around);
+                if (seal.empty()) {
+                    active.discharge(level);
                     burnOut(level, active);
+                    tell(player, Component.translatable("message.witch_atelier.seal.empty").withStyle(ChatFormatting.GRAY));
                 } else {
-                    seals.add(active);
-                    if (active.isInert()) {
-                        if (known == null || !known.isInert()) {
-                            tell(player, Component.translatable("message.witch_atelier.seal.unreadable").withStyle(ChatFormatting.GRAY));
-                        }
+                    double charge = charge(pixelsOf(level, active));
+                    if (charge == 0.0) {
+                        burnOut(level, active);
                     } else {
-                        active.start(level);
-                        tell(player, describe(seal, charge, active.influence().temperature()));
+                        seals.add(active);
+                        if (active.isInert()) {
+                            if (known == null || !known.isInert()) {
+                                tell(player, Component.translatable("message.witch_atelier.seal.unreadable").withStyle(ChatFormatting.GRAY));
+                            }
+                        } else {
+                            active.start(level);
+                            tell(player, describe(seal, charge, active.influence().temperature()));
+                        }
                     }
                 }
             }
@@ -218,18 +241,16 @@ public final class SealManager {
     }
 
     private static boolean isLoaded(ServerLevel level, ActiveSeal seal) {
-        for (BlockPos pos : seal.ring().keySet()) {
-            if (!level.isLoaded(pos)) {
-                return false;
-            }
-        }
-
-        return true;
+        return Stream.concat(seal.ring().keySet().stream(), seal.around().keySet().stream()).allMatch(level::isLoaded);
     }
 
     private static boolean isClosed(ServerLevel level, ActiveSeal seal) {
-        for (Entry<BlockPos, BitSet> entry : seal.ring().entrySet()) {
-            InkFaceGrid grid = inkOn(level, entry.getKey(), seal.side());
+        return isWhole(level, seal.side(), seal.ring()) && isWhole(level, seal.side(), seal.around());
+    }
+
+    private static boolean isWhole(ServerLevel level, Direction side, Map<BlockPos, BitSet> ring) {
+        for (Entry<BlockPos, BitSet> entry : ring.entrySet()) {
+            InkFaceGrid grid = inkOn(level, entry.getKey(), side);
             if (grid == null || level.getBlockState(entry.getKey()).isAir()) {
                 return false;
             }

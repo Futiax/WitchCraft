@@ -6,7 +6,6 @@ import com.witchatelier.core.magic.spell.SpellElement;
 import com.witchatelier.core.magic.spell.SpellGeometry;
 import com.witchatelier.core.magic.spell.SpellSign;
 import com.witchatelier.core.magic.spell.SpellVisual;
-import com.witchatelier.core.magic.spell.Seal.Form;
 import com.witchatelier.core.magic.spell.SpellVisual.Point;
 import com.witchatelier.core.magic.spell.SpellVisual.Shape;
 import com.witchatelier.mc.magic.FaceProjection;
@@ -92,6 +91,7 @@ public final class ActiveSeal {
     private Map<BlockPos, BitSet> ring;
     private Map<BlockPos, BitSet> content;
     private List<Map<BlockPos, BitSet>> lasting;
+    private Map<BlockPos, BitSet> around = Map.of();
     private final ServerPlayer caster;
     private final Vec3 normal;
     private Vec3 aim;
@@ -113,6 +113,7 @@ public final class ActiveSeal {
     private final SpellMatter matter;
     private final SpellTricks tricks;
     private final Set<UUID> touched = new HashSet<>();
+    private boolean undone;
     private boolean asleep;
     private int awakeUntil;
 
@@ -134,7 +135,7 @@ public final class ActiveSeal {
         this.caster = caster;
         this.normal = FaceProjection.normal(side);
         Point aim = SpellGeometry.aim(seal);
-        this.aim = seal.form() == Form.RAIN
+        this.aim = seal.form() == Seal.Form.RAIN
             ? new Vec3(0.0, -1.0, 0.0)
             : this.normal.scale(aim.y()).add(FaceProjection.uAxis(side).scale(aim.x())).add(FaceProjection.vAxis(side).scale(aim.z()));
         this.firstAim = this.aim;
@@ -186,6 +187,14 @@ public final class ActiveSeal {
 
     Map<BlockPos, BitSet> ring() {
         return this.ring;
+    }
+
+    Map<BlockPos, BitSet> around() {
+        return this.around;
+    }
+
+    void enclose(Map<BlockPos, BitSet> around) {
+        this.around = around;
     }
 
     Map<BlockPos, BitSet> content() {
@@ -272,7 +281,7 @@ public final class ActiveSeal {
     }
 
     boolean isOn(BlockPos pos, Direction side) {
-        return side == this.side && (this.ring.containsKey(pos) || this.content.containsKey(pos));
+        return side == this.side && (this.ring.containsKey(pos) || this.content.containsKey(pos) || this.around.containsKey(pos));
     }
 
     public Influence influence() {
@@ -281,6 +290,10 @@ public final class ActiveSeal {
 
     void disturb() {
         this.disturbed = true;
+    }
+
+    boolean isAsleep() {
+        return this.asleep;
     }
 
     boolean isDisturbed() {
@@ -306,6 +319,20 @@ public final class ActiveSeal {
         this.unpaidTicks++;
         if (this.done && this.age > 1) {
             return false;
+        }
+
+        if (this.age % 10 == 1 && this.undone != SealManager.isOpposed(level, this)) {
+            this.undone = !this.undone;
+            if (this.undone) {
+                this.hide(level);
+                this.withdraw(level);
+            } else {
+                this.wake(level);
+            }
+        }
+
+        if (this.undone) {
+            return true;
         }
 
         if (this.age % 20 == 0) {
@@ -545,7 +572,7 @@ public final class ActiveSeal {
     }
 
     private @Nullable Vec3 nearestTarget(ServerLevel level) {
-        double reach = this.seal.form() == Form.PROJECTION ? this.geometry.projectionLength() : Math.max(6.0, this.geometry.columnLength());
+        double reach = this.seal.form() == Seal.Form.PROJECTION ? this.geometry.projectionLength() : Math.max(6.0, this.geometry.columnLength());
         Vec3 from = this.center.add(this.normal.scale(0.2));
         return this.entities(level, this.around(reach), e -> e instanceof LivingEntity && e != this.caster)
             .stream()
