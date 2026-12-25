@@ -54,6 +54,23 @@ record CodexSpread(String key, CodexChapter chapter, CodexSpread.Page left, Code
             of(known, chapter).forEach(entry -> spreads.add(symbol(entry)));
         }
 
+        spreads.add(
+            new CodexSpread(CodexChapter.RECIPES.name(), CodexChapter.RECIPES, new CodexSpread.RecipeList(), new CodexSpread.Introduction(CodexChapter.RECIPES))
+        );
+
+        for (Recipe recipe : Recipe.ALL) {
+            if (recipe.missing(known) == 0) {
+                spreads.add(
+                    new CodexSpread(
+                        recipe.key(),
+                        CodexChapter.RECIPES,
+                        new CodexSpread.RecipeText(recipe),
+                        new CodexSpread.Examples(EXAMPLES.computeIfAbsent(recipe.key(), k -> Demonstrations.ofRecipe(recipe)))
+                    )
+                );
+            }
+        }
+
         return spreads;
     }
 
@@ -98,11 +115,19 @@ record CodexSpread(String key, CodexChapter chapter, CodexSpread.Page left, Code
         CodexSpread.Index,
         CodexSpread.Introduction,
         CodexSpread.Symbol,
+        CodexSpread.RecipeList,
+        CodexSpread.RecipeText,
         CodexSpread.Examples,
         CodexSpread.Untested {
     }
 
     record Progress() implements CodexSpread.Page {
+    }
+
+    record RecipeList() implements CodexSpread.Page {
+    }
+
+    record RecipeText(Recipe recipe) implements CodexSpread.Page {
     }
 
     record Symbol(Entry entry) implements CodexSpread.Page {

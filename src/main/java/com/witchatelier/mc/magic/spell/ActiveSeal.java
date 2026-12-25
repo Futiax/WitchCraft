@@ -6,6 +6,9 @@ import com.witchatelier.core.magic.spell.SpellElement;
 import com.witchatelier.core.magic.spell.SpellGeometry;
 import com.witchatelier.core.magic.spell.SpellSign;
 import com.witchatelier.core.magic.spell.SpellVisual;
+import com.witchatelier.core.magic.spell.Seal.Form;
+import com.witchatelier.core.magic.spell.SpellVisual.Point;
+import com.witchatelier.core.magic.spell.SpellVisual.Shape;
 import com.witchatelier.mc.magic.FaceProjection;
 import com.witchatelier.mc.magic.InkNetwork.SpellEndPayload;
 import com.witchatelier.mc.magic.InkNetwork.SpellVisualPayload;
@@ -21,6 +24,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.Map.Entry;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos.MutableBlockPos;
@@ -129,8 +133,8 @@ public final class ActiveSeal {
         this.lasting = lasting;
         this.caster = caster;
         this.normal = FaceProjection.normal(side);
-        SpellVisual.Point aim = SpellGeometry.aim(seal);
-        this.aim = seal.form() == Seal.Form.RAIN
+        Point aim = SpellGeometry.aim(seal);
+        this.aim = seal.form() == Form.RAIN
             ? new Vec3(0.0, -1.0, 0.0)
             : this.normal.scale(aim.y()).add(FaceProjection.uAxis(side).scale(aim.x())).add(FaceProjection.vAxis(side).scale(aim.z()));
         this.firstAim = this.aim;
@@ -442,15 +446,13 @@ public final class ActiveSeal {
         );
     }
 
-    private SpellVisual.Shape shape() {
-        SpellVisual.Point aim = new SpellVisual.Point(
-            this.aim.dot(FaceProjection.uAxis(this.side)), this.aim.dot(this.normal), this.aim.dot(FaceProjection.vAxis(this.side))
-        );
+    private Shape shape() {
+        Point aim = new Point(this.aim.dot(FaceProjection.uAxis(this.side)), this.aim.dot(this.normal), this.aim.dot(FaceProjection.vAxis(this.side)));
         return this.geometry.shape(aim, this.influence);
     }
 
     double reach() {
-        SpellVisual.Shape shape = this.shape();
+        Shape shape = this.shape();
 
         return switch (shape.kind()) {
             case SPREAD, STREAM, RAIN, HALO, BALL -> Math.clamp(shape.size(), 1.0, 12.0);
@@ -543,7 +545,7 @@ public final class ActiveSeal {
     }
 
     private @Nullable Vec3 nearestTarget(ServerLevel level) {
-        double reach = this.seal.form() == Seal.Form.PROJECTION ? this.geometry.projectionLength() : Math.max(6.0, this.geometry.columnLength());
+        double reach = this.seal.form() == Form.PROJECTION ? this.geometry.projectionLength() : Math.max(6.0, this.geometry.columnLength());
         Vec3 from = this.center.add(this.normal.scale(0.2));
         return this.entities(level, this.around(reach), e -> e instanceof LivingEntity && e != this.caster)
             .stream()
@@ -566,6 +568,9 @@ public final class ActiveSeal {
         } else {
             if (this.seal.count(SpellSign.AIR) > 0) {
                 this.pushWaterBack(level);
+                if (this.influence.light() > 0.0) {
+                    this.lightUp(level);
+                }
             }
 
             if (this.seal.element() == SpellElement.BRIDGE) {
@@ -632,7 +637,7 @@ public final class ActiveSeal {
     private Set<BlockPos> wallBlocks() {
         Set<BlockPos> blocks = new LinkedHashSet<>();
 
-        for (SpellVisual.Point point : this.geometry.wall()) {
+        for (Point point : this.geometry.wall()) {
             blocks.add(
                 BlockPos.containing(
                     this.center
@@ -819,7 +824,8 @@ public final class ActiveSeal {
             if (!(entity instanceof ItemEntity item && (element == SpellElement.FIRE || element == SpellElement.WATER))) {
                 if (this.influence.force() > 0.0) {
                     double ease = thrust ? 1.0 : Math.clamp((height - lifted) / 1.5, 0.0, 1.0);
-                    this.carry(entity, up.scale((0.15 + 0.2 * this.power) * ease + 0.04), 0.35, focus, height);
+                    double least = !thrust && !this.seal.reversed() ? 0.45 : 0.15;
+                    this.carry(entity, up.scale((least + 0.2 * this.power) * ease + 0.04), 0.35, focus, height);
                     entity.resetFallDistance();
                 } else {
                     this.carry(entity, Vec3.ZERO, 0.35, focus, height);
@@ -890,10 +896,8 @@ public final class ActiveSeal {
     private void rain(ServerLevel level, boolean touching) {
         if (touching) {
             double reach = this.geometry.rainReach();
-            SpellVisual.Point down = new SpellVisual.Point(
-                this.aim.dot(FaceProjection.uAxis(this.side)), this.aim.dot(this.normal), this.aim.dot(FaceProjection.vAxis(this.side))
-            );
-            SpellVisual.Point local = SpellVisual.rainTop(down, reach);
+            Point down = new Point(this.aim.dot(FaceProjection.uAxis(this.side)), this.aim.dot(this.normal), this.aim.dot(FaceProjection.vAxis(this.side)));
+            Point local = SpellVisual.rainTop(down, reach);
             Vec3 top = this.center
                 .add(FaceProjection.uAxis(this.side).scale(local.x()))
                 .add(this.normal.scale(local.y()))
@@ -954,7 +958,7 @@ public final class ActiveSeal {
     }
 
     private @Nullable Container container(ServerLevel level) {
-        for (BlockPos pos : this.ring.keySet()) {
+        for (BlockPos pos : Stream.concat(this.content.keySet().stream(), this.ring.keySet().stream()).toList()) {
             Container container = level.mayInteract(this.caster, pos) ? HopperBlockEntity.getContainerAt(level, pos) : null;
             if (container != null) {
                 return container;

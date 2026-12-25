@@ -9,6 +9,9 @@ import com.witchatelier.core.magic.spell.SpellElement;
 import com.witchatelier.core.magic.spell.SpellSign;
 import com.witchatelier.core.magic.spell.SealSketch.Facing;
 import com.witchatelier.core.magic.spell.SealSketch.Placed;
+import com.witchatelier.mc.client.codex.Demonstration.Motion;
+import com.witchatelier.mc.client.codex.Demonstration.Mover;
+import com.witchatelier.mc.client.codex.Demonstration.Prop;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -64,7 +67,7 @@ public final class Demonstrations {
         all.add(stage.show("small", bare(id, 0)));
         all.add(stage.show("large", bare(id, 1)));
         if (element == SpellElement.GUIDANCE) {
-            all.add(head(Demonstration.Motion.OUT).show("together", signs(id, 0, "columns", 0, Facing.TOGETHER, AROUND)));
+            all.add(head(Motion.OUT).show("together", signs(id, 0, "columns", 0, Facing.TOGETHER, AROUND)));
         } else if (element.isFigure()) {
             all.add(stage.show("floating", signs(id, 0, "levitation", 0, Facing.INWARDS, AROUND)));
         } else if (element != SpellElement.CALLING && element != SpellElement.DOORWAY) {
@@ -97,17 +100,17 @@ public final class Demonstrations {
                 shaky(stage(SpellElement.WATER), "water", id)
             );
             case LEVITATION -> List.of(
-                all(head(Demonstration.Motion.LIFT), "inwards", "wind", id, 0, Facing.INWARDS),
-                all(head(Demonstration.Motion.OUT), "together", "wind", id, 0, Facing.TOGETHER),
+                all(head(Motion.LIFT), "inwards", "wind", id, 0, Facing.INWARDS),
+                all(head(Motion.OUT), "together", "wind", id, 0, Facing.TOGETHER),
                 all(Demonstrations.Stage.EMPTY, "platform", "earth", id, 0, Facing.INWARDS),
-                all(head(Demonstration.Motion.LIFT), "longer", "wind", id, 1, Facing.INWARDS),
-                shaky(head(Demonstration.Motion.LIFT), "wind", id)
+                all(head(Motion.LIFT), "longer", "wind", id, 1, Facing.INWARDS),
+                shaky(head(Motion.LIFT), "wind", id)
             );
             case PULL -> List.of(
-                all(items(Demonstration.Motion.IN), "inwards", "wind", id, 0, Facing.INWARDS),
-                all(items(Demonstration.Motion.OUT), "outwards", "wind", id, 0, Facing.OUTWARDS),
-                all(items(Demonstration.Motion.WHIRL), "sideways", "wind", id, 0, Facing.SIDEWAYS),
-                all(items(Demonstration.Motion.IN), "longer", "wind", id, 1, Facing.INWARDS)
+                all(items(Motion.IN), "inwards", "wind", id, 0, Facing.INWARDS),
+                all(items(Motion.OUT), "outwards", "wind", id, 0, Facing.OUTWARDS),
+                all(items(Motion.WHIRL), "sideways", "wind", id, 0, Facing.SIDEWAYS),
+                all(items(Motion.IN), "longer", "wind", id, 1, Facing.INWARDS)
             );
             case CONVERGENCE -> List.of(
                 all(Demonstrations.Stage.EMPTY, "inwards", "fire", id, 0, Facing.INWARDS),
@@ -121,14 +124,14 @@ public final class Demonstrations {
                 all(Demonstrations.Stage.EMPTY, "longer", "earth", id, 1, Facing.INWARDS)
             );
             case REFUSE -> List.of(
-                all(arrow(Demonstration.Motion.TURNED_AWAY), "inwards", "wind", id, 0, Facing.INWARDS),
-                all(items(Demonstration.Motion.OUT), "together", "wind", id, 0, Facing.TOGETHER),
-                all(arrow(Demonstration.Motion.TURNED_AWAY), "longer", "wind", id, 1, Facing.INWARDS)
+                all(arrow(Motion.TURNED_AWAY), "inwards", "wind", id, 0, Facing.INWARDS),
+                all(items(Motion.OUT), "together", "wind", id, 0, Facing.TOGETHER),
+                all(arrow(Motion.TURNED_AWAY), "longer", "wind", id, 1, Facing.INWARDS)
             );
             case LAUNCH -> List.of(
-                all(head(Demonstration.Motion.THROWN), "inwards", "wind", id, 0, Facing.INWARDS),
-                all(head(Demonstration.Motion.THROWN), "together", "wind", id, 0, Facing.TOGETHER),
-                all(head(Demonstration.Motion.THROWN), "longer", "wind", id, 1, Facing.INWARDS)
+                all(head(Motion.THROWN), "inwards", "wind", id, 0, Facing.INWARDS),
+                all(head(Motion.THROWN), "together", "wind", id, 0, Facing.TOGETHER),
+                all(head(Motion.THROWN), "longer", "wind", id, 1, Facing.INWARDS)
             );
             case PROJECTION -> List.of(
                 all(Demonstrations.Stage.EMPTY, "inwards", "fire", id, 0, Facing.INWARDS),
@@ -149,18 +152,18 @@ public final class Demonstrations {
             case STRENGTHENING -> modifier(stage(SpellElement.FIRE), "fire", id);
             case EXPANSION -> modifier(stage(SpellElement.WATER), "water", id);
             case COOLING -> modifier(stage(SpellElement.WATER), "water", id);
-            case IMMOBILITY -> modifier(head(Demonstration.Motion.OUT), head(Demonstration.Motion.PINNED), "wind", id);
+            case IMMOBILITY -> modifier(head(Motion.OUT), head(Motion.PINNED), "wind", id);
             case GATHERING -> modifier(Demonstrations.Stage.EMPTY, cooked(), "fire", id);
-            case COLLECTION -> modifier(Demonstrations.Stage.EMPTY, items(Demonstration.Motion.IN), "light", id);
+            case COLLECTION -> modifier(Demonstrations.Stage.EMPTY, items(Motion.IN), "light", id);
             case GLAIVES -> modifier(grass(), grass(), "wind", id);
             case PIERCING -> List.of(
                 Demonstrations.Stage.EMPTY.under(4).show("without", signs("fire", 0, "columns", 0, Facing.INWARDS, FACING_PAIR)),
                 Demonstrations.Stage.EMPTY.under(4).show("with", mixed("fire", "columns", id))
             );
-            case STILLNESS -> modifier(items(Demonstration.Motion.OUT), items(Demonstration.Motion.HANG), "wind", id);
-            case HOLDING -> modifier(head(Demonstration.Motion.OUT), head(Demonstration.Motion.HELD), "wind", id);
+            case STILLNESS -> modifier(items(Motion.OUT), items(Motion.HANG), "wind", id);
+            case HOLDING -> modifier(head(Motion.OUT), head(Motion.HELD), "wind", id);
             case SOLIDIFICATION -> modifier(loose(), loose(), "wind", id);
-            case WIND -> modifier(Demonstrations.Stage.EMPTY, head(Demonstration.Motion.OUT), "fire", id);
+            case WIND -> modifier(Demonstrations.Stage.EMPTY, head(Motion.OUT), "fire", id);
             case PURIFICATION -> modifier(Demonstrations.Stage.EMPTY, Demonstrations.Stage.EMPTY, "water", id);
             case SIGHTS -> List.of(
                 Demonstrations.Stage.EMPTY.show("without", signs("fire", 0, "columns", 0, Facing.INWARDS, FACING_PAIR)),
@@ -185,54 +188,39 @@ public final class Demonstrations {
                     )
             );
             case PARTITION -> List.of(
-                all(arrow(Demonstration.Motion.TURNED_AWAY), "around", "fire", id, 0, Facing.INWARDS),
+                all(arrow(Motion.TURNED_AWAY), "around", "fire", id, 0, Facing.INWARDS),
                 all(Demonstrations.Stage.EMPTY, "one_side", "fire", id, 0, Facing.TOGETHER),
                 all(Demonstrations.Stage.EMPTY, "solid_wall", "earth", id, 0, Facing.TOGETHER),
                 all(Demonstrations.Stage.EMPTY, "longer", "water", id, 1, Facing.INWARDS)
             );
             case REGIONS -> List.of(
-                head(Demonstration.Motion.OUT).show("without", bare("wind", 0)),
-                all(head(Demonstration.Motion.STILL), "only_inside", "wind", id, 0, Facing.INWARDS),
-                all(head(Demonstration.Motion.OUT), "only_outside", "wind", id, 0, Facing.OUTWARDS),
-                all(head(Demonstration.Motion.OUT), "only_side", "wind", id, 0, Facing.TOGETHER)
+                head(Motion.OUT).show("without", bare("wind", 0)),
+                all(head(Motion.STILL), "only_inside", "wind", id, 0, Facing.INWARDS),
+                all(head(Motion.OUT), "only_outside", "wind", id, 0, Facing.OUTWARDS),
+                all(head(Motion.OUT), "only_side", "wind", id, 0, Facing.TOGETHER)
             );
             case CROSSHAIR -> List.of(
-                head(Demonstration.Motion.STILL).show("without", signs("fire", 0, "columns", 0, Facing.INWARDS, FACING_PAIR)),
-                head(Demonstration.Motion.STILL).show("with", mixed("fire", "columns", id)),
-                head(Demonstration.Motion.STILL).show("with_projection", mixed("fire", "projection", id))
+                head(Motion.STILL).show("without", signs("fire", 0, "columns", 0, Facing.INWARDS, FACING_PAIR)),
+                head(Motion.STILL).show("with", mixed("fire", "columns", id)),
+                head(Motion.STILL).show("with_projection", mixed("fire", "projection", id))
             );
             case POINTING -> List.of(
                 Demonstrations.Stage.EMPTY.show("without", signs("water", 0, "columns", 0, Facing.INWARDS, FACING_PAIR)),
-                head(Demonstration.Motion.STILL).show("with", mixed("water", "columns", id))
+                head(Motion.STILL).show("with", mixed("water", "columns", id))
             );
             case SELECTION -> modifier(
-                moving(
-                    new Demonstration.Mover(Items.ZOMBIE_HEAD, Demonstration.Motion.OUT),
-                    new Demonstration.Mover(Items.PLAYER_HEAD, Demonstration.Motion.OUT),
-                    new Demonstration.Mover(Items.APPLE, Demonstration.Motion.OUT)
-                ),
-                moving(
-                    new Demonstration.Mover(Items.ZOMBIE_HEAD, Demonstration.Motion.OUT),
-                    new Demonstration.Mover(Items.PLAYER_HEAD, Demonstration.Motion.STILL),
-                    new Demonstration.Mover(Items.APPLE, Demonstration.Motion.STILL)
-                ),
+                moving(new Mover(Items.ZOMBIE_HEAD, Motion.OUT), new Mover(Items.PLAYER_HEAD, Motion.OUT), new Mover(Items.APPLE, Motion.OUT)),
+                moving(new Mover(Items.ZOMBIE_HEAD, Motion.OUT), new Mover(Items.PLAYER_HEAD, Motion.STILL), new Mover(Items.APPLE, Motion.STILL)),
                 "wind",
                 id
             );
             case DIAMOND -> modifier(
-                Demonstrations.Stage.EMPTY,
-                moving(new Demonstration.Mover(Items.BEEF, Items.COOKED_BEEF, Demonstration.Motion.SPARED)).on(Blocks.BARREL.defaultBlockState()),
-                "fire",
-                id
+                Demonstrations.Stage.EMPTY, moving(new Mover(Items.BEEF, Items.COOKED_BEEF, Motion.SPARED)).on(Blocks.BARREL.defaultBlockState()), "fire", id
             );
-            case PUPPETS -> modifier(items(Demonstration.Motion.STILL), items(Demonstration.Motion.DANCE), "light", id);
+            case PUPPETS -> modifier(items(Motion.STILL), items(Motion.DANCE), "light", id);
             case AIR -> modifier(water(), water(), "light", id);
-            case ENTWINING -> modifier(
-                crowd(Demonstration.Motion.STILL, Demonstration.Motion.STILL), crowd(Demonstration.Motion.BUNDLE, Demonstration.Motion.BUNDLE), "light", id
-            );
-            case LINK -> modifier(
-                crowd(Demonstration.Motion.OUT, Demonstration.Motion.STILL), crowd(Demonstration.Motion.OUT, Demonstration.Motion.OUT), "wind", id
-            );
+            case ENTWINING -> modifier(crowd(Motion.STILL, Motion.STILL), crowd(Motion.BUNDLE, Motion.BUNDLE), "light", id);
+            case LINK -> modifier(crowd(Motion.OUT, Motion.STILL), crowd(Motion.OUT, Motion.OUT), "wind", id);
             case STABILITY -> List.of(
                 Demonstrations.Stage.EMPTY.show("lopsided", signs("water", 0, "columns", 0, Facing.INWARDS, new int[]{3})),
                 Demonstrations.Stage.EMPTY
@@ -253,24 +241,19 @@ public final class Demonstrations {
                 Demonstrations.Stage.EMPTY.show("without", signs("fire", 0, "columns", 0, Facing.INWARDS, FACING_PAIR)),
                 Demonstrations.Stage.EMPTY.show("with", mixed("fire", "columns", id))
             );
-            case CONCEALMENT -> modifier(head(Demonstration.Motion.STILL), head(Demonstration.Motion.VANISH), "light", id);
-            case REFLECTION -> modifier(arrow(Demonstration.Motion.IN), arrow(Demonstration.Motion.TURNED_AWAY), "light", id);
-            case WINDOWS -> modifier(items(Demonstration.Motion.STILL), items(Demonstration.Motion.TELEPORTED), "light", id);
-            case DETECTION -> modifier(Demonstrations.Stage.EMPTY, head(Demonstration.Motion.IN), "light", id);
+            case CONCEALMENT -> modifier(head(Motion.STILL), head(Motion.VANISH), "light", id);
+            case REFLECTION -> modifier(arrow(Motion.IN), arrow(Motion.TURNED_AWAY), "light", id);
+            case WINDOWS -> modifier(items(Motion.STILL), items(Motion.TELEPORTED), "light", id);
+            case DETECTION -> modifier(Demonstrations.Stage.EMPTY, head(Motion.IN), "light", id);
             case BINDING -> modifier(
-                moving(new Demonstration.Mover(Items.IRON_INGOT, Demonstration.Motion.STILL), new Demonstration.Mover(Items.WHEAT, Demonstration.Motion.STILL)),
-                moving(
-                    new Demonstration.Mover(Items.IRON_INGOT, Items.IRON_BLOCK, Demonstration.Motion.BOB),
-                    new Demonstration.Mover(Items.WHEAT, Items.HAY_BLOCK, Demonstration.Motion.BOB)
-                ),
+                moving(new Mover(Items.IRON_INGOT, Motion.STILL), new Mover(Items.WHEAT, Motion.STILL)),
+                moving(new Mover(Items.IRON_INGOT, Items.IRON_BLOCK, Motion.BOB), new Mover(Items.WHEAT, Items.HAY_BLOCK, Motion.BOB)),
                 "light",
                 id
             );
-            case ENVELOPMENT -> modifier(head(Demonstration.Motion.THROWN), head(Demonstration.Motion.SPARED), "fire", id);
-            case MIMICRY -> modifier(
-                crowd(Demonstration.Motion.SPARED, Demonstration.Motion.STILL), crowd(Demonstration.Motion.MIMIC, Demonstration.Motion.MIMIC), "light", id
-            );
-            case COIL -> modifier(Demonstrations.Stage.EMPTY, head(Demonstration.Motion.WHIRL), "light", id);
+            case ENVELOPMENT -> modifier(head(Motion.THROWN), head(Motion.SPARED), "fire", id);
+            case MIMICRY -> modifier(crowd(Motion.SPARED, Motion.STILL), crowd(Motion.MIMIC, Motion.MIMIC), "light", id);
+            case COIL -> modifier(Demonstrations.Stage.EMPTY, head(Motion.WHIRL), "light", id);
         };
     }
 
@@ -296,9 +279,9 @@ public final class Demonstrations {
                 Demonstrations.Stage.EMPTY.show("lopsided", signs("water", 0, "columns", 0, Facing.INWARDS, new int[]{3}))
             );
             case "facing" -> List.of(
-                all(items(Demonstration.Motion.IN), "inwards", "wind", "pulling", 0, Facing.INWARDS),
-                all(items(Demonstration.Motion.OUT), "outwards", "wind", "pulling", 0, Facing.OUTWARDS),
-                all(items(Demonstration.Motion.WHIRL), "sideways", "wind", "pulling", 0, Facing.SIDEWAYS),
+                all(items(Motion.IN), "inwards", "wind", "pulling", 0, Facing.INWARDS),
+                all(items(Motion.OUT), "outwards", "wind", "pulling", 0, Facing.OUTWARDS),
+                all(items(Motion.WHIRL), "sideways", "wind", "pulling", 0, Facing.SIDEWAYS),
                 all(Demonstrations.Stage.EMPTY, "together", "water", "columns", 0, Facing.TOGETHER)
             );
             case "size" -> List.of(
@@ -333,6 +316,33 @@ public final class Demonstrations {
         );
     }
 
+    public static List<Demonstration> ofRecipe(Recipe recipe) {
+        Demonstrations.Stage stage = switch (recipe.id()) {
+            case "lift" -> head(Motion.LIFT);
+            case "oven" -> moving(new Mover(Items.RAW_IRON, Items.IRON_INGOT, Motion.SPARED)).on(Blocks.BARREL.defaultBlockState());
+            case "night_light" -> moving(new Mover(Items.PLAYER_HEAD, Motion.IN));
+            case "garden" -> stage(SpellElement.FLOWER);
+            case "harvester" -> new Demonstrations.Stage(
+                prop(((CropBlock)Blocks.WHEAT).getStateForAge(7), Blocks.AIR.defaultBlockState(), i -> i.cut() > 0.0).props(),
+                moving(new Mover(Items.WHEAT, Motion.IN), new Mover(Items.WHEAT_SEEDS, Motion.IN)).movers(),
+                null,
+                0
+            );
+            case "packer" -> moving(new Mover(Items.IRON_INGOT, Items.IRON_BLOCK, Motion.IN), new Mover(Items.IRON_INGOT, Motion.IN));
+            case "infirmary" -> moving(new Mover(Items.PLAYER_HEAD, Motion.SPARED));
+            case "doors" -> moving(new Mover(Items.PLAYER_HEAD, Motion.TELEPORTED));
+            case "bubble" -> water();
+            case "trap" -> moving(new Mover(Items.ZOMBIE_HEAD, Motion.IN), new Mover(Items.PLAYER_HEAD, Motion.STILL));
+            case "shelter" -> moving(new Mover(Items.PLAYER_HEAD, Motion.SPARED), new Mover(Items.ARROW, Motion.TURNED_AWAY));
+            case "cannon" -> head(Motion.STILL);
+            default -> Demonstrations.Stage.EMPTY;
+        };
+        return List.of(
+            stage.show(Component.translatable("codex.witch_atelier.demo.recipe"), recipe.scene(), recipe.sketch(), false),
+            stage.show("large", recipe.doubled())
+        );
+    }
+
     private static SealSketch bare(String sigil, int size) {
         return new SealSketch(sigil, size, Math.max(15, extent(sigil) * 3 / 4 + 2) << size, List.of(), true, 0.0, 0);
     }
@@ -360,7 +370,7 @@ public final class Demonstrations {
         return new SealSketch(sigil, 0, Math.max(radius(sigil, sign), radius(sigil, other)), List.copyOf(placed), true, 0.0, 0);
     }
 
-    private static int radius(String sigil, String sign) {
+    static int radius(String sigil, String sign) {
         return Math.max(20, 2 * Math.max(extent(sigil), extent(sign)) + 4);
     }
 
@@ -404,7 +414,7 @@ public final class Demonstrations {
             );
             case WIND -> new Demonstrations.Stage(
                 prop(candle.setValue(BlockStateProperties.LIT, true), candle.setValue(BlockStateProperties.LIT, false), Influence::isGale).props(),
-                head(Demonstration.Motion.OUT).movers(),
+                head(Motion.OUT).movers(),
                 null,
                 0
             );
@@ -413,13 +423,13 @@ public final class Demonstrations {
                 Blocks.COPPER_BLOCK.weathering().unaffected().defaultBlockState(),
                 i -> i.charge() > 0.0
             );
-            case AIR -> head(Demonstration.Motion.OUT);
-            case UPDRAFT -> head(Demonstration.Motion.LIFT);
-            case WHIRLWIND -> head(Demonstration.Motion.WHIRL);
+            case AIR -> head(Motion.OUT);
+            case UPDRAFT -> head(Motion.LIFT);
+            case WHIRLWIND -> head(Motion.WHIRL);
             case SWORD -> grass();
-            case WAVES -> head(Demonstration.Motion.BOB);
-            case CALLING -> head(Demonstration.Motion.IN);
-            case DOORWAY -> head(Demonstration.Motion.TELEPORTED);
+            case WAVES -> head(Motion.BOB);
+            case CALLING -> head(Motion.IN);
+            case DOORWAY -> head(Motion.TELEPORTED);
             case FLOWER, LIGHT_FLOWER, WATER_DRAGON_FLOWER -> prop(
                 ((CropBlock)Blocks.WHEAT).getStateForAge(1), ((CropBlock)Blocks.WHEAT).getStateForAge(7), i -> i.growth() > 0.0
             );
@@ -429,7 +439,7 @@ public final class Demonstrations {
     }
 
     private static Demonstrations.Stage prop(BlockState before, BlockState after, Predicate<Influence> changes) {
-        return new Demonstrations.Stage(List.of(new Demonstration.Prop(-1, 0, before, i -> changes.test(i) ? after : before)), List.of(), null, 0);
+        return new Demonstrations.Stage(List.of(new Prop(-1, 0, before, i -> changes.test(i) ? after : before)), List.of(), null, 0);
     }
 
     private static Demonstrations.Stage grass() {
@@ -440,45 +450,44 @@ public final class Demonstrations {
         return prop(Blocks.WATER.defaultBlockState(), Blocks.AIR.defaultBlockState(), i -> i.air() > 0.0);
     }
 
-    private static Demonstrations.Stage crowd(Demonstration.Motion first, Demonstration.Motion second) {
-        return moving(new Demonstration.Mover(Items.ZOMBIE_HEAD, first), new Demonstration.Mover(Items.SKELETON_SKULL, second));
+    private static Demonstrations.Stage crowd(Motion first, Motion second) {
+        return moving(new Mover(Items.ZOMBIE_HEAD, first), new Mover(Items.SKELETON_SKULL, second));
     }
 
     private static Demonstrations.Stage loose() {
         return prop(Blocks.SAND.defaultBlockState(), Blocks.SANDSTONE.defaultBlockState(), i -> i.hardness() > 0.0);
     }
 
-    private static Demonstrations.Stage moving(Demonstration.Mover... movers) {
+    private static Demonstrations.Stage moving(Mover... movers) {
         return new Demonstrations.Stage(List.of(), List.of(movers), null, 0);
     }
 
-    private static Demonstrations.Stage head(Demonstration.Motion motion) {
-        return moving(new Demonstration.Mover(Items.ZOMBIE_HEAD, motion));
+    private static Demonstrations.Stage head(Motion motion) {
+        return moving(new Mover(Items.ZOMBIE_HEAD, motion));
     }
 
-    private static Demonstrations.Stage arrow(Demonstration.Motion motion) {
-        return moving(new Demonstration.Mover(Items.ARROW, motion));
+    private static Demonstrations.Stage arrow(Motion motion) {
+        return moving(new Mover(Items.ARROW, motion));
     }
 
-    private static Demonstrations.Stage items(Demonstration.Motion motion) {
-        return moving(new Demonstration.Mover(Items.DIAMOND, motion), new Demonstration.Mover(Items.APPLE, motion), new Demonstration.Mover(Items.BONE, motion));
+    private static Demonstrations.Stage items(Motion motion) {
+        return moving(new Mover(Items.DIAMOND, motion), new Mover(Items.APPLE, motion), new Mover(Items.BONE, motion));
     }
 
     private static Demonstrations.Stage cooked() {
-        return moving(
-            new Demonstration.Mover(Items.BEEF, Items.COOKED_BEEF, Demonstration.Motion.IN), new Demonstration.Mover(Items.RAW_IRON, Demonstration.Motion.IN)
-        );
+        return moving(new Mover(Items.BEEF, Items.COOKED_BEEF, Motion.IN), new Mover(Items.RAW_IRON, Motion.IN));
     }
 
     public static List<List<Demonstration>> everything() {
         List<List<Demonstration>> pages = new ArrayList<>();
         CodexSpread.LESSONS.forEach(lesson -> pages.add(ofLesson(lesson)));
         SymbolCatalog.allIds().forEach(id -> pages.add(of(id)));
+        Recipe.ALL.forEach(recipe -> pages.add(ofRecipe(recipe)));
         pages.removeIf(List::isEmpty);
         return pages;
     }
 
-    private record Stage(List<Demonstration.Prop> props, List<Demonstration.Mover> movers, @Nullable BlockState ground, int roof) {
+    private record Stage(List<Prop> props, List<Mover> movers, @Nullable BlockState ground, int roof) {
         private static final Demonstrations.Stage EMPTY = new Demonstrations.Stage(List.of(), List.of(), null, 0);
 
         private Demonstrations.Stage on(BlockState ground) {

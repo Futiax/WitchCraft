@@ -45,7 +45,7 @@ public final class CodexScreen extends Screen {
     private static final int TAB_W = 26;
     private static final int TAB_H = 10;
     private static final int CONTENTS_Y = 78;
-    private static final int CONTENTS_STEP = 26;
+    private static final int CONTENTS_STEP = 22;
     private static final int CELL = 18;
     private static final int COLUMNS = 7;
     private static final int GRID_Y = 26;
@@ -55,6 +55,8 @@ public final class CodexScreen extends Screen {
     private static final int CHOICE_Y = 112;
     private static final int EXAMPLE_TEXT_Y = 125;
     private static final int FIGURES_Y = 169;
+    private static final int RECIPE_STEP = 13;
+    private static final int RECIPE_DRAWING = 80;
     private static final int DRAWING = 48;
     private static final int DRAWING_VERSION = 1;
     private static final long PAGE_SPACING = 180L;
@@ -266,7 +268,7 @@ public final class CodexScreen extends Screen {
 
     private @Nullable CodexChapter lineAt(double mx, double my) {
         if (this.spread().left() instanceof CodexSpread.Contents && !(mx < this.left() + 10) && !(mx >= this.left() + 10 + 132)) {
-            int line = Math.floorDiv((int)my - this.top() - 78, 26);
+            int line = Math.floorDiv((int)my - this.top() - 78, 22);
             return line >= 0 && line < CodexChapter.values().length - 1 ? CodexChapter.values()[line + 1] : null;
         } else {
             return null;
@@ -283,7 +285,14 @@ public final class CodexScreen extends Screen {
             y = this.top() + 26;
         } else {
             if (!(this.spread().right() instanceof CodexSpread.Progress)) {
-                return null;
+                if (!(this.spread().left() instanceof CodexSpread.RecipeText text)) {
+                    return null;
+                }
+
+                int i = Math.floorDiv((int)my - this.ingredientsY(text.recipe()), 18);
+                symbols = List.copyOf(text.recipe().symbols().keySet());
+                boolean over = mx >= this.ingredientsX() && mx < this.ingredientsX() + 18 && i >= 0 && i < symbols.size();
+                return over ? symbols.get(i) : null;
             }
 
             symbols = recent();
@@ -295,6 +304,23 @@ public final class CodexScreen extends Screen {
         int row = Math.floorDiv((int)my - y, 18);
         int i = row * 7 + column;
         return column >= 0 && column < 7 && row >= 0 && i < symbols.size() ? symbols.get(i) : null;
+    }
+
+    private int ingredientsX() {
+        return this.left() + 10 + 80 + 10;
+    }
+
+    private int ingredientsY(Recipe recipe) {
+        return this.top() + 26 + (80 - recipe.symbols().size() * 18) / 2;
+    }
+
+    private @Nullable Recipe recipeAt(double mx, double my) {
+        if (this.spread().left() instanceof CodexSpread.RecipeList && !(mx < this.left() + 10) && !(mx >= this.left() + 10 + 132)) {
+            int line = Math.floorDiv((int)my - this.top() - 26, 13);
+            return line >= 0 && line < Recipe.ALL.size() ? Recipe.ALL.get(line) : null;
+        } else {
+            return null;
+        }
     }
 
     private static List<Entry> symbolsOf(CodexChapter chapter) {
@@ -313,6 +339,12 @@ public final class CodexScreen extends Screen {
             chapter = chapter == null ? this.lineAt(event.x(), event.y()) : chapter;
             Entry symbol = this.symbolAt(event.x(), event.y());
             int choice = this.choiceAt(event.x(), event.y());
+            Recipe recipe = this.recipeAt(event.x(), event.y());
+            if (recipe != null) {
+                this.goTo(this.indexOf(recipe.key()));
+                return true;
+            }
+
             if (chapter != null) {
                 this.goTo(this.startOf(chapter));
                 return true;
@@ -481,6 +513,12 @@ public final class CodexScreen extends Screen {
             case CodexSpread.Symbol symbol:
                 this.extractSymbol(graphics, symbol.entry(), x);
                 break;
+            case CodexSpread.RecipeList recipes:
+                this.extractRecipes(graphics, x);
+                break;
+            case CodexSpread.RecipeText text:
+                this.extractRecipe(graphics, text.recipe(), x);
+                break;
             case CodexSpread.Examples examples:
                 this.extractExamples(graphics, examples.demonstrations(), x);
                 break;
@@ -513,9 +551,9 @@ public final class CodexScreen extends Screen {
 
         for (CodexChapter chapter : CodexChapter.values()) {
             if (chapter != CodexChapter.CONTENTS) {
-                int lineY = this.top() + 78 + (chapter.ordinal() - 1) * 26;
+                int lineY = this.top() + 78 + (chapter.ordinal() - 1) * 22;
                 if (chapter == hovered) {
-                    graphics.fill(x - 2, lineY, x + 132 + 2, lineY + 26 - 3, 947935776);
+                    graphics.fill(x - 2, lineY, x + 132 + 2, lineY + 22 - 3, 947935776);
                 }
 
                 graphics.fill(x, lineY + 2, x + 20, lineY + 14, chapter.color);
@@ -621,9 +659,62 @@ public final class CodexScreen extends Screen {
 
     private void extractIntroduction(GuiGraphicsExtractor graphics, CodexChapter chapter, int x) {
         int y = this.write(graphics, chapter.introduction(), x, this.top() + 10, -12965352) + 6;
-        int total = CodexSpread.of(SymbolCatalog.all(), chapter).size();
-        int known = symbolsOf(chapter).size();
-        this.write(graphics, Component.translatable("screen.witch_atelier.codex.known", known, total), x, y, -7706070);
+        if (chapter == CodexChapter.RECIPES) {
+            long ready = Recipe.ALL.stream().filter(recipe -> recipe.missing(FocusModeController.knownSymbols()) == 0).count();
+            this.write(graphics, Component.translatable("codex.witch_atelier.recipes.ready", ready, Recipe.ALL.size()), x, y, -7706070);
+        } else {
+            int total = CodexSpread.of(SymbolCatalog.all(), chapter).size();
+            int known = symbolsOf(chapter).size();
+            this.write(graphics, Component.translatable("screen.witch_atelier.codex.known", known, total), x, y, -7706070);
+        }
+    }
+
+    private void extractRecipes(GuiGraphicsExtractor graphics, int x) {
+        this.writeTitle(graphics, CodexChapter.RECIPES.title(), x);
+        List<Entry> known = FocusModeController.knownSymbols();
+        Recipe hovered = this.recipeAt(graphics.mouseX(), graphics.mouseY());
+
+        for (int i = 0; i < Recipe.ALL.size(); i++) {
+            Recipe recipe = Recipe.ALL.get(i);
+            int y = this.top() + 26 + i * 13;
+            int missing = recipe.missing(known);
+            if (recipe == hovered) {
+                if (missing == 0) {
+                    graphics.fill(x - 2, y, x + 132 + 2, y + 13 - 1, 947935776);
+                } else {
+                    graphics.setTooltipForNextFrame(
+                        Component.translatable("codex.witch_atelier.recipes.missing", missing), graphics.mouseX(), graphics.mouseY()
+                    );
+                }
+            }
+
+            graphics.text(this.font, recipe.title(), x, y + 2, missing == 0 ? -12965352 : -4610950, false);
+            if (missing == 0) {
+                String number = Integer.toString(2 * this.indexOf(recipe.key()) + 1);
+                graphics.text(this.font, number, x + 132 - this.font.width(number), y + 2, -7706070, false);
+            }
+        }
+    }
+
+    private void extractRecipe(GuiGraphicsExtractor graphics, Recipe recipe, int x) {
+        this.writeTitle(graphics, recipe.title(), x);
+        SymbolIcon.draw(graphics, recipe.drawing(), x, this.top() + 26, 80, -12965352);
+        Entry hovered = this.symbolAt(graphics.mouseX(), graphics.mouseY());
+        int y = this.ingredientsY(recipe);
+
+        for (java.util.Map.Entry<Entry, Integer> symbol : recipe.symbols().entrySet()) {
+            boolean over = symbol.getKey() == hovered;
+            if (over) {
+                graphics.fill(this.ingredientsX(), y, this.ingredientsX() + 18 - 1, y + 18 - 1, 947935776);
+                graphics.setTooltipForNextFrame(Component.literal(hovered.displayName()), graphics.mouseX(), graphics.mouseY());
+            }
+
+            SymbolIcon.draw(graphics, SymbolShapes.versions(symbol.getKey().id()).getFirst(), this.ingredientsX() + 1, y + 1, 15, -12965352);
+            graphics.text(this.font, "x" + symbol.getValue(), this.ingredientsX() + 18 + 3, y + 5, -7706070, false);
+            y += 18;
+        }
+
+        this.write(graphics, recipe.text(), x, this.top() + 26 + 80 + 5, -12965352);
     }
 
     private void extractSymbol(GuiGraphicsExtractor graphics, Entry entry, int x) {
