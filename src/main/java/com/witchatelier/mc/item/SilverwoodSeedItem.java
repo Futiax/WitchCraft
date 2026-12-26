@@ -49,7 +49,7 @@ public class SilverwoodSeedItem extends Item {
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         ItemStack result = super.finishUsingItem(stack, level, entity);
         if (!level.isClientSide()) {
-            entity.addEffect(SilverwoodParasiteMobEffect.createInstance(false));
+            SilverwoodParasiteMobEffect.infect(entity, false);
         }
         return result;
     }
@@ -68,7 +68,7 @@ public class SilverwoodSeedItem extends Item {
             held.shrink(1);
         }
         animal.setInLove(player);
-        animal.addEffect(SilverwoodParasiteMobEffect.createInstance(true));
+        SilverwoodParasiteMobEffect.infect(animal, true);
         if (player.level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(
                     ParticleTypes.HEART,

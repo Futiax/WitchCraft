@@ -1,0 +1,144 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "translucent",
+  "textures": {
+    "plant": "witch_atelier:block/flask_fiber",
+    "particle": "witch_atelier:block/flask_glass"
+  },
+  "elements": [
+    {
+      "from": [
+        7.5,
+        3.5,
+        7.5
+      ],
+      "to": [
+        8.5,
+        15.5,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1,
+            12
+          ],
+          "texture": "#plant"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1,
+            12
+          ],
+          "texture": "#plant"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            12
+          ],
+          "texture": "#plant"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            12
+          ],
+          "texture": "#plant"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": "#plant"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": "#plant"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        15,
+        8
+      ],
+      "to": [
+        11,
+        20,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            0,
+            8,
+            5
+          ],
+          "texture": "#plant"
+        },
+        "south": {
+          "uv": [
+            2,
+            0,
+            8,
+            5
+          ],
+          "texture": "#plant"
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        8,
+        15,
+        5
+      ],
+      "to": [
+        8,
+        20,
+        11
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            2,
+            0,
+            8,
+            5
+          ],
+          "texture": "#plant"
+        },
+        "west": {
+          "uv": [
+            2,
+            0,
+            8,
+            5
+          ],
+          "texture": "#plant"
+        }
+      },
+      "shade": false
+    }
+  ]
+}

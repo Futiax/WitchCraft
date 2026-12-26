@@ -1,88 +1,83 @@
 {
-  "variants": {
-    "boiling=false,on_campfire=false,stage=0": {
-      "model": "witch_atelier:block/evaporation_flask_s0_n"
+  "multipart": [
+    {
+      "apply": {
+        "model": "witch_atelier:block/flask/glass"
+      }
     },
-    "boiling=false,on_campfire=true,stage=0": {
-      "model": "witch_atelier:block/evaporation_flask_s0_n_campfire"
+    {
+      "when": {
+        "on_campfire": "false"
+      },
+      "apply": {
+        "model": "witch_atelier:block/flask/stand"
+      }
     },
-    "boiling=true,on_campfire=false,stage=0": {
-      "model": "witch_atelier:block/evaporation_flask_s0_b"
+    {
+      "when": {
+        "on_campfire": "true"
+      },
+      "apply": {
+        "model": "witch_atelier:block/flask/stand_campfire"
+      }
     },
-    "boiling=true,on_campfire=true,stage=0": {
-      "model": "witch_atelier:block/evaporation_flask_s0_b_campfire"
+    {
+      "when": {
+        "stage": "1"
+      },
+      "apply": {
+        "model": "witch_atelier:block/flask/water"
+      }
     },
-    "boiling=false,on_campfire=false,stage=1": {
-      "model": "witch_atelier:block/evaporation_flask_s1_n"
+    {
+      "when": {
+        "stage": "3",
+        "boiling": "false"
+      },
+      "apply": {
+        "model": "witch_atelier:block/flask/water"
+      }
     },
-    "boiling=false,on_campfire=true,stage=1": {
-      "model": "witch_atelier:block/evaporation_flask_s1_n_campfire"
+    {
+      "when": {
+        "stage": "3",
+        "boiling": "true"
+      },
+      "apply": {
+        "model": "witch_atelier:block/flask/brew"
+      }
     },
-    "boiling=true,on_campfire=false,stage=1": {
-      "model": "witch_atelier:block/evaporation_flask_s1_b"
+    {
+      "when": {
+        "stage": "4|5"
+      },
+      "apply": {
+        "model": "witch_atelier:block/flask/brew_reduced"
+      }
     },
-    "boiling=true,on_campfire=true,stage=1": {
-      "model": "witch_atelier:block/evaporation_flask_s1_b_campfire"
+    {
+      "when": {
+        "stage": "6"
+      },
+      "apply": {
+        "model": "witch_atelier:block/flask/ink"
+      }
     },
-    "boiling=false,on_campfire=false,stage=2": {
-      "model": "witch_atelier:block/evaporation_flask_s2_n"
+    {
+      "when": {
+        "stage": "2|3"
+      },
+      "apply": {
+        "model": "witch_atelier:block/flask/fiber"
+      }
     },
-    "boiling=false,on_campfire=true,stage=2": {
-      "model": "witch_atelier:block/evaporation_flask_s2_n_campfire"
-    },
-    "boiling=true,on_campfire=false,stage=2": {
-      "model": "witch_atelier:block/evaporation_flask_s2_b"
-    },
-    "boiling=true,on_campfire=true,stage=2": {
-      "model": "witch_atelier:block/evaporation_flask_s2_b_campfire"
-    },
-    "boiling=false,on_campfire=false,stage=3": {
-      "model": "witch_atelier:block/evaporation_flask_s3_n"
-    },
-    "boiling=false,on_campfire=true,stage=3": {
-      "model": "witch_atelier:block/evaporation_flask_s3_n_campfire"
-    },
-    "boiling=true,on_campfire=false,stage=3": {
-      "model": "witch_atelier:block/evaporation_flask_s3_b"
-    },
-    "boiling=true,on_campfire=true,stage=3": {
-      "model": "witch_atelier:block/evaporation_flask_s3_b_campfire"
-    },
-    "boiling=false,on_campfire=false,stage=4": {
-      "model": "witch_atelier:block/evaporation_flask_s4_n"
-    },
-    "boiling=false,on_campfire=true,stage=4": {
-      "model": "witch_atelier:block/evaporation_flask_s4_n_campfire"
-    },
-    "boiling=true,on_campfire=false,stage=4": {
-      "model": "witch_atelier:block/evaporation_flask_s4_b"
-    },
-    "boiling=true,on_campfire=true,stage=4": {
-      "model": "witch_atelier:block/evaporation_flask_s4_b_campfire"
-    },
-    "boiling=false,on_campfire=false,stage=5": {
-      "model": "witch_atelier:block/evaporation_flask_s5_n"
-    },
-    "boiling=false,on_campfire=true,stage=5": {
-      "model": "witch_atelier:block/evaporation_flask_s5_n_campfire"
-    },
-    "boiling=true,on_campfire=false,stage=5": {
-      "model": "witch_atelier:block/evaporation_flask_s5_b"
-    },
-    "boiling=true,on_campfire=true,stage=5": {
-      "model": "witch_atelier:block/evaporation_flask_s5_b_campfire"
-    },
-    "boiling=false,on_campfire=false,stage=6": {
-      "model": "witch_atelier:block/evaporation_flask_s6_n"
-    },
-    "boiling=false,on_campfire=true,stage=6": {
-      "model": "witch_atelier:block/evaporation_flask_s6_n_campfire"
-    },
-    "boiling=true,on_campfire=false,stage=6": {
-      "model": "witch_atelier:block/evaporation_flask_s6_b"
-    },
-    "boiling=true,on_campfire=true,stage=6": {
-      "model": "witch_atelier:block/evaporation_flask_s6_b_campfire"
+    {
+      "when": {
+        "stage": "4"
+      },
+      "apply": {
+        "model": "witch_atelier:block/flask/twig"
+      }
     }
-  }
+  ]
 }

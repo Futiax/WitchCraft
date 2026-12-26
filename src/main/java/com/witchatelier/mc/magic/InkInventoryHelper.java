@@ -1,8 +1,8 @@
 package com.witchatelier.mc.magic;
 
 import com.witchatelier.core.magic.InkType;
-import com.witchatelier.mc.item.CreativeInkItem;
 import com.witchatelier.mc.item.MagicInkItem;
+import com.witchatelier.mc.registry.ModItems;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -75,7 +75,7 @@ public final class InkInventoryHelper {
         if (stack.isEmpty()) {
             return InkSupply.NONE;
         }
-        if (stack.getItem() instanceof CreativeInkItem) {
+        if (stack.is(ModItems.CREATIVE_INK.get())) {
             return new InkSupply(InkType.SILVERWOOD, MagicInkItem.MAX_INK, true, stack);
         }
         if (stack.getItem() instanceof MagicInkItem) {

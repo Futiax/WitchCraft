@@ -2,7 +2,6 @@ package com.witchatelier.mc.registry;
 
 import com.witchatelier.mc.WitchAtelierMod;
 import com.witchatelier.mc.item.CodexItem;
-import com.witchatelier.mc.item.CreativeInkItem;
 import com.witchatelier.mc.item.MagicInkItem;
 import com.witchatelier.mc.item.MagicPenItem;
 import com.witchatelier.mc.item.SilverwoodKnifeItem;
@@ -21,6 +20,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -130,10 +130,10 @@ public final class ModItems {
     public static final DeferredItem<MagicInkItem> AMETHYST_INK = registerInkVariant("amethyst_ink", ChatFormatting.LIGHT_PURPLE, 0xFF8E44CA);
     public static final DeferredItem<MagicInkItem> AMBER_HONEY_INK = registerInkVariant("amber_honey_ink", ChatFormatting.GOLD, 0xFFD47A18);
 
-    public static final DeferredItem<CreativeInkItem> CREATIVE_INK = ITEMS.registerItem(
+    public static final DeferredItem<Item> CREATIVE_INK = ITEMS.registerItem(
             "creative_ink",
-            CreativeInkItem::new,
-            props -> props.stacksTo(1).rarity(Rarity.EPIC)
+            Item::new,
+            props -> props.stacksTo(1).rarity(Rarity.EPIC).component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
     );
 
     public static final DeferredItem<SymbolTomeItem> SYMBOL_TOME = ITEMS.registerItem(

@@ -1,9 +1,0 @@
-{
-  "parent": "witch_atelier:custom/flask_stickwaterblack_campfire",
-  "textures": {
-    "all": "witch_atelier:block/flask_full_black",
-    "particle": "witch_atelier:block/flask_full",
-    "0": "witch_atelier:block/flask_full_black"
-  },
-  "render_type": "translucent"
-}
