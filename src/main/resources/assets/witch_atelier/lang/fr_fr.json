@@ -336,7 +336,7 @@
   "codex.witch_atelier.lessons.ring.left.title": "1. L'anneau",
   "codex.witch_atelier.lessons.ring.left": "Un sceau, c'est un anneau avec quelque chose dedans. Tant que l'anneau est ouvert, il ne se passe rien. Quand il se ferme, le sort part.\n\nDessinez donc l'anneau en dernier ! Et gardez-lui un petit trou si vous voulez finir plus tard : un seul trait suffira.\n\nPour l'arrêter, effacez un bout de l'anneau.",
   "codex.witch_atelier.lessons.sigil.left.title": "2. Le sigil",
-  "codex.witch_atelier.lessons.sigil.left": "Au milieu de l'anneau, un sigil. C'est la matière du sort : du feu, de l'eau, du vent...\n\nVisez bien le centre. Trop de côté, il sera pris pour un signe, ou pour rien du tout.\n\nSeul, un sigil déborde simplement autour du sceau. C'est déjà bien assez pour perdre ses sourcils.",
+  "codex.witch_atelier.lessons.sigil.left": "Au milieu de l'anneau, un sigil. C'est la matière du sort : du feu, de l'eau, du vent... Sans lui, les signes n'agissent que sur ce qui porte le sceau.\n\nVisez bien le centre. Trop de côté, il sera pris pour un signe, ou pour rien du tout.\n\nSeul, un sigil déborde simplement autour du sceau. C'est déjà bien assez pour perdre ses sourcils.",
   "codex.witch_atelier.lessons.signs.left.title": "3. Placer les signes",
   "codex.witch_atelier.lessons.signs.left": "Entre le sigil et l'anneau, il y a la place des signes. Ils disent quoi faire de la matière.\n\nRépartissez-les : quatre en croix, ou deux face à face. S'ils sont tous du même côté, le sceau est bancal. Il penche.\n\nLes modèles voisins montrent des Columns, dessinées autour du sigil de l'Eau.",
   "codex.witch_atelier.lessons.facing.left.title": "4. Leur donner un sens",
@@ -469,7 +469,7 @@
   "codex.witch_atelier.effect.link": "L'effet du sort saute d'une créature à ses voisines, deux de plus par signe. Il vous épargne.",
   "codex.witch_atelier.effect.stability_level_planes": "Garde à plat ce qui est soulevé ou tenu, et rien ne tombe dans le sort. Avec la Terre et des Columns, le sol s'élève d'un seul tenant ; la Lumière, elle, reste en l'air.",
   "codex.witch_atelier.effect.stretch": "Étire ce qui est solide, ou la lumière, en un long ruban. Sans effet sur les liquides, les gaz et les flammes. Peut se tracer autour du sigil.",
-  "codex.witch_atelier.effect.concealment": "Rend invisibles ceux que touche le sort. Les monstres les perdent de vue.",
+  "codex.witch_atelier.effect.concealment": "Rend invisibles ceux que touche le sort. Les monstres les perdent de vue. En sigil, avec Envelopment, seulement ceux qui sont dans l'anneau.",
   "codex.witch_atelier.effect.reflection": "Renvoie d'où elles viennent les flèches et autres projectiles qui entrent dans le sort.",
   "codex.witch_atelier.effect.windows": "Les objets et les flèches, mais pas les créatures, ressortent de votre autre sceau à Windows le plus proche.",
   "codex.witch_atelier.effect.detection": "Le sort dort jusqu'à ce que quelqu'un approche. Avec Selection, il n'attend que ceux qui marchent sur le sceau.",
@@ -751,5 +751,14 @@
   "codex.witch_atelier.demo.shelters.text": "Le signe retourné, seul au milieu : il ne pleut plus autour du sceau.",
   "spell.witch_atelier.element.rain_flipped": "Abri de pluie",
   "reference.witch_atelier.spell.rainwarding": "Abri contre la pluie",
-  "reference.witch_atelier.check.shelters": "abrite de la pluie"
+  "reference.witch_atelier.check.shelters": "abrite de la pluie",
+  "spell.witch_atelier.element.concealment": "Dissimulation",
+  "spell.witch_atelier.element.bearer": "Sans matière",
+  "reference.witch_atelier.spell.magic_cookpot": "Marmite magique",
+  "codex.witch_atelier.demo.hides": "Seul",
+  "codex.witch_atelier.demo.hides.text": "Au centre, Concealment cache ceux que touche le sort.",
+  "codex.witch_atelier.demo.wraps": "Avec Envelopment",
+  "codex.witch_atelier.demo.wraps.text": "Seul celui qui est dans l'anneau se fond dans l'ombre.",
+  "codex.witch_atelier.demo.no_sigil": "Sans sigil",
+  "codex.witch_atelier.demo.no_sigil.text": "Sans matière, les signes agissent sur ce qui porte le sceau."
 }

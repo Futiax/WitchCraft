@@ -91,6 +91,10 @@ public record Influence(double force, int temperature, double humidity, double c
         if (seal.element() != null) {
             element(mix, seal.element(), strength);
         }
+        if (seal.element() == SpellElement.BEARER && seal.form() != Seal.Form.RAW) {
+            // There is no matter to push, only what bears the seal
+            mix.force = 0.7;
+        }
         if (seal.count(SpellSign.WIND) > 0) {
             mix.force += 0.6;
             mix.swirl += 0.4;
@@ -136,7 +140,7 @@ public record Influence(double force, int temperature, double humidity, double c
                 mix.weight, mix.purity, mix.air, mix.haze, mix.lift, mix.swirl,
                 mix.edge, seal.count(SpellSign.SOLIDIFICATION) > 0 ? 1.0 : 0.0,
                 seal.count(SpellSign.COIL) > 0 && seal.element() != null && seal.element().hasBody(), stills, seal.count(SpellSign.HOLDING) > 0,
-                mix.wave, mix.growth, seal.count(SpellSign.CONCEALMENT) > 0, seal.count(SpellSign.STABILITY) > 0);
+                mix.wave, mix.growth, seal.count(SpellSign.CONCEALMENT) > 0 || seal.element() == SpellElement.CONCEALMENT, seal.count(SpellSign.STABILITY) > 0);
     }
 
     private static void element(Mix mix, SpellElement element, double strength) {
@@ -192,7 +196,7 @@ public record Influence(double force, int temperature, double humidity, double c
                 mix.humidity = 1.0;
             }
             case WATER_ROSE -> mix.humidity = 1.0;
-            case GUIDANCE, CALLING, BRIDGE, DOORWAY, REPETITION, SELECTION, SHELTER -> {
+            case GUIDANCE, CALLING, BRIDGE, DOORWAY, REPETITION, SELECTION, SHELTER, CONCEALMENT, BEARER -> {
                 // What they do is no quantity
             }
         }

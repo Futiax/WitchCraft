@@ -174,7 +174,7 @@ public final class ActiveSeal {
         this.radius = this.geometry.radius();
         this.beam = this.geometry.beam();
         this.influence = Influence.of(seal);
-        this.matter = new SpellMatter(this.influence, this::caster, pos -> seal.count(SpellSign.SELECTION) == 0 && isOn(pos, side));
+        this.matter = new SpellMatter(this.influence, this::caster, pos -> !seal.keepsToBearer() && isOn(pos, side));
         this.tricks = new SpellTricks(this);
         this.renewal = new Renewal(this);
         this.resizing = new Resizing(this);
@@ -238,7 +238,7 @@ public final class ActiveSeal {
     }
 
     boolean isSpared(Entity entity) {
-        return isWrapped(entity) || this.seal.count(SpellSign.SELECTION) > 0 && !isBorne(entity) || !covers(middle(entity));
+        return isWrapped(entity) || this.seal.keepsToBearer() && !isBorne(entity) || !covers(middle(entity));
     }
 
     Renewal renewal() {
@@ -246,6 +246,9 @@ public final class ActiveSeal {
     }
 
     double renewalReach() {
+        if (this.seal.element() == SpellElement.BEARER) {
+            return this.radius + 1.0;
+        }
         return Math.clamp((1.5 + this.radius + this.power) * this.seal.expansion(), 2.0, 8.0);
     }
 
@@ -740,7 +743,8 @@ public final class ActiveSeal {
 
     /** Whether the signs let that one feel the spell, wherever it is. */
     boolean mayFeel(Entity entity) {
-        return this.seal.count(SpellSign.DIAMOND) == 0 && !isWrapped(entity) && (this.seal.count(SpellSign.SELECTION) == 0 || isBorne(entity));
+        return this.seal.count(SpellSign.DIAMOND) == 0 && !isWrapped(entity) && (!this.seal.keepsToBearer() || isBorne(entity))
+                && !(this.seal.element() == SpellElement.CONCEALMENT && this.seal.count(SpellSign.ENVELOPMENT) > 0);
     }
 
     /** Whether it stands on what the seal is drawn on. */
@@ -763,7 +767,7 @@ public final class ActiveSeal {
     private boolean watch(ServerLevel level) {
         if (this.age % TOUCH_INTERVAL == 0) {
             double reach = Math.min(MAX_RANGE / 2.0, (2.0 + 2.0 * this.power) * this.seal.expansion());
-            boolean only = this.seal.count(SpellSign.SELECTION) > 0;
+            boolean only = this.seal.keepsToBearer();
             if (!near(level, around(reach), e -> e instanceof LivingEntity && e != this.wearer && (!only || isBorne(e))
                     && middle(e).distanceTo(this.center) <= reach + 1.0).isEmpty()) {
                 this.awakeUntil = this.age + STAYS_AWAKE;
@@ -1551,7 +1555,7 @@ public final class ActiveSeal {
     }
 
     void soak(ServerLevel level, BlockPos pos) {
-        boolean concerned = this.seal.count(SpellSign.SELECTION) == 0 || this.wearer == null && isOn(pos, this.side);
+        boolean concerned = !this.seal.keepsToBearer() || this.wearer == null && isOn(pos, this.side);
         if (concerned && this.seal.count(SpellSign.DIAMOND) == 0 && covers(Vec3.atCenterOf(pos))) {
             this.matter.soak(level, pos, TOUCH_INTERVAL);
         }
@@ -1689,7 +1693,8 @@ public final class ActiveSeal {
             case BRIDGE -> entity instanceof ItemEntity item && item.getItem().getItem() instanceof BlockItem;
             case DOORWAY -> true;
             case REPETITION -> entity instanceof ItemEntity;
-            case SELECTION, SHELTER -> true;
+            case SELECTION, SHELTER, BEARER -> true;
+            case CONCEALMENT -> entity instanceof LivingEntity;
             case FLOWER, WATER_DRAGON_FLOWER, LIGHT_FLOWER, WATER_ROSE -> entity instanceof Animal || entity instanceof WaterAnimal;
             case FIRE, SMOKE -> entity.isOnFire() || entity.fireImmune();
             case EARTH, SAND -> entity instanceof ItemEntity || entity instanceof FallingBlockEntity;
@@ -1712,7 +1717,8 @@ public final class ActiveSeal {
             case SWORD -> ParticleTypes.CRIT;
             case CALLING -> ParticleTypes.NOTE;
             case DOORWAY -> ParticleTypes.REVERSE_PORTAL;
-            case REPETITION, SELECTION, SHELTER -> ParticleTypes.ENCHANT;
+            case REPETITION, SELECTION, SHELTER, BEARER -> ParticleTypes.ENCHANT;
+            case CONCEALMENT -> ParticleTypes.SMOKE;
             case ICE -> ParticleTypes.SNOWFLAKE;
             case LIGHTNING -> ParticleTypes.ELECTRIC_SPARK;
             case PURIFICATION, FLOWER, LIGHT_FLOWER -> ParticleTypes.HAPPY_VILLAGER;
@@ -1734,7 +1740,8 @@ public final class ActiveSeal {
             case GUIDANCE -> SoundEvents.LODESTONE_COMPASS_LOCK;
             case BRIDGE -> SoundEvents.AMETHYST_BLOCK_RESONATE;
             case DOORWAY -> SoundEvents.CHORUS_FRUIT_TELEPORT;
-            case REPETITION, SELECTION, SHELTER -> SoundEvents.AMETHYST_BLOCK_CHIME;
+            case REPETITION, SELECTION, SHELTER, BEARER -> SoundEvents.AMETHYST_BLOCK_CHIME;
+            case CONCEALMENT -> SoundEvents.ILLUSIONER_MIRROR_MOVE;
             case PURIFICATION, FLOWER, LIGHT_FLOWER -> SoundEvents.AMETHYST_BLOCK_CHIME;
         };
     }

@@ -41,7 +41,7 @@ public final class SealReader {
     private static final int MIN_ASKEW = Turn.FULL / 36;
     /** Symbols of the codex that do nothing in a seal: they must not be taken for others. */
     private static final List<String> POWERLESS = SymbolCatalog.allIds().stream()
-            .filter(id -> Arrays.stream(SpellElement.values()).noneMatch(e -> e.symbolId().equals(id)))
+            .filter(id -> SpellElement.DRAWN.stream().noneMatch(e -> e.symbolId().equals(id)))
             .filter(id -> Arrays.stream(SpellSign.values()).noneMatch(s -> s.symbolId().equals(id)))
             .toList();
     /** Distance to the center, relative to the ring: sigils are drawn within the first one, signs beyond the second. */
@@ -119,7 +119,7 @@ public final class SealReader {
     }
 
     private static final List<Candidate> CANDIDATES = Stream.of(
-            Arrays.stream(SpellElement.values()).flatMap(e -> IntStream.range(0, 4).mapToObj(turns -> new Candidate(e, null, turns * Turn.QUARTER))),
+            SpellElement.DRAWN.stream().flatMap(e -> IntStream.range(0, 4).mapToObj(turns -> new Candidate(e, null, turns * Turn.QUARTER))),
             Arrays.stream(SpellSign.values()).flatMap(s -> IntStream.range(0, 4).mapToObj(turns -> new Candidate(null, s, turns * Turn.QUARTER))),
             Stream.of(new Candidate(null, SpellSign.EXPANSION, 0, true))).flatMap(c -> c).toList();
 
@@ -240,7 +240,7 @@ public final class SealReader {
         List<Found> all = new ArrayList<>();
         for (Ring ring : rings) {
             List<Found> found = readRing(ring, ink, width);
-            if (found.stream().anyMatch(f -> f.seal().element() != null)) {
+            if (found.stream().anyMatch(f -> f.seal().hasSigil())) {
                 all.addAll(found);
             }
         }
@@ -249,7 +249,7 @@ public final class SealReader {
         if (score == 0.0 || symbolScore(line, ink, width) >= score) {
             return List.of();
         }
-        List<Seal> direct = all.stream().filter(f -> f.around().length == 0 && f.seal().element() != null).map(Found::seal).toList();
+        List<Seal> direct = all.stream().filter(f -> f.around().length == 0 && f.seal().hasSigil()).map(Found::seal).toList();
         return all.stream().map(f -> {
             int alike = f.around().length > 0 ? 0 : (int) direct.stream().filter(s -> s.element() == f.seal().element()).count();
             int[] around = direct.size() < 2 ? f.around() : IntStream.concat(Arrays.stream(f.around()), Arrays.stream(part.pixels())).distinct().toArray();
@@ -353,12 +353,12 @@ public final class SealReader {
         Seal seal = readContent(part, ring.thickness(), ring.depth(), symbols, inside.stream().mapToInt(Integer::intValue).toArray(), width, !nested.isEmpty());
         List<Found> all = new ArrayList<>();
         // Some symbols are closed shapes too: alone on a wall, they are practice, not a seal
-        if (seal.element() != null || nested.isEmpty() && !looksLikeSymbol(part, content, width)) {
+        if (seal.hasSigil() || nested.isEmpty() && !isPractice(ring, seal, content, ink, width)) {
             all.add(new Found(seal, new int[0], false));
         }
         for (Found found : nested) {
             // Signs around a seal, without a sigil of their own, add to it
-            boolean shared = seal.element() == null && !seal.signs().isEmpty() && found.seal().element() != null;
+            boolean shared = !seal.hasSigil() && !seal.signs().isEmpty() && found.seal().hasSigil();
             all.add(new Found(shared ? found.seal().with(seal) : found.seal(), IntStream.concat(Arrays.stream(seal.ring()), Arrays.stream(found.around())).toArray(), false));
         }
         return all;
@@ -380,12 +380,12 @@ public final class SealReader {
                 continue;
             }
             List<Found> found = readLine(ring, ink, width);
-            double score = found.stream().filter(f -> f.seal().element() != null).mapToDouble(f -> f.seal().sigilScore()).max().orElse(0.0);
+            double score = found.stream().filter(f -> f.seal().hasSigil()).mapToDouble(f -> f.seal().sigilScore()).max().orElse(0.0);
             // Many symbols have a closed outline with something in it
             if (score == 0.0 || symbolScore(ring, ink, width) >= score) {
                 continue;
             }
-            nested.addAll(found.stream().filter(f -> f.seal().element() != null).toList());
+            nested.addAll(found.stream().filter(f -> f.seal().hasSigil()).toList());
             for (int i = 0; i < content.length; i++) {
                 content[i] &= !ring.covers(toDrawing(i, frame, width), width);
             }
@@ -423,6 +423,15 @@ public final class SealReader {
                 .mapToDouble(id -> IntStream.range(0, 4).mapToDouble(turns -> drawing.scoreTurned(id, turns)).max().orElse(0.0)).max().orElse(0.0);
     }
 
+    /** Whether a ring without a sigil is only the outline of a symbol, rather than a ring of clear signs. */
+    private static boolean isPractice(Ring ring, Seal seal, boolean[] content, boolean[] ink, int width) {
+        if (!looksLikeSymbol(ring.part(), content, width)) {
+            return false;
+        }
+        double clear = seal.element() == null ? 0.0 : seal.signs().stream().mapToDouble(Seal.Sign::score).average().orElse(0.0);
+        return symbolScore(ring, ink, width) >= clear;
+    }
+
     private static boolean looksLikeSymbol(Part ring, boolean[] content, int width) {
         int side = Math.max(ring.width(), ring.height());
         boolean[] mask = crop(ring, width, side);
@@ -432,7 +441,7 @@ public final class SealReader {
             }
         }
         SymbolMatcher.Drawing drawing = new SymbolMatcher.Drawing(mask, side);
-        for (SpellElement element : SpellElement.values()) {
+        for (SpellElement element : SpellElement.DRAWN) {
             if (drawing.score(element.symbolId()) >= MIN_SCORE) {
                 return true;
             }
@@ -463,8 +472,11 @@ public final class SealReader {
         int[] ringPixels = Arrays.stream(ring.pixels())
                 .filter(p -> depth[(p / width - ring.minV()) * ring.width() + p % width - ring.minU()] <= thickness)
                 .toArray();
+        // Scribbles in the middle are a failed sigil, not the absence of one
+        int read = readings.stream().filter(r -> r.sign() != null).mapToInt(r -> r.ink().pixels().length).sum();
+        SpellElement none = read > 0 && read >= CLEAR * content.stream().mapToInt(p -> p.pixels().length).sum() ? SpellElement.BEARER : null;
         return new Seal(ringPixels, inside, ring.centerU(), ring.centerV(), side,
-                sigil == null ? null : sigil.element(), sigil == null ? 0.0 : sigil.score(),
+                sigil == null ? none : sigil.element(), sigil == null ? 0.0 : sigil.score(),
                 sigil == null ? 0.0 : Math.max(sigil.ink().width(), sigil.ink().height()),
                 List.copyOf(signs), content.isEmpty(), 1, ringScore(ringPixels, ring, thickness, width));
     }

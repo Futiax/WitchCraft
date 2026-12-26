@@ -171,6 +171,7 @@ public final class SpellVisual {
     private static final Palette PETAL = new Palette(0xFFFFFF, 0xFFD9E6, 0xFF9DBB, 0xC7547F);
     private static final Palette WATER_PETAL = new Palette(0xFFFFFF, 0xD2F1FF, 0x86C8F2, 0x4079C4);
     private static final Palette GOLDEN = new Palette(0xFFFFFF, 0xFFF0B0, 0xFFCF5C, 0xD08A22);
+    private static final Palette SHADE = new Palette(0x8A84A8, 0x5A5478, 0x383350, 0x201C32);
     private static final Palette BARE = new Palette(0xFFFFFF, 0xDCE4FF, 0xA9B8F0, 0x6E7BC4);
 
     private final Shape shape;
@@ -217,6 +218,8 @@ public final class SpellVisual {
             case REPETITION -> PAST;
             case SELECTION -> CHOICE;
             case SHELTER -> WATER;
+            case CONCEALMENT -> SHADE;
+            case BEARER -> BARE;
             case FLOWER -> PETAL;
             case WATER_DRAGON_FLOWER, WATER_ROSE -> WATER_PETAL;
             case LIGHT_FLOWER -> GOLDEN;
@@ -264,7 +267,7 @@ public final class SpellVisual {
         if (shape.element() != null && shape.kind() != Kind.BURST) {
             visual.wonders(shape.element());
         }
-        if (shape.element() == SpellElement.SMOKE || shape.element() == SpellElement.CLOUD) {
+        if (shape.element() == SpellElement.SMOKE || shape.element() == SpellElement.CLOUD || shape.element() == SpellElement.CONCEALMENT) {
             visual.puffs();
         }
         if (shape.spin() != 0.0 && shape.kind() != Kind.STREAM && shape.kind() != Kind.BURST) {

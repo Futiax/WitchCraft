@@ -85,6 +85,9 @@ final class SpellTricks {
             if (has(SpellSign.ENVELOPMENT)) {
                 for (Entity entity : ActiveSeal.near(level, this.spell.over(2.5), this.spell::isWrapped)) {
                     ((LivingEntity) entity).addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 40, 0, true, false));
+                    if (this.spell.influence().hides()) {
+                        hide(level, (LivingEntity) entity);
+                    }
                 }
             }
         }
@@ -109,10 +112,14 @@ final class SpellTricks {
             this.tangling.add(living);
         }
         if (this.spell.influence().hides()) {
-            living.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 40, 0, true, false));
-            for (Entity hunter : ActiveSeal.near(level, living.getBoundingBox().inflate(CALL_REACH), e -> e instanceof Mob mob && mob.getTarget() == living)) {
-                ((Mob) hunter).setTarget(null);
-            }
+            hide(level, living);
+        }
+    }
+
+    private static void hide(ServerLevel level, LivingEntity living) {
+        living.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 40, 0, true, false));
+        for (Entity hunter : ActiveSeal.near(level, living.getBoundingBox().inflate(CALL_REACH), e -> e instanceof Mob mob && mob.getTarget() == living)) {
+            ((Mob) hunter).setTarget(null);
         }
     }
 

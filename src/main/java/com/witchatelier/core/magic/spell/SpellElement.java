@@ -1,6 +1,8 @@
 package com.witchatelier.core.magic.spell;
 
 import com.witchatelier.core.magic.SymbolShapes;
+import java.util.Arrays;
+import java.util.List;
 
 /** Element given by the sigil drawn at the center of a seal. */
 public enum SpellElement {
@@ -36,11 +38,18 @@ public enum SpellElement {
     SELECTION("selection"),
     /** No rain gets in. Drawn like the sign of Rain, the other way round. */
     SHELTER(SymbolShapes.FLIPPED_RAIN),
+    /** Whoever it touches melts into the shadows. Drawn like its sign. */
+    CONCEALMENT("concealment"),
+    /** No sigil at all: without a matter, the signs act on what bears the seal, or touches it. */
+    BEARER("bearer"),
     // Decorative sigils: their drawing comes alive, harmless, and lends something of what it stands for
     FLOWER("flower"),
     WATER_DRAGON_FLOWER("flower_water_dragon"),
     LIGHT_FLOWER("flower_light"),
     WATER_ROSE("flower_water_rose");
+
+    /** Those that have a sigil. */
+    public static final List<SpellElement> DRAWN = Arrays.stream(values()).filter(e -> e != BEARER).toList();
 
     private final String symbolId;
 
@@ -53,7 +62,7 @@ public enum SpellElement {
         return switch (this) {
             case FIRE, WATER, WIND, EARTH, LIGHT -> this;
             case ICE, WATER_DRAGON_FLOWER, WATER_ROSE -> WATER;
-            case AIR, UPDRAFT, WHIRLWIND, SMOKE, CLOUD, WAVES -> WIND;
+            case AIR, UPDRAFT, WHIRLWIND, SMOKE, CLOUD, WAVES, CONCEALMENT, BEARER -> WIND;
             case SAND -> EARTH;
             case LIGHTNING, PURIFICATION, FLICKER, SWORD, GUIDANCE, CALLING, BRIDGE, DOORWAY, REPETITION, SELECTION, SHELTER, FLOWER, LIGHT_FLOWER -> LIGHT;
         };
@@ -76,7 +85,7 @@ public enum SpellElement {
 
     /** Whether it pushes what it meets, rather than only shining or burning. */
     boolean pushes() {
-        return kin() == WATER || kin() == WIND;
+        return kin() == WATER || kin() == WIND && this != CONCEALMENT;
     }
 
     /** Whether it has a physical form, that signs can make supple. */
@@ -89,7 +98,7 @@ public enum SpellElement {
         return isGround() || this == ICE || this == LIGHT;
     }
 
-    /** Id of the sigil in {@link com.witchatelier.core.magic.SymbolCatalog}. */
+    /** Id of the sigil in {@link com.witchatelier.core.magic.SymbolCatalog}, if it is {@link #DRAWN}. */
     public String symbolId() {
         return this.symbolId;
     }

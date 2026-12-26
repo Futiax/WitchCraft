@@ -242,6 +242,7 @@ public record ReferenceSpell(String id, SealSketch sketch, boolean exact, List<C
             exact("billow_cluster", BILLOW_CLUSTER, Check.COLLECTS),
             partial("bed_of_sand", bedOfSand(), Check.COMBINES, Check.GRINDS, Check.COLLECTS),
             exact("borrowshade", seal("concealment", SMALL, ring("envelopment", 0, 0, 1, 4, Facing.INWARDS)), Check.HIDES),
+            partial("magic_cookpot", seal(null, LARGE, all(ring("diamond", 0, 0, 2, 8, Facing.INWARDS), ring("repetition_sign", 0, 1, 2, 8, Facing.INWARDS))), Check.RENEWS),
             partial("repetition", seal("repetition", LARGE, all(ring("columns", 0, 1, 2, 16, Facing.INWARDS), ring("convergence", 0, 2, 4, 16, Facing.INWARDS))), Check.RENEWS),
             exact("expansion", worn("selection", "expansion", all(ring("stability_level_planes", 0, 0, 4, 16, Facing.INWARDS),
                     ring("columns", 0, 1, 2, 16, Facing.INWARDS))), Check.GROWS, Check.FLOATS, Check.STEADY),

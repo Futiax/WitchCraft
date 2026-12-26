@@ -340,7 +340,7 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
 
     /** How many times larger, or smaller, it makes what it singles out: without Selection or Diamond, only the spell itself changes. */
     public double resizing() {
-        if (growth() == 0 || this.element != SpellElement.SELECTION && count(SpellSign.SELECTION) + count(SpellSign.DIAMOND) == 0) {
+        if (growth() == 0 || this.element != SpellElement.SELECTION && this.element != SpellElement.BEARER && count(SpellSign.SELECTION) + count(SpellSign.DIAMOND) == 0) {
             return 1.0;
         }
         double times = Math.min(4.0, 1.0 + 0.25 * Math.min(4, Math.abs(growth())) * Math.sqrt(power()));
@@ -464,6 +464,16 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
     /** Whether turning its signs around makes the opposite of it: other forms do something else then, see {@link #overflow()}. */
     private boolean isReversible() {
         return form() == Form.PULL || form() == Form.LEVITATION;
+    }
+
+    /** Whether something is drawn in the middle. */
+    public boolean hasSigil() {
+        return this.element != null && this.element != SpellElement.BEARER;
+    }
+
+    /** Whether it only acts on what it is drawn on, and whoever touches it. */
+    public boolean keepsToBearer() {
+        return this.element == SpellElement.BEARER || count(SpellSign.SELECTION) > 0;
     }
 
     /** The same spell the other way round, about as strong: next to each other, neither does anything. */

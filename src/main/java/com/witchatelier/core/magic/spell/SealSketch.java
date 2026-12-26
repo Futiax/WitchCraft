@@ -182,7 +182,7 @@ public record SealSketch(@Nullable String sigil, int size, int radius, List<Plac
         for (int i = 0; i < ATTEMPTS; i++) {
             SealSketch sketch = new SealSketch(this.sigil, this.size, this.radius, this.signs, this.closed, shake, i, this.nested, this.linked);
             Seal seal = sketch.read();
-            if (seal != null && seal.element() != null && seal.element().symbolId().equals(this.sigil) && seal.signs().size() == this.signs.size()) {
+            if (seal != null && seal.element() != null && (this.sigil == null ? !seal.hasSigil() : seal.element().symbolId().equals(this.sigil)) && seal.signs().size() == this.signs.size()) {
                 return sketch;
             }
         }

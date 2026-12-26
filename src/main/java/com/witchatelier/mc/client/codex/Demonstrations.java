@@ -42,7 +42,7 @@ public final class Demonstrations {
 
     /** Examples for a symbol, or none if it does nothing in a seal yet. */
     public static List<Demonstration> of(String symbolId) {
-        for (SpellElement element : SpellElement.values()) {
+        for (SpellElement element : SpellElement.DRAWN) {
             if (element.symbolId().equals(symbolId)) {
                 // Selection is both, with a single page
                 return Arrays.stream(SpellSign.values()).filter(sign -> sign.symbolId().equals(symbolId)).findFirst()
@@ -71,6 +71,9 @@ public final class Demonstrations {
         }
         if (element == SpellElement.SELECTION) {
             return List.of(stage.show("chosen", bare(id, SMALL)), grows());
+        }
+        if (element == SpellElement.CONCEALMENT) {
+            return List.of(stage.show("hides", bare(id, SMALL)), stage.show("wraps", signs(id, SMALL, "envelopment", SMALL, Facing.INWARDS, AROUND)));
         }
         all.add(stage.show("small", bare(id, SMALL)));
         all.add(stage.show("large", bare(id, LARGE)));
@@ -223,7 +226,9 @@ public final class Demonstrations {
                     Stage.EMPTY.show("empty", new SealSketch(null, SMALL, BARE_RADIUS, List.of(), true, 0.0, 0)));
             case "sigil" -> List.of(
                     named(fire, "fire"), named(stage(SpellElement.WATER), "water"), named(stage(SpellElement.WIND), "wind"),
-                    named(stage(SpellElement.EARTH), "earth"), named(stage(SpellElement.LIGHT), "light"));
+                    named(stage(SpellElement.EARTH), "earth"), named(stage(SpellElement.LIGHT), "light"),
+                    stage(SpellElement.BEARER).show("no_sigil", new SealSketch(null, SMALL, radius("wind", "levitation"), Arrays.stream(AROUND)
+                            .mapToObj(place -> new Placed("levitation", SMALL, place, Facing.INWARDS)).toList(), true, 0.0, 0)));
             case "signs" -> List.of(
                     Stage.EMPTY.show("balanced", signs("water", SMALL, "columns", SMALL, Facing.INWARDS, AROUND)),
                     Stage.EMPTY.show("pair", signs("water", SMALL, "columns", SMALL, Facing.INWARDS, FACING_PAIR)),
@@ -436,6 +441,8 @@ public final class Demonstrations {
             case WATER_ROSE -> stage(SpellElement.WATER);
             case PURIFICATION -> prop(Blocks.MOSSY_COBBLESTONE.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState(), i -> i.purity() > 0.0);
             case SELECTION -> head(Motion.SPARED);
+            case CONCEALMENT -> head(Motion.VANISH);
+            case BEARER -> head(Motion.LIFT);
             case SHELTER -> head(Motion.STILL);
             case REPETITION -> prop(Blocks.BRICKS.defaultBlockState(), Blocks.BRICKS.defaultBlockState(), i -> false);
             case EARTH, LIGHT, SAND, SMOKE, FLICKER, GUIDANCE, BRIDGE -> Stage.EMPTY;
