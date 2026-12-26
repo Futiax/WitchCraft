@@ -1,0 +1,47 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev'
+    id 'idea'
+}
+
+version = '0.1.4'
+group = 'com.diorama'
+
+base {
+    archivesName = 'diorama'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+neoForge {
+    version = rootProject.property('neo_version')
+
+    mods {
+        diorama {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : rootProject.property('minecraft_version'),
+            minecraft_version_range: rootProject.property('minecraft_version_range'),
+            neo_version            : rootProject.property('neo_version'),
+            mod_id                 : 'diorama',
+            mod_name               : 'Diorama',
+            mod_license            : 'MIT',
+            mod_version            : version,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

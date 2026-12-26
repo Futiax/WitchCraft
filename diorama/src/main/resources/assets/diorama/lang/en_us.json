@@ -1,0 +1,14 @@
+{
+  "key.category.diorama.general": "Diorama",
+  "key.diorama.open": "Open 3D Tutorial",
+  "diorama.tooltip.hold": "Hold [%s] for 3D tutorial",
+  "diorama.tooltip.holding": "Opening tutorial...",
+  "diorama.ui.play": "Play",
+  "diorama.ui.pause": "Pause",
+  "diorama.ui.replay": "Replay",
+  "diorama.ui.prev_step": "Prev",
+  "diorama.ui.next_step": "Next",
+  "diorama.ui.close": "Close",
+  "diorama.ui.controls": "Drag to rotate  |  Scroll to zoom  |  Space: Play/Pause  |  Arrows: Steps",
+  "diorama.ui.scene_index": "Scene %s / %s"
+}
