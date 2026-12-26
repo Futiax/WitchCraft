@@ -3,11 +3,13 @@
   "package": "com.witchatelier.mc.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "LevelMixin",
     "LivingEntityMixin",
     "PistonBaseBlockMixin"
   ],
   "client": [
-    "CameraMixin"
+    "CameraMixin",
+    "ClientLevelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -3,6 +3,7 @@ package com.witchatelier.core.magic.spell;
 import java.util.ArrayList;
 import java.util.List;
 
+/** How far a seal's spell goes, in blocks. The engine, the visuals and the codex all measure it here. */
 public record SpellGeometry(Seal seal, double power, double radius) {
     private static final double MAX_RANGE = 24.0;
 
@@ -10,21 +11,23 @@ public record SpellGeometry(Seal seal, double power, double radius) {
         this(seal, seal.power(), Math.max(0.5, seal.side() / 64.0));
     }
 
+    /** Unit vector the spell is aimed along; x and z along the drawing, y out of it. Rain falls down whatever this says. */
     public static SpellVisual.Point aim(Seal seal) {
-        if (seal.feat() != Seal.Feat.RIBBON) {
-            double[] drift = seal.aim();
-            double length = Math.sqrt(1.0 + 4.0 * (drift[0] * drift[0] + drift[1] * drift[1]));
-            return new SpellVisual.Point(2.0 * drift[0] / length, 1.0 / length, 2.0 * drift[1] / length);
-        } else {
+        if (seal.feat() == Seal.Feat.RIBBON) {
             double[] way = seal.stretchWay();
             return way[0] == 0.0 && way[1] == 0.0 ? new SpellVisual.Point(1.0, 0.0, 0.0) : new SpellVisual.Point(way[0], 0.0, way[1]);
         }
+        double[] drift = seal.aim();
+        double length = Math.sqrt(1.0 + 4.0 * (drift[0] * drift[0] + drift[1] * drift[1]));
+        return new SpellVisual.Point(2.0 * drift[0] / length, 1.0 / length, 2.0 * drift[1] / length);
     }
 
+    /** Half width of what comes out of the seal, when it is aimed. */
     public double beam() {
-        return (this.seal.sights() > 0 ? 0.6 : 1.0) * this.radius / Math.sqrt(this.seal.stretch());
+        return (this.seal.sights() > 0 ? 0.6 : 1.0) * this.radius * this.seal.packing() / Math.sqrt(this.seal.stretch());
     }
 
+    /** From the middle of the seal to its walls. */
     public double wallDistance() {
         return this.radius + 0.6;
     }
@@ -33,159 +36,134 @@ public record SpellGeometry(Seal seal, double power, double radius) {
         return Math.min(8.0, (1.5 + this.power) * this.seal.reach());
     }
 
+    /** Half width of a wall on one side, or 0 when it goes all around. */
     public double wallHalfWidth() {
-        return SpellVisual.Point.ZERO.equals(this.wallSide()) ? 0.0 : Math.min(8.0, (1.0 + this.power) * this.seal.reach());
+        return SpellVisual.Point.ZERO.equals(wallSide()) ? 0.0 : Math.min(8.0, (1.0 + this.power) * this.seal.reach());
     }
 
+    /** Unit vector to the only side that has a wall, or zero when it goes all around. */
     private SpellVisual.Point wallSide() {
         if (this.seal.overflow() == Seal.Overflow.WALL) {
             return SpellVisual.Point.ZERO;
         }
-
         double[] drift = this.seal.drift();
         double length = Math.hypot(drift[0], drift[1]);
         return length < 0.5 ? SpellVisual.Point.ZERO : new SpellVisual.Point(drift[0] / length, 0.0, drift[1] / length);
     }
 
+    /** Points of a wall at most half a block apart, from the ground up. */
     public List<SpellVisual.Point> wall() {
-        SpellVisual.Point side = this.wallSide();
-        double half = this.wallHalfWidth();
-        double far = this.wallDistance();
+        SpellVisual.Point side = wallSide();
+        double half = wallHalfWidth();
+        double far = wallDistance();
         List<SpellVisual.Point> foot = new ArrayList<>();
-        int around = (int)Math.ceil((Math.PI * 4) * far);
-
+        int around = (int) Math.ceil(4.0 * Math.PI * far);
         for (int i = 0; half == 0.0 && i < around; i++) {
-            double angle = (Math.PI * 2) * i / around;
+            double angle = Math.PI * 2.0 * i / around;
             foot.add(new SpellVisual.Point(far * Math.cos(angle), 0.0, far * Math.sin(angle)));
         }
-
         for (double d = -half; half > 0.0 && d <= half + 1.0E-6; d += 0.5) {
             foot.add(new SpellVisual.Point(far * side.x() - d * side.z(), 0.0, far * side.z() + d * side.x()));
         }
-
         List<SpellVisual.Point> wall = new ArrayList<>();
-
-        for (double y = 0.5; y < Math.max(1.0, this.wallHeight()); y++) {
+        for (double y = 0.5; y < Math.max(1.0, wallHeight()); y++) {
             for (SpellVisual.Point point : foot) {
                 wall.add(new SpellVisual.Point(point.x(), y, point.z()));
             }
         }
-
         return wall;
     }
 
+    /** How high a surge of water carries things. */
     public double surgeHeight() {
-        return Math.min(12.0, (2.0 + 1.5 * this.power) * this.seal.reach());
+        return Math.min(MAX_RANGE / 2.0, (2.0 + 1.5 * this.power) * this.seal.reach());
     }
 
+    /** Middles of the blocks of the crystals that burst out around the ring, each one from the ground up. */
     public List<List<SpellVisual.Point>> spikes() {
         double foot = this.radius + 0.9;
-        int count = Math.clamp(Math.round((Math.PI * 2) * foot / 1.6), 4, 20);
+        int count = (int) Math.clamp(Math.round(Math.PI * 2.0 * foot / 1.6), 4, 20);
         List<List<SpellVisual.Point>> spikes = new ArrayList<>();
-
         for (int i = 0; i < count; i++) {
-            double angle = (Math.PI * 2) * i / count;
-            int height = Math.clamp(Math.round((1.0 + this.power) * (i % 2 == 0 ? 1.0 : 0.5)), 1, 6);
+            double angle = Math.PI * 2.0 * i / count;
+            // Never the same height next to each other
+            int height = (int) Math.clamp(Math.round((1.0 + this.power) * (i % 2 == 0 ? 1.0 : 0.5)), 1, 6);
             List<SpellVisual.Point> spike = new ArrayList<>();
-
             for (int j = 0; j < height; j++) {
                 double far = foot + 0.35 * j;
                 spike.add(new SpellVisual.Point(far * Math.cos(angle), 0.5 + j, far * Math.sin(angle)));
             }
-
             spikes.add(spike);
         }
-
         return spikes;
     }
 
+    /** From the middle of the seal to the edge of the ground it raises. */
     public double plateauRadius() {
         return Math.min(4.0, this.radius * this.seal.expansion()) + 0.45;
     }
 
+    /** In blocks, as is that of a pillar. */
     public int pillarHeight() {
-        return Math.min(12, (int)Math.round(this.columnLength() / 2.0));
+        return Math.min(12, (int) Math.round(columnLength() / 2.0));
     }
 
     public int ribbonLength() {
-        return (int)Math.min(24.0, Math.round((4.0 + 4.0 * this.power) * this.seal.stretch()));
+        return (int) Math.min(MAX_RANGE, Math.round((4.0 + 4.0 * this.power) * this.seal.stretch()));
     }
 
     public int bridgeLength() {
-        return (int)Math.round(this.columnLength());
+        return (int) Math.round(columnLength());
     }
 
+    /** What the spell looks like while nothing stands in its way. */
     public SpellVisual.Shape shape(SpellVisual.Point aim, Influence influence) {
         SpellElement element = this.seal.element();
         boolean surge = this.seal.carries();
-        SpellVisual.Kind var10000;
-        if (element == null) {
-            var10000 = SpellVisual.Kind.BURST;
-        } else if (this.seal.feat() == Seal.Feat.RIBBON) {
-            var10000 = SpellVisual.Kind.RIBBON;
-        } else {
-            switch (this.seal.overflow()) {
-                case WALL:
-                    var10000 = SpellVisual.Kind.WALL;
-                    break;
-                case POUR:
-                    var10000 = SpellVisual.Kind.SPREAD;
-                    break;
-                default:
-                    var10000 = SpellVisual.Kind.of(this.seal.form(), this.seal.reversed());
-            }
-        }
-
-        SpellVisual.Kind kind = var10000;
-
+        SpellVisual.Kind kind = element == null ? SpellVisual.Kind.BURST : this.seal.feat() == Seal.Feat.RIBBON ? SpellVisual.Kind.RIBBON : switch (this.seal.overflow()) {
+            case WALL -> SpellVisual.Kind.WALL;
+            case POUR -> SpellVisual.Kind.SPREAD;
+            default -> SpellVisual.Kind.of(this.seal.form(), this.seal.reversed());
+        };
         double size = switch (kind) {
-            case JET -> surge ? this.surgeHeight() : (this.seal.form() == Seal.Form.LAUNCH ? 1.5 + 0.5 * this.power : this.columnLength());
-            case SPREAD -> this.spreadReach();
-            case HALO -> this.haloReach();
-            case ORB -> element.kin() == SpellElement.WIND ? this.levitationHeight() : this.focusHeight();
-            case STREAM -> this.pullReach();
-            case BALL -> this.orbRadius();
-            case SHOT -> this.projectionLength();
-            case BOLTS -> this.boltLength();
-            case RIBBON -> this.ribbonLength();
-            case STAR -> this.pointHeight();
-            case RAIN -> this.rainReach();
-            case WALL -> this.wallHeight();
+            case JET -> surge ? surgeHeight() : this.seal.form() == Seal.Form.LAUNCH ? 1.5 + 0.5 * this.power : columnLength();
+            case SPREAD -> element == SpellElement.SHELTER ? shelterReach() : spreadReach();
+            case HALO -> haloReach();
+            case ORB -> element.kin() == SpellElement.WIND ? levitationHeight() : focusHeight();
+            case STREAM -> pullReach();
+            case BALL -> orbRadius();
+            case SHOT -> projectionLength();
+            case BOLTS -> boltLength();
+            case RIBBON -> ribbonLength();
+            case STAR -> pointHeight();
+            case RAIN -> rainReach();
+            case WALL -> wallHeight();
             case BURST -> 2.0 + 2.0 * this.radius;
         };
         double spin = this.seal.form() == Seal.Form.PULL ? this.seal.spin() : Math.min(1.0, influence.swirl());
-
         double inwards = switch (kind) {
-            case JET -> this.tapers() ? 1.0 : 0.0;
-            case STREAM -> this.pullInwards();
-            case BOLTS -> this.bolts();
-            case WALL -> this.wallHalfWidth();
+            case JET -> tapers() ? 1.0 : 0.0;
+            case BOLTS -> bolts();
+            case WALL -> wallHalfWidth();
+            case STREAM -> pullInwards();
+            case ORB -> this.seal.packing();
             default -> 0.0;
         };
-        return new SpellVisual.Shape(
-            kind,
-            element,
-            kind == SpellVisual.Kind.JET && !surge ? this.beam() : this.radius,
-            size,
-            this.power,
-            spin,
-            inwards,
-            kind == SpellVisual.Kind.WALL ? this.wallSide() : (surge ? SpellVisual.Point.UP : aim),
-            false
-        );
+        return new SpellVisual.Shape(kind, element, kind == SpellVisual.Kind.JET && !surge ? beam() : this.radius, size, this.power, spin, inwards,
+                kind == SpellVisual.Kind.WALL ? wallSide() : surge ? SpellVisual.Point.UP : aim, false);
     }
 
     public double columnLength() {
-        return Math.min(24.0, (3.0 + 5.0 * this.power) * this.seal.reach());
+        return Math.min(MAX_RANGE, (3.0 + 5.0 * this.power) * this.seal.reach());
     }
 
     public double spreadReach() {
-        return Math.min(
-            12.0,
-            this.seal.form() == Seal.Form.RAW
-                ? (1.0 + 0.5 * this.power) * this.seal.expansion() * this.seal.stretch()
-                : (1.5 + 1.5 * this.power) * this.seal.reach()
-        );
+        return Math.min(MAX_RANGE / 2.0, this.seal.form() == Seal.Form.RAW ? (1.0 + 0.5 * this.power) * this.seal.expansion() * this.seal.stretch() : (1.5 + 1.5 * this.power) * this.seal.reach());
+    }
+
+    /** How far no rain gets in: no farther than the ring if signs of Regions say so. */
+    public double shelterReach() {
+        return this.seal.covers(4.0 * this.radius, 0.0) ? Math.min(MAX_RANGE / 2.0, (2.0 + 2.0 * this.power) * this.seal.expansion()) : this.radius;
     }
 
     public double haloReach() {
@@ -193,39 +171,42 @@ public record SpellGeometry(Seal seal, double power, double radius) {
     }
 
     public double levitationHeight() {
-        return Math.min(24.0, (1.5 + 2.0 * this.power) * this.seal.reach());
+        return Math.min(MAX_RANGE, (1.5 + 2.0 * this.power) * this.seal.reach());
     }
 
     public double focusHeight() {
-        return Math.min(this.levitationHeight(), 1.0 + 0.5 * this.power);
+        return Math.min(levitationHeight(), (1.0 + 0.5 * this.power) * this.seal.reach());
     }
 
     public double pullReach() {
-        return Math.min(12.0, (3.0 + 3.0 * this.power) * this.seal.reach());
+        return Math.min(MAX_RANGE / 2.0, (3.0 + 3.0 * this.power) * this.seal.reach());
     }
 
+    /** 1 when it draws in, -1 when it pushes away, 0 when it only whirls. */
     public double pullInwards() {
-        return Math.abs(this.seal.spin()) > 0.9 ? 0.0 : (this.seal.reversed() ? -1.0 : 1.0);
+        return Math.abs(this.seal.spin()) > 0.9 ? 0.0 : this.seal.reversed() ? -1.0 : 1.0;
     }
 
     public double rainReach() {
-        return Math.min(12.0, (1.5 + this.power) * this.seal.expansion() * this.seal.stretch());
+        return Math.min(MAX_RANGE / 2.0, (1.5 + this.power) * this.seal.expansion() * this.seal.stretch());
     }
 
     public double orbRadius() {
-        return Math.min(8.0, (1.0 + 0.7 * this.power) * this.seal.expansion() * this.seal.stretch());
+        return Math.min(8.0, (1.0 + 0.7 * this.power) * this.seal.expansion() * this.seal.stretch() * this.seal.packing());
     }
 
     public double projectionLength() {
-        return Math.min(24.0, (5.0 + 6.0 * this.power) * this.seal.reach());
+        return Math.min(MAX_RANGE, (5.0 + 6.0 * this.power) * this.seal.reach());
     }
 
+    /** Whether what leaves the seal narrows down to a point. */
     public boolean tapers() {
         return this.seal.count(SpellSign.POINTING) > 0;
     }
 
+    /** Half width of a jet at a share of its length. */
     public double beamAt(double beam, double share) {
-        return this.tapers() ? beam * (1.0 - 0.9 * share) : beam;
+        return tapers() ? beam * (1.0 - 0.9 * share) : beam;
     }
 
     public int bolts() {
@@ -233,9 +214,10 @@ public record SpellGeometry(Seal seal, double power, double radius) {
     }
 
     public double boltLength() {
-        return Math.min(24.0, (6.0 + 5.0 * this.power) * this.seal.reach());
+        return Math.min(MAX_RANGE, (6.0 + 5.0 * this.power) * this.seal.reach());
     }
 
+    /** How far from the middle a bolt leaves: side by side across the ring. */
     public static double boltLane(int bolt, int bolts, double ring) {
         return bolts < 2 ? 0.0 : 1.4 * ring * (bolt / (bolts - 1.0) - 0.5);
     }
