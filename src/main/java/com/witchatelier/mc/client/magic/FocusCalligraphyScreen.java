@@ -12,16 +12,22 @@ import com.witchatelier.core.magic.StrokePrecisionEvaluator.Sample;
 import com.witchatelier.core.magic.SymbolCatalog.Category;
 import com.witchatelier.core.magic.SymbolCatalog.Entry;
 import com.witchatelier.core.magic.SymbolShapes.Pixels;
-import com.witchatelier.core.magic.SymbolTrace.Pixel;
 import com.witchatelier.mc.client.magic.FocusModeController.TracePreview;
 import com.witchatelier.mc.magic.ChunkInkData;
 import com.witchatelier.mc.magic.FaceProjection;
 import com.witchatelier.mc.magic.FocusDrawing;
 import com.witchatelier.mc.magic.InkInventoryHelper;
 import com.witchatelier.mc.magic.InkNetwork;
+import com.witchatelier.mc.magic.OwnSeal;
 import com.witchatelier.mc.magic.PlayerMasteryData;
 import com.witchatelier.mc.magic.FaceProjection.PlaneHit;
 import com.witchatelier.mc.magic.InkInventoryHelper.InkSupply;
+import com.witchatelier.mc.magic.InkNetwork.ClearFaceInkPayload;
+import com.witchatelier.mc.magic.InkNetwork.InkStrokePayload;
+import com.witchatelier.mc.magic.InkNetwork.SealPagePayload;
+import com.witchatelier.mc.magic.InkNetwork.SubmitDrawingPayload;
+import com.witchatelier.mc.magic.InkNetwork.TraceSymbolPayload;
+import com.witchatelier.mc.magic.InkNetwork.SealPagePayload.Action;
 import com.witchatelier.mc.registry.ModAttachments;
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -31,11 +37,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -63,6 +72,7 @@ public final class FocusCalligraphyScreen extends Screen {
     private static final int CODEX_CELL = 22;
     private static final int CODEX_COLUMNS = 5;
     private static final int CODEX_LIST_Y = 84;
+    private static final int KEEP_H = 16;
     private static final int SCORE_INTERVAL_TICKS = 5;
     private static final int CODEX_LARGE_VIEW = 170;
     private static int codexPage = 0;
@@ -141,6 +151,15 @@ public final class FocusCalligraphyScreen extends Screen {
             Button.builder(versionLabel(), btn -> this.cycleVersion(1)).bounds(this.codexX() + 122 - 27, 43, 22, 12).build()
         );
         int pagerY = this.codexBottom() - 15;
+        this.addRenderableWidget(
+            Button.builder(
+                    Component.translatable("screen.witch_atelier.codex.keep"),
+                    btn -> ClientPacketDistributor.sendToServer(new SealPagePayload(Action.KEEP, 0, ""), new CustomPacketPayload[0])
+                )
+                .bounds(this.codexX() + 5, pagerY - 16, 112, 14)
+                .tooltip(Tooltip.create(Component.translatable("screen.witch_atelier.codex.keep.tooltip")))
+                .build()
+        );
         this.previousPageButton = this.addRenderableWidget(
             Button.builder(Component.literal("<"), btn -> codexPage--).bounds(this.codexX() + 5, pagerY, 16, 12).build()
         );
@@ -163,7 +182,7 @@ public final class FocusCalligraphyScreen extends Screen {
         int size = 2 * radius + 1;
         BitSet ink = new BitSet(size * size);
 
-        for (Pixel pixel : SymbolTrace.of("circle", radius, 0)) {
+        for (SymbolTrace.Pixel pixel : SymbolTrace.of("circle", radius, 0)) {
             ink.set((pixel.v() + radius) * size + pixel.u() + radius);
         }
 
@@ -171,12 +190,34 @@ public final class FocusCalligraphyScreen extends Screen {
     }
 
     private static Pixels art(Entry entry, int version) {
-        return entry == CIRCLE ? CIRCLE_ICON : SymbolShapes.versions(entry.id()).get(version);
+        OwnSeal own = ownSeal(entry);
+        if (own != null) {
+            return own.page().pattern().picture(version == 0 ? 22 : 44);
+        } else {
+            return entry == CIRCLE ? CIRCLE_ICON : SymbolShapes.versions(entry.id()).get(version);
+        }
+    }
+
+    private static List<OwnSeal> ownSeals() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player == null ? List.of() : ((PlayerMasteryData)player.getData(ModAttachments.PLAYER_MASTERY)).seals();
+    }
+
+    private static OwnSeal ownSeal(Entry entry) {
+        int index = OwnSeal.index(entry.id());
+        List<OwnSeal> seals = index < 0 ? List.of() : ownSeals();
+        return index < seals.size() && index >= 0 ? seals.get(index) : null;
     }
 
     private static List<Entry> codexEntries() {
         List<Entry> entries = new ArrayList<>();
         entries.add(CIRCLE);
+        List<OwnSeal> seals = ownSeals();
+
+        for (int i = 0; i < seals.size(); i++) {
+            entries.add(new Entry(OwnSeal.id(i), seals.get(i).page().title().getString(), Category.SIGN_UNCLASSIFIED, false));
+        }
+
         entries.addAll(FocusModeController.knownSymbols());
         return entries;
     }
@@ -194,7 +235,7 @@ public final class FocusCalligraphyScreen extends Screen {
     }
 
     private int codexPageSize() {
-        return 5 * Math.max(1, (this.codexBottom() - 17 - 40 - 84) / 22);
+        return 5 * Math.max(1, (this.codexBottom() - 17 - 16 - 40 - 84) / 22);
     }
 
     private int codexPageCount() {
@@ -232,16 +273,17 @@ public final class FocusCalligraphyScreen extends Screen {
         graphics.fill(x, 40, x + 122, bottom, -655301434);
         graphics.outline(x, 40, 122, bottom - 40, -4680134);
         List<Entry> entries = codexEntries();
-        Component title = Component.translatable("screen.witch_atelier.codex.title", entries.size() - 1, SymbolCatalog.size());
+        Component title = Component.translatable("screen.witch_atelier.codex.title", FocusModeController.knownSymbols().size(), SymbolCatalog.size());
         graphics.text(this.font, title, x + 6, 45, -12965352, false);
         Entry hovered = this.dragging ? this.pressedSymbol : this.codexSymbolAt(mx, my);
         Entry selected = FocusModeController.getSelectedSymbol();
         Entry shown = hovered != null ? hovered : selected;
         int textX = x + 44 + 11;
         if (shown != null) {
-            Pixels art = art(shown, codexVersion);
+            OwnSeal own = ownSeal(shown);
+            Pixels art = art(shown, own != null ? 1 : codexVersion);
             SymbolIcon.draw(graphics, art, x + 6, 57, 44, -12965352);
-            if (shown != CIRCLE && mx >= x + 6 && mx < x + 6 + 44 && my >= 57 && my < 101) {
+            if (shown != CIRCLE && own == null && mx >= x + 6 && mx < x + 6 + 44 && my >= 57 && my < 101) {
                 this.extractLargeView(graphics, art);
             }
 
@@ -258,7 +300,11 @@ public final class FocusCalligraphyScreen extends Screen {
                 this.font,
                 shown == CIRCLE
                     ? Component.translatable("screen.witch_atelier.codex.radius", circleRadius)
-                    : Component.translatable("screen.witch_atelier.codex.stage", progress.getStage(shown.id()), MasteryProgress.MAX_STAGE),
+                    : (
+                        own != null
+                            ? Component.translatable("screen.witch_atelier.codex.drawings", own.drawings())
+                            : Component.translatable("screen.witch_atelier.codex.stage", progress.getStage(shown.id()), MasteryProgress.MAX_STAGE)
+                    ),
                 textX,
                 92,
                 -7706070,
@@ -276,7 +322,7 @@ public final class FocusCalligraphyScreen extends Screen {
             int cellY = 124 + (i - first) / 5 * 22;
             if (entry == selected) {
                 graphics.fill(cellX, cellY, cellX + 22 - 1, cellY + 22 - 1, 1893312302);
-            } else if (entry == hovered) {
+            } else if (entry.equals(hovered)) {
                 graphics.fill(cellX, cellY, cellX + 22 - 1, cellY + 22 - 1, 947935776);
             }
 
@@ -303,9 +349,7 @@ public final class FocusCalligraphyScreen extends Screen {
         if (selected != null) {
             this.finishStroke();
             ClientPacketDistributor.sendToServer(
-                new InkNetwork.SubmitDrawingPayload(
-                    FocusModeController.anchorPos(), FocusModeController.anchorFace(), FocusModeController.drawingSize(), selected.id()
-                ),
+                new SubmitDrawingPayload(FocusModeController.anchorPos(), FocusModeController.anchorFace(), FocusModeController.drawingSize(), selected.id()),
                 new CustomPacketPayload[0]
             );
         }
@@ -348,7 +392,7 @@ public final class FocusCalligraphyScreen extends Screen {
 
         for (BlockPos pos : FocusDrawing.positions(FocusModeController.anchorPos(), face, FocusModeController.drawingSize())) {
             if (this.minecraft.level != null && ((ChunkInkData)this.minecraft.level.getChunkAt(pos).getData(ModAttachments.CHUNK_INK)).removeFace(pos, face)) {
-                ClientPacketDistributor.sendToServer(new InkNetwork.ClearFaceInkPayload(pos, face), new CustomPacketPayload[0]);
+                ClientPacketDistributor.sendToServer(new ClearFaceInkPayload(pos, face), new CustomPacketPayload[0]);
             }
         }
     }
@@ -477,7 +521,12 @@ public final class FocusCalligraphyScreen extends Screen {
     }
 
     private int tracedPixels(int total) {
-        return this.pressedSymbol == CIRCLE ? total : this.progress().tracedPixels(this.pressedSymbol.id(), total);
+        OwnSeal own = ownSeal(this.pressedSymbol);
+        if (own != null) {
+            return own.tracedPixels();
+        } else {
+            return this.pressedSymbol == CIRCLE ? total : this.progress().tracedPixels(this.pressedSymbol.id(), total);
+        }
     }
 
     private static int fittingRadius(int originU, int originV) {
@@ -495,7 +544,10 @@ public final class FocusCalligraphyScreen extends Screen {
             int originU = pixelOf(hit.planeU());
             int originV = pixelOf(hit.planeV());
             int size = this.pressedSymbol == CIRCLE ? fittingRadius(originU, originV) : codexVersion;
-            List<Pixel> path = SymbolTrace.at(this.pressedSymbol.id(), size, planeAngle());
+            OwnSeal own = ownSeal(this.pressedSymbol);
+            List<SymbolTrace.Pixel> path = own != null
+                ? own.page().pattern().turned(planeAngle() / 27720).path()
+                : SymbolTrace.at(this.pressedSymbol.id(), size, planeAngle());
             FocusModeController.setTracePreview(new TracePreview(path, this.tracedPixels(path.size()), size, originU, originV));
         }
     }
@@ -512,7 +564,10 @@ public final class FocusCalligraphyScreen extends Screen {
         }
 
         int radius = circle && preview != null ? preview.size() : circleRadius;
-        int total = circle ? SymbolTrace.of("circle", radius, 0).size() : art(this.pressedSymbol, codexVersion).ink().cardinality();
+        OwnSeal own = ownSeal(this.pressedSymbol);
+        int total = own != null
+            ? own.page().pattern().path().size()
+            : (circle ? SymbolTrace.of("circle", radius, 0).size() : art(this.pressedSymbol, codexVersion).ink().cardinality());
         int drawn = this.tracedPixels(total);
         Component status;
         if (circle) {
@@ -523,16 +578,20 @@ public final class FocusCalligraphyScreen extends Screen {
                 String.format(Locale.ROOT, "%.1f", drawn / 120.0)
             );
         } else if (drawn == 0) {
-            status = Component.translatable("screen.witch_atelier.trace.unknown");
+            status = Component.translatable(own != null ? "screen.witch_atelier.trace.unknown_seal" : "screen.witch_atelier.trace.unknown");
         } else {
             status = Component.translatable(
                 "screen.witch_atelier.trace.status",
                 drawn * 100 / total,
-                String.format(Locale.ROOT, "%.1f", drawn / this.progress().traceSpeed(this.pressedSymbol.id()))
+                String.format(Locale.ROOT, "%.1f", drawn / (own != null ? own.traceSpeed() : this.progress().traceSpeed(this.pressedSymbol.id())))
             );
         }
 
-        Component angle = Component.translatable("screen.witch_atelier.trace.angle", turnParts, String.format(Locale.ROOT, "%.0f", Turn.degrees(dragAngle)));
+        Component angle = Component.translatable(
+            "screen.witch_atelier.trace.angle",
+            own != null ? 4 : turnParts,
+            String.format(Locale.ROOT, "%.0f", Turn.degrees(own != null ? dragAngle / 27720 * 27720 : dragAngle))
+        );
         if (!circle) {
             status = Component.empty().append(status).append("  •  ").append(angle);
         }
@@ -546,7 +605,9 @@ public final class FocusCalligraphyScreen extends Screen {
         }
 
         int color = drawn == 0 ? -30086 : -1510913;
-        Component help = Component.translatable(circle ? "screen.witch_atelier.trace.help_circle" : "screen.witch_atelier.trace.help");
+        Component help = Component.translatable(
+            circle ? "screen.witch_atelier.trace.help_circle" : (own != null ? "screen.witch_atelier.trace.help_seal" : "screen.witch_atelier.trace.help")
+        );
         int width = Math.max(this.font.width(status), this.font.width(help)) + 10;
         int left = Math.clamp(mx - width / 2, 4, Math.max(4, this.width - width - 4));
         int top = 40;
@@ -567,7 +628,7 @@ public final class FocusCalligraphyScreen extends Screen {
         TracePreview preview = FocusModeController.getTracePreview();
         if (preview != null && preview.drawn() > 0) {
             ClientPacketDistributor.sendToServer(
-                new InkNetwork.TraceSymbolPayload(
+                new TraceSymbolPayload(
                     FocusModeController.anchorPos(),
                     FocusModeController.anchorFace(),
                     this.pressedSymbol.id(),
@@ -644,13 +705,13 @@ public final class FocusCalligraphyScreen extends Screen {
         if (this.pressedSymbol != null && event.isLeftMouse()) {
             if (this.dragging) {
                 this.dropSymbol();
-            } else if (this.pressedSymbol == CIRCLE) {
-                this.pressedSymbol = null;
-            } else {
+            } else if (this.pressedSymbol != CIRCLE && OwnSeal.index(this.pressedSymbol.id()) < 0) {
                 FocusModeController.toggleSelectedSymbol(this.pressedSymbol.id());
                 this.pressedSymbol = null;
                 this.updateLiveScore();
                 this.refreshCodexButtons();
+            } else {
+                this.pressedSymbol = null;
             }
 
             return true;
@@ -673,6 +734,8 @@ public final class FocusCalligraphyScreen extends Screen {
                 FocusModeController.adjustZoom(scrollY);
             } else if (this.pressedSymbol == CIRCLE) {
                 changeRadius(this.wheelStep("radius", amount, 30L));
+            } else if (OwnSeal.index(this.pressedSymbol.id()) >= 0) {
+                dragAngle = Turn.wrap((dragAngle / 27720 - this.wheelStep("turn", amount, 180L)) * 27720);
             } else if (resize) {
                 this.cycleVersion(this.wheelStep("size", amount, 180L));
             } else if (cut) {
@@ -863,8 +926,7 @@ public final class FocusCalligraphyScreen extends Screen {
         for (java.util.Map.Entry<BlockPos, Set<Integer>> entry : this.pendingPixels.entrySet()) {
             int[] pixels = entry.getValue().stream().mapToInt(Integer::intValue).toArray();
             ClientPacketDistributor.sendToServer(
-                new InkNetwork.InkStrokePayload(entry.getKey(), FocusModeController.anchorFace(), pixels, this.strokeErasing, precision),
-                new CustomPacketPayload[0]
+                new InkStrokePayload(entry.getKey(), FocusModeController.anchorFace(), pixels, this.strokeErasing, precision), new CustomPacketPayload[0]
             );
         }
 

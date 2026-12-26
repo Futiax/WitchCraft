@@ -94,6 +94,18 @@ public record SpellGeometry(Seal seal, double power, double radius) {
         return spikes;
     }
 
+    public double plateauRadius() {
+        return Math.min(4.0, this.radius * this.seal.expansion()) + 0.45;
+    }
+
+    public int pillarHeight() {
+        return Math.min(12, (int)Math.round(this.columnLength() / 2.0));
+    }
+
+    public int ribbonLength() {
+        return (int)Math.min(24.0, Math.round((4.0 + 4.0 * this.power) * this.seal.stretch()));
+    }
+
     public int bridgeLength() {
         return (int)Math.round(this.columnLength());
     }

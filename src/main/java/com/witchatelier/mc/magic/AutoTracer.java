@@ -5,9 +5,10 @@ import com.witchatelier.core.magic.InkType;
 import com.witchatelier.core.magic.MasteryProgress;
 import com.witchatelier.core.magic.SymbolShapes;
 import com.witchatelier.core.magic.SymbolTrace;
-import com.witchatelier.core.magic.SymbolTrace.Pixel;
+import com.witchatelier.core.magic.Turn;
 import com.witchatelier.mc.item.MagicPenItem;
 import com.witchatelier.mc.magic.InkInventoryHelper.InkSupply;
+import com.witchatelier.mc.magic.InkNetwork.TraceSymbolPayload;
 import com.witchatelier.mc.magic.spell.JoinedFeet;
 import com.witchatelier.mc.magic.spell.SealManager;
 import com.witchatelier.mc.registry.ModAttachments;
@@ -34,29 +35,43 @@ public final class AutoTracer {
     private static final int MAX_QUEUED = 8;
     private static final double MAX_DISTANCE_SQR = 100.0;
     private static final int MAX_CELLS = 4;
-    private static final int PIXELS_PER_INK = 4;
+    static final int PIXELS_PER_INK = 4;
     private static final Map<UUID, Deque<AutoTracer.Job>> JOBS = new HashMap<>();
 
     private AutoTracer() {
     }
 
-    public static void start(ServerPlayer player, InkNetwork.TraceSymbolPayload request) {
+    public static void start(ServerPlayer player, TraceSymbolPayload request) {
         PlayerMasteryData data = (PlayerMasteryData)player.getData(ModAttachments.PLAYER_MASTERY);
         String symbolId = request.symbolId();
-        boolean circle = "circle".equals(symbolId);
-        if ((circle || SymbolShapes.has(symbolId) && data.isKnown(symbolId)) && canReach(player, request.anchor())) {
-            MasteryProgress progress = data.progress();
-            List<Pixel> path = SymbolTrace.at(symbolId, request.version(), request.angle());
-            int drawn = circle ? path.size() : progress.tracedPixels(symbolId, path.size());
-            if (drawn != 0) {
-                Deque<AutoTracer.Job> jobs = JOBS.computeIfAbsent(player.getUUID(), k -> new ArrayDeque<>());
-                if (jobs.size() < 8) {
-                    double speed = circle ? 120.0 : progress.traceSpeed(symbolId);
-                    double completeness = circle ? 1.0 : progress.traceCompleteness(symbolId);
-                    jobs.add(
-                        new AutoTracer.Job(player.level(), request, List.copyOf(path.subList(0, drawn)), speed / 20.0, (int)Math.round(completeness * 100.0))
-                    );
-                }
+        int own = OwnSeal.index(symbolId);
+        if (own >= 0) {
+            if (own < data.seals().size() && canReach(player, request.anchor())) {
+                OwnSeal seal = data.seals().get(own);
+                List<SymbolTrace.Pixel> path = seal.page().pattern().turned(Turn.wrap(request.angle()) / 27720).path();
+                queue(player, new AutoTracer.Job(player.level(), request, path.subList(0, seal.tracedPixels()), seal.traceSpeed() / 20.0, 100, true));
+            }
+        } else {
+            boolean circle = "circle".equals(symbolId);
+            if ((circle || SymbolShapes.has(symbolId) && data.isKnown(symbolId)) && canReach(player, request.anchor())) {
+                MasteryProgress progress = data.progress();
+                List<SymbolTrace.Pixel> path = SymbolTrace.at(symbolId, request.version(), request.angle());
+                int drawn = circle ? path.size() : progress.tracedPixels(symbolId, path.size());
+                double speed = circle ? 120.0 : progress.traceSpeed(symbolId);
+                double completeness = circle ? 1.0 : progress.traceCompleteness(symbolId);
+                queue(
+                    player,
+                    new AutoTracer.Job(player.level(), request, List.copyOf(path.subList(0, drawn)), speed / 20.0, (int)Math.round(completeness * 100.0), false)
+                );
+            }
+        }
+    }
+
+    private static void queue(ServerPlayer player, AutoTracer.Job job) {
+        if (!job.path.isEmpty()) {
+            Deque<AutoTracer.Job> jobs = JOBS.computeIfAbsent(player.getUUID(), k -> new ArrayDeque<>());
+            if (jobs.size() < 8) {
+                jobs.add(job);
             }
         }
     }
@@ -102,7 +117,7 @@ public final class AutoTracer {
             }
 
             job.due--;
-            Pixel pixel = job.path.get(job.next++);
+            SymbolTrace.Pixel pixel = job.path.get(job.next++);
             BlockPos pos = SoleInk.isSole(job.anchor)
                 ? paintSole(player, job.originU + pixel.u(), job.originV + pixel.v(), supply.inkType())
                 : paint(job.level, job.anchor, job.face, job.originU + pixel.u(), job.originV + pixel.v(), supply.inkType());
@@ -118,6 +133,7 @@ public final class AutoTracer {
             if (!SoleInk.isSole(pos)) {
                 InkFaceGrid grid = ((ChunkInkData)job.level.getChunkAt(pos).getData(ModAttachments.CHUNK_INK)).getFace(pos, job.face);
                 grid.mergePrecision(job.precision);
+                grid.setCopied(grid.isCopied() || job.seal);
                 InkNetwork.broadcastFaceUpdate(job.level, pos, job.face, grid);
                 SealManager.onInkChanged(job.level, pos, job.face, player);
             }
@@ -126,10 +142,10 @@ public final class AutoTracer {
         return inked;
     }
 
-    public static boolean drawAtOnce(ServerPlayer player, BlockPos anchor, Direction face, int originU, int originV, List<Pixel> path) {
+    public static boolean drawAtOnce(ServerPlayer player, BlockPos anchor, Direction face, int originU, int originV, List<SymbolTrace.Pixel> path) {
         ServerLevel level = player.level();
 
-        for (Pixel pixel : path) {
+        for (SymbolTrace.Pixel pixel : path) {
             BlockPos pos = blockAt(level, anchor, face, originU + pixel.u(), originV + pixel.v());
             InkFaceGrid grid = pos == null ? null : ((ChunkInkData)level.getChunkAt(pos).getData(ModAttachments.CHUNK_INK)).getFace(pos, face);
             if (pos == null || grid != null && !grid.isEmpty()) {
@@ -139,7 +155,7 @@ public final class AutoTracer {
 
         Set<BlockPos> changed = new LinkedHashSet<>();
 
-        for (Pixel pixel : path) {
+        for (SymbolTrace.Pixel pixel : path) {
             BlockPos pos = paint(level, anchor, face, originU + pixel.u(), originV + pixel.v(), InkType.SILVERWOOD);
             if (pos != null) {
                 changed.add(pos);
@@ -147,7 +163,9 @@ public final class AutoTracer {
         }
 
         for (BlockPos pos : changed) {
-            InkNetwork.broadcastFaceUpdate(level, pos, face, ((ChunkInkData)level.getChunkAt(pos).getData(ModAttachments.CHUNK_INK)).getFace(pos, face));
+            InkFaceGrid grid = ((ChunkInkData)level.getChunkAt(pos).getData(ModAttachments.CHUNK_INK)).getFace(pos, face);
+            grid.setCopied(true);
+            InkNetwork.broadcastFaceUpdate(level, pos, face, grid);
             SealManager.onInkChanged(level, pos, face, player);
         }
 
@@ -204,14 +222,15 @@ public final class AutoTracer {
         final Direction face;
         final int originU;
         final int originV;
-        final List<Pixel> path;
+        final List<SymbolTrace.Pixel> path;
         final double pixelsPerTick;
         final int precision;
+        final boolean seal;
         double due;
         int next;
         int unpaid;
 
-        Job(ServerLevel level, InkNetwork.TraceSymbolPayload request, List<Pixel> path, double pixelsPerTick, int precision) {
+        Job(ServerLevel level, TraceSymbolPayload request, List<SymbolTrace.Pixel> path, double pixelsPerTick, int precision, boolean seal) {
             this.level = level;
             this.anchor = request.anchor();
             this.face = request.face();
@@ -220,6 +239,7 @@ public final class AutoTracer {
             this.path = path;
             this.pixelsPerTick = pixelsPerTick;
             this.precision = precision;
+            this.seal = seal;
         }
     }
 }

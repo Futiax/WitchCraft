@@ -7,7 +7,9 @@ import com.witchatelier.core.magic.spell.SpellGeometry;
 import com.witchatelier.core.magic.spell.SpellSign;
 import com.witchatelier.core.magic.spell.SpellVisual;
 import com.witchatelier.mc.magic.FaceProjection;
-import com.witchatelier.mc.magic.InkNetwork;
+import com.witchatelier.mc.magic.InkNetwork.SpellEndPayload;
+import com.witchatelier.mc.magic.InkNetwork.SpellVisualPayload;
+import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -107,6 +109,7 @@ public final class ActiveSeal {
     private @Nullable BlockState matterBehind;
     private boolean barren;
     private int spikeRow;
+    private int layers;
     private boolean done;
     private int bridgeRow;
     private @Nullable Vec3 bridgeWay;
@@ -117,6 +120,8 @@ public final class ActiveSeal {
     private final SpellMatter matter;
     private final SpellTricks tricks;
     private final Renewal renewal;
+    private final Resizing resizing;
+    private final Ribbon ribbon;
     private final Set<UUID> touched = new HashSet<>();
     private boolean undone;
     private boolean asleep;
@@ -147,6 +152,8 @@ public final class ActiveSeal {
         this.matter = new SpellMatter(this.influence, caster, pos -> this.isOn(pos, side));
         this.tricks = new SpellTricks(this);
         this.renewal = new Renewal(this);
+        this.resizing = new Resizing(this);
+        this.ribbon = new Ribbon(this);
     }
 
     public Seal seal() {
@@ -179,6 +186,22 @@ public final class ActiveSeal {
 
     int age() {
         return this.age;
+    }
+
+    int id() {
+        return this.id;
+    }
+
+    SpellGeometry geometry() {
+        return this.geometry;
+    }
+
+    @Nullable ServerPlayer wearer() {
+        return this.wearer;
+    }
+
+    boolean isSpared(Entity entity) {
+        return this.isWrapped(entity) || this.seal.count(SpellSign.SELECTION) > 0 && !isThreat(entity) || !this.covers(middle(entity));
     }
 
     Renewal renewal() {
@@ -360,6 +383,8 @@ public final class ActiveSeal {
             }
 
             this.tricks.everyTick(level);
+            this.resizing.tick(level);
+            this.ribbon.tick(level);
             if (this.age % 2 != 0) {
                 return true;
             }
@@ -378,14 +403,16 @@ public final class ActiveSeal {
             if (exhaust != null) {
                 this.blow(level, touching, exhaust, this.exhaustLength(), this.exhaustWidth());
             } else {
-                label88:
+                label90:
                 switch (this.seal.form()) {
                     case CRUSH:
                         this.particles(level, this.center, 1, this.radius * 0.6);
                         break;
                     case DISPERSION:
                     case RAW:
-                        this.disperse(level, touching);
+                        if (this.seal.feat() != Seal.Feat.RIBBON) {
+                            this.disperse(level, touching);
+                        }
                         break;
                     case LEVITATION:
                         this.levitate(level, touching);
@@ -397,21 +424,21 @@ public final class ActiveSeal {
                         switch (this.seal.overflow()) {
                             case NONE:
                                 this.column(level, touching);
-                                break label88;
+                                break label90;
                             case HELD:
                                 this.radiate(level, touching);
-                                break label88;
+                                break label90;
                             case WALL:
                                 this.wall(level, touching);
-                                break label88;
+                                break label90;
                             case SURGE:
                                 this.surge(level, touching);
-                                break label88;
+                                break label90;
                             case SPIKES:
                                 this.growSpikes(level);
                                 this.radiate(level, touching);
                             default:
-                                break label88;
+                                break label90;
                         }
                     case PULL:
                         this.pull(level, touching);
@@ -469,6 +496,8 @@ public final class ActiveSeal {
 
     private void withdraw(ServerLevel level) {
         this.renewal.finish(level);
+        this.resizing.release();
+        this.ribbon.release();
         List<Entry<BlockPos, BlockState[]>> blocks = List.copyOf(this.conjured.entrySet());
 
         for (int i = blocks.size() - 1; i >= 0; i--) {
@@ -483,6 +512,7 @@ public final class ActiveSeal {
         this.conjured.clear();
         this.bridgeRow = 0;
         this.spikeRow = 0;
+        this.layers = 0;
     }
 
     void discharge(ServerLevel level) {
@@ -508,14 +538,14 @@ public final class ActiveSeal {
             this.center.y,
             this.center.z,
             96.0,
-            new InkNetwork.SpellVisualPayload(this.id, this.wearer == null ? -1 : this.wearer.getId(), this.center, this.side, this.age, this.shape()),
+            new SpellVisualPayload(this.id, this.wearer == null ? -1 : this.wearer.getId(), this.center, this.side, this.age, this.shape()),
             new CustomPacketPayload[0]
         );
     }
 
     private void hide(ServerLevel level) {
         PacketDistributor.sendToPlayersNear(
-            level, null, this.center.x, this.center.y, this.center.z, 144.0, new InkNetwork.SpellEndPayload(this.id), new CustomPacketPayload[0]
+            level, null, this.center.x, this.center.y, this.center.z, 144.0, new SpellEndPayload(this.id), new CustomPacketPayload[0]
         );
     }
 
@@ -955,10 +985,14 @@ public final class ActiveSeal {
 
     private void column(ServerLevel level, boolean touching) {
         double length = this.geometry.columnLength();
-        if (this.seal.element() == SpellElement.EARTH) {
-            this.growPillar(level, length);
-        } else {
+        if (this.seal.element() != SpellElement.EARTH) {
             this.blow(level, touching, this.aim, length, this.beam);
+        } else {
+            if (this.seal.feat() == Seal.Feat.PLATEAU && this.wearer == null) {
+                this.raiseGround(level);
+            } else {
+                this.growPillar(level, length);
+            }
         }
     }
 
@@ -1555,25 +1589,64 @@ public final class ActiveSeal {
 
     private void growPillar(ServerLevel level, double length) {
         int height = (int)this.conjured.values().stream().filter(change -> !change[0].isAir()).count();
-        if (this.age % 4 == 0 && height < Math.min(12, (int)Math.round(length / 2.0))) {
+        if (this.age % 4 == 0 && height < this.geometry.pillarHeight()) {
             BlockPos pos = BlockPos.containing(this.center.add(this.normal.scale(0.4)).add(this.aim.scale(this.wearer == null ? height : 0.0)));
             if (level.getBlockState(pos).isAir()) {
-                for (Entity entity : near(level, new AABB(pos), e -> true)) {
-                    Vec3 to = entity.position().add(0.0, pos.getY() + 1.0 - entity.getY(), 0.0);
-                    if (!level.noCollision(entity, entity.getBoundingBox().move(to.subtract(entity.position())))) {
-                        return;
-                    }
-
-                    entity.teleportTo(to.x, to.y, to.z);
+                if (liftFrom(level, new AABB(pos))) {
+                    this.conjure(level, pos, this.ground());
+                    level.levelEvent(2014, pos, net.minecraft.world.level.block.Block.getId(this.ground()));
                 }
-
-                this.conjure(level, pos, this.ground());
-                level.levelEvent(2014, pos, net.minecraft.world.level.block.Block.getId(this.ground()));
             }
         }
     }
 
-    private BlockState ground() {
+    private static boolean liftFrom(ServerLevel level, AABB blocks) {
+        for (Entity entity : near(level, blocks, e -> true)) {
+            Vec3 to = entity.position().add(0.0, blocks.maxY - entity.getY(), 0.0);
+            if (!level.noCollision(entity, entity.getBoundingBox().move(to.subtract(entity.position())))) {
+                return false;
+            }
+
+            entity.teleportTo(to.x, to.y, to.z);
+        }
+
+        return true;
+    }
+
+    private void raiseGround(ServerLevel level) {
+        if (this.age % 4 == 0 && this.layers < this.geometry.pillarHeight()) {
+            double radius = this.geometry.plateauRadius();
+            BlockPos middle = BlockPos.containing(this.center.add(this.normal.scale(0.4 + this.layers)));
+            int r = (int)Math.ceil(radius);
+            List<BlockPos> layer = new ArrayList<>();
+
+            for (int u = -r; u <= r; u++) {
+                for (int v = -r; v <= r; v++) {
+                    BlockPos pos = BlockPos.containing(Vec3.atCenterOf(middle).add(this.uAxis.scale(u)).add(this.vAxis.scale(v)));
+                    Vec3 offset = Vec3.atCenterOf(pos).subtract(this.center);
+                    if (offset.subtract(this.normal.scale(offset.dot(this.normal))).length() <= radius
+                        && level.isLoaded(pos)
+                        && level.getBlockState(pos).isAir()) {
+                        layer.add(pos);
+                    }
+                }
+            }
+
+            if (!layer.isEmpty() && level.getBlockState(middle).isAir()) {
+                for (BlockPos pos : layer) {
+                    if (!liftFrom(level, new AABB(pos))) {
+                        return;
+                    }
+                }
+
+                layer.forEach(posx -> this.conjure(level, posx, this.ground()));
+                this.layers++;
+                level.levelEvent(2014, middle, net.minecraft.world.level.block.Block.getId(this.ground()));
+            }
+        }
+    }
+
+    BlockState ground() {
         return this.matterBehind != null
             ? this.matterBehind
             : (this.seal.element() == SpellElement.BRIDGE ? Blocks.GLASS : Blocks.PACKED_ICE).defaultBlockState();
@@ -1590,7 +1663,7 @@ public final class ActiveSeal {
         }
     }
 
-    private void conjure(ServerLevel level, BlockPos pos, BlockState state) {
+    void conjure(ServerLevel level, BlockPos pos, BlockState state) {
         BlockState before = level.isLoaded(pos) ? level.getBlockState(pos) : null;
         if (before != null && before.isAir() && level.isInWorldBounds(pos)) {
             BlockState[] earlier = this.conjured.get(pos);
@@ -1623,6 +1696,7 @@ public final class ActiveSeal {
             }
             case DOORWAY -> true;
             case REPETITION -> entity instanceof ItemEntity;
+            case SELECTION -> true;
             case FLOWER, WATER_DRAGON_FLOWER, LIGHT_FLOWER, WATER_ROSE -> entity instanceof Animal || entity instanceof WaterAnimal;
             case FIRE, SMOKE -> entity.isOnFire() || entity.fireImmune();
             case LIGHT, FLICKER -> entity.isCurrentlyGlowing();
@@ -1654,7 +1728,7 @@ public final class ActiveSeal {
             case GUIDANCE, BRIDGE, LIGHT, FLICKER -> ParticleTypes.END_ROD;
             case CALLING -> ParticleTypes.NOTE;
             case DOORWAY -> ParticleTypes.REVERSE_PORTAL;
-            case REPETITION -> ParticleTypes.ENCHANT;
+            case REPETITION, SELECTION -> ParticleTypes.ENCHANT;
             case FLOWER, LIGHT_FLOWER, PURIFICATION -> ParticleTypes.HAPPY_VILLAGER;
             case FIRE -> ParticleTypes.FLAME;
             case SMOKE -> ParticleTypes.LARGE_SMOKE;
@@ -1673,7 +1747,7 @@ public final class ActiveSeal {
             case CALLING -> SoundEvents.BELL_BLOCK;
             case BRIDGE -> SoundEvents.AMETHYST_BLOCK_RESONATE;
             case DOORWAY -> SoundEvents.CHORUS_FRUIT_TELEPORT;
-            case REPETITION -> SoundEvents.AMETHYST_BLOCK_CHIME;
+            case REPETITION, SELECTION -> SoundEvents.AMETHYST_BLOCK_CHIME;
             case FLOWER, LIGHT_FLOWER, PURIFICATION -> SoundEvents.AMETHYST_BLOCK_CHIME;
             case FIRE -> SoundEvents.FIRECHARGE_USE;
             case SMOKE -> SoundEvents.FIRE_EXTINGUISH;

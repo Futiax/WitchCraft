@@ -208,6 +208,7 @@ public record Influence(
             case BRIDGE:
             case DOORWAY:
             case REPETITION:
+            case SELECTION:
         }
     }
 

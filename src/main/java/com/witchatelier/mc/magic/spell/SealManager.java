@@ -5,10 +5,12 @@ import com.witchatelier.core.magic.InkType;
 import com.witchatelier.core.magic.spell.Seal;
 import com.witchatelier.core.magic.spell.SealReader;
 import com.witchatelier.core.magic.spell.SpellElement;
+import com.witchatelier.core.magic.spell.SealReader.Found;
 import com.witchatelier.mc.magic.ChunkInkData;
 import com.witchatelier.mc.magic.FaceProjection;
 import com.witchatelier.mc.magic.InkNetwork;
 import com.witchatelier.mc.magic.InkSurface;
+import com.witchatelier.mc.magic.SealBook;
 import com.witchatelier.mc.magic.ChunkInkData.FaceKey;
 import com.witchatelier.mc.registry.ModAttachments;
 import java.util.ArrayDeque;
@@ -23,6 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Map.Entry;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -180,7 +183,10 @@ public final class SealManager {
     }
 
     private static void read(ServerLevel level, SealManager.Drawing drawing, ServerPlayer player, List<ActiveSeal> seals) {
-        for (SealReader.Found found : SealReader.find(drawing.ink(), drawing.width(), drawing.height())) {
+        List<Found> all = SealReader.find(drawing.ink(), drawing.width(), drawing.height());
+        Component news = null;
+
+        for (Found found : all) {
             Seal seal = found.seal();
             Map<BlockPos, BitSet> around = drawing.byBlock(found.around());
             Map<BlockPos, BitSet> ring = drawing.byBlock(seal.ring());
@@ -215,10 +221,18 @@ public final class SealManager {
                         }
                     } else {
                         active.start(level);
-                        tell(player, describe(active));
+                        news = describe(active);
+                        tell(player, news);
                     }
                 }
             }
+        }
+
+        if (news != null && !(player instanceof FakePlayer)) {
+            List<InkFaceGrid> grids = drawing.blocks().stream().map(pos -> inkOn(level, pos, drawing.side())).filter(Objects::nonNull).toList();
+            Component practice = SealBook.onClosed(player, drawing.side(), all, drawing.width(), grids.stream().anyMatch(InkFaceGrid::isCopied));
+            grids.forEach(grid -> grid.setCopied(true));
+            tell(player, Component.empty().append(news).append(practice));
         }
     }
 
@@ -237,6 +251,11 @@ public final class SealManager {
         }
 
         MutableComponent name = Component.translatable("spell.witch_atelier.element." + seal.element().symbolId());
+        if (seal.feat() != null) {
+            name.append(" + ").append(Component.translatable("spell.witch_atelier.feat." + seal.feat().name().toLowerCase(Locale.ROOT)));
+            return active(name, seal);
+        }
+
         String form = seal.form().name().toLowerCase(Locale.ROOT);
         name.append(" + ").append(Component.translatable("spell.witch_atelier.form." + form));
         if (seal.reversed()) {
@@ -247,6 +266,10 @@ public final class SealManager {
             name.append(" (~" + Math.round(temperature / 10.0F) * 10 + " °C)");
         }
 
+        return active(name, seal);
+    }
+
+    private static Component active(Component name, Seal seal) {
         return Component.translatable("message.witch_atelier.seal.active", name, InkNetwork.formatPercent(Math.floor(seal.precision())))
             .withStyle(ChatFormatting.AQUA);
     }
@@ -291,6 +314,7 @@ public final class SealManager {
                 int size = 32;
                 pixels.stream().filter(i -> grid.pixelAt(i % size, i / size).fresh()).forEach(i -> grid.setPixel(i % size, i / size, InkType.SPENT));
                 if (!grid.hasFreshInk()) {
+                    grid.setCopied(false);
                     grid.setTraced(false);
                     grid.setPracticed(false);
                 }

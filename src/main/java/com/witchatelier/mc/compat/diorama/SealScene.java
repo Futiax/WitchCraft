@@ -2,7 +2,7 @@ package com.witchatelier.mc.compat.diorama;
 
 import com.diorama.api.DioramaScene;
 import com.diorama.api.DioramaSceneBuilder;
-import com.witchatelier.core.magic.SymbolTrace.Pixel;
+import com.witchatelier.core.magic.SymbolTrace;
 import com.witchatelier.core.magic.spell.Influence;
 import com.witchatelier.core.magic.spell.Seal;
 import com.witchatelier.core.magic.spell.SealSketch;
@@ -28,13 +28,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
-public record SealScene(DioramaScene blocks, List<Pixel> trace, SpellVisual.@Nullable Shape shape, Vec3 center, boolean grinds, int ground, boolean worn) {
+public record SealScene(
+    DioramaScene blocks, List<SymbolTrace.Pixel> trace, SpellVisual.@Nullable Shape shape, Vec3 center, boolean grinds, int ground, boolean worn
+) {
     static final int DRAWING = 6;
     static final int START = 50;
     static final int END = 170;
     private static final int TOTAL = 200;
     private static final int FELT = 25;
     private static final int BREAKS = 20;
+    private static final int RESIZING_STEPS = 10;
     static final double FLIGHT = 2.2;
     static final int TAKE_OFF = 54;
     static final int CLIMB = 36;
@@ -158,18 +161,37 @@ public record SealScene(DioramaScene blocks, List<Pixel> trace, SpellVisual.@Nul
                 }
             });
             if (solid && !bridge && seal.form() == Seal.Form.COLUMN && !seal.reversed()) {
-                int height = Math.min(6, (int)Math.round(new SpellGeometry(seal).columnLength() / 2.0));
+                SpellGeometry geometry = new SpellGeometry(seal);
+                int height = Math.min(6, geometry.pillarHeight());
+                double wide = seal.feat() == Seal.Feat.PLATEAU ? geometry.plateauRadius() : 0.0;
+                List<BlockPos> layer = BlockPos.betweenClosedStream(0, 0, 0, width - 1, 0, width - 1)
+                    .map(BlockPos::immutable)
+                    .filter(p -> Math.hypot(p.getX() - middle, p.getZ() - middle) <= wide)
+                    .toList();
 
                 for (int i = 0; i < height; i++) {
                     int y = 1 + i;
-                    events.put(54 + 4 * i, () -> scene.setBlock(middle, y, middle, conjured(seal, ground), true));
-                    events.put(170 + i, () -> scene.removeBlock(middle, y, middle));
+                    events.put(54 + 4 * i, () -> layer.forEach(p -> scene.setBlock(p.getX(), y, p.getZ(), conjured(seal, ground), true)));
+                    events.put(170 + i, () -> layer.forEach(p -> scene.removeBlock(p.getX(), y, p.getZ())));
                 }
             } else if (solid && seal.form() == Seal.Form.LEVITATION) {
                 int y = 1 + (int)Math.floor(1.5 + seal.power());
                 int r = Math.min(middle, (int)Math.floor(seal.power()));
                 events.put(54, () -> scene.fill(middle - r, y, middle - r, middle + r, y, middle + r, conjured(seal, ground), true));
                 events.put(170, () -> scene.fill(middle - r, y, middle - r, middle + r, y, middle + r, Blocks.AIR.defaultBlockState(), false));
+            }
+
+            if (seal.feat() == Seal.Feat.RIBBON) {
+                double[] way = seal.stretchWay();
+                double first = ring + 0.5;
+
+                for (int i = 0; i < new SpellGeometry(seal).ribbonLength(); i++) {
+                    BlockPos at = BlockPos.containing(center.add(way[0] * (first + i), 0.4, way[1] * (first + i)));
+                    if (at.getX() >= 0 && at.getZ() >= 0 && at.getX() < width && at.getZ() < width) {
+                        events.put(54 + 4 * i, () -> scene.setBlock(at.getX(), 1, at.getZ(), conjured(seal, ground), true));
+                        events.put(170 + i, () -> scene.removeBlock(at.getX(), 1, at.getZ()));
+                    }
+                }
             }
 
             for (int x = middle + beside + 1; spans && x < width - 1; x++) {
@@ -235,6 +257,17 @@ public record SealScene(DioramaScene blocks, List<Pixel> trace, SpellVisual.@Nul
                 if (mover.motion() == Motion.VANISH) {
                     Vec3 at = ItemPath.start(mover.motion(), angle(i), center, ring);
                     merge(events, 62, () -> scene.removeFloatingItem(id));
+                    merge(events, 176, () -> scene.floatingItem(id, at.x, at.y, at.z, mover.item(), 0.9F));
+                }
+
+                if (mover.motion() == Motion.GROW || mover.motion() == Motion.SHRINK) {
+                    Vec3 at = ItemPath.start(mover.motion(), angle(i), center, ring);
+
+                    for (int step = 1; step <= 10; step++) {
+                        float size = (float)(0.9 * Math.pow(seal.resizing(), step / 10.0));
+                        merge(events, 56 + 3 * step, () -> scene.floatingItem(id, at.x, at.y, at.z, mover.item(), size));
+                    }
+
                     merge(events, 176, () -> scene.floatingItem(id, at.x, at.y, at.z, mover.item(), 0.9F));
                 }
 

@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -39,7 +40,11 @@ public final class Demonstrations {
     public static List<Demonstration> of(String symbolId) {
         for (SpellElement element : SpellElement.values()) {
             if (element.symbolId().equals(symbolId)) {
-                return element(element);
+                return Arrays.stream(SpellSign.values())
+                    .filter(signx -> signx.symbolId().equals(symbolId))
+                    .findFirst()
+                    .map(signx -> Stream.concat(sign(signx).stream(), element(element).stream()).toList())
+                    .orElseGet(() -> element(element));
             }
         }
 
@@ -67,6 +72,10 @@ public final class Demonstrations {
 
         if (element == SpellElement.REPETITION) {
             return List.of(stage.show("renews", bare(id, 0)), stage.show("large", bare(id, 1)));
+        }
+
+        if (element == SpellElement.SELECTION) {
+            return List.of(stage.show("chosen", bare(id, 0)), grows());
         }
 
         all.add(stage.show("small", bare(id, 0)));
@@ -154,7 +163,11 @@ public final class Demonstrations {
                 stage(SpellElement.REPETITION).show("renews", signs("light", 0, id, 0, Facing.INWARDS, FACING_PAIR))
             );
             case STRENGTHENING -> modifier(stage(SpellElement.FIRE), "fire", id);
-            case EXPANSION -> modifier(stage(SpellElement.WATER), "water", id);
+            case EXPANSION -> Stream.concat(
+                    modifier(stage(SpellElement.WATER), "water", id).stream(),
+                    Stream.of(grows(), head(Motion.SHRINK).show("shrinks", signs("repetition", 0, id, 0, Facing.INWARDS, AROUND)))
+                )
+                .toList();
             case COOLING -> modifier(stage(SpellElement.WATER), "water", id);
             case IMMOBILITY -> modifier(head(Motion.OUT), head(Motion.PINNED), "wind", id);
             case GATHERING -> modifier(Demonstrations.Stage.EMPTY, cooked(), "fire", id);
@@ -239,11 +252,13 @@ public final class Demonstrations {
                             0.0,
                             0
                         )
-                    )
+                    ),
+                Demonstrations.Stage.EMPTY.show("plateau", mixed("earth", "columns", id))
             );
             case STRETCH -> List.of(
                 Demonstrations.Stage.EMPTY.show("without", signs("fire", 0, "columns", 0, Facing.INWARDS, FACING_PAIR)),
-                Demonstrations.Stage.EMPTY.show("with", mixed("fire", "columns", id))
+                Demonstrations.Stage.EMPTY.show("with", mixed("fire", "columns", id)),
+                Demonstrations.Stage.EMPTY.show("ribbon", signs("earth", 0, id, 0, Facing.INWARDS, new int[]{1}))
             );
             case CONCEALMENT -> modifier(head(Motion.STILL), head(Motion.VANISH), "light", id);
             case REFLECTION -> modifier(arrow(Motion.IN), arrow(Motion.TURNED_AWAY), "light", id);
@@ -486,9 +501,14 @@ public final class Demonstrations {
             );
             case WATER_ROSE -> stage(SpellElement.WATER);
             case PURIFICATION -> prop(Blocks.MOSSY_COBBLESTONE.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState(), i -> i.purity() > 0.0);
+            case SELECTION -> head(Motion.SPARED);
             case REPETITION -> prop(Blocks.BRICKS.defaultBlockState(), Blocks.BRICKS.defaultBlockState(), i -> false);
             case EARTH, LIGHT, SAND, SMOKE, FLICKER, GUIDANCE, BRIDGE -> Demonstrations.Stage.EMPTY;
         };
+    }
+
+    private static Demonstration grows() {
+        return head(Motion.GROW).show("grows", signs("selection", 0, "expansion", 0, Facing.INWARDS, AROUND));
     }
 
     private static Demonstrations.Stage prop(BlockState before, BlockState after, Predicate<Influence> changes) {

@@ -23,6 +23,7 @@ public enum SpellElement {
     BRIDGE("bridging"),
     DOORWAY("doorways"),
     REPETITION("repetition"),
+    SELECTION("selection"),
     FLOWER("flower"),
     WATER_DRAGON_FLOWER("flower_water_dragon"),
     LIGHT_FLOWER("flower_light"),
@@ -38,7 +39,7 @@ public enum SpellElement {
         return switch (this) {
             case FIRE, WATER, WIND, EARTH, LIGHT -> this;
             case ICE, WATER_DRAGON_FLOWER, WATER_ROSE -> WATER;
-            case LIGHTNING, PURIFICATION, FLICKER, SWORD, GUIDANCE, CALLING, BRIDGE, DOORWAY, REPETITION, FLOWER, LIGHT_FLOWER -> LIGHT;
+            case LIGHTNING, PURIFICATION, FLICKER, SWORD, GUIDANCE, CALLING, BRIDGE, DOORWAY, REPETITION, SELECTION, FLOWER, LIGHT_FLOWER -> LIGHT;
             case AIR, UPDRAFT, WHIRLWIND, SMOKE, CLOUD, WAVES -> WIND;
             case SAND -> EARTH;
         };

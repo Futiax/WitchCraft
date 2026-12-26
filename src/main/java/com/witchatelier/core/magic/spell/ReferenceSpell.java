@@ -305,10 +305,10 @@ public record ReferenceSpell(String id, SealSketch sketch, boolean exact, List<R
         DANCES(s -> s.seal().count(SpellSign.PUPPETS) > 0),
         COLLECTS(s -> s.seal().count(SpellSign.COLLECTION) > 0),
         COMBINES(s -> s.seals() > 1),
-        RIBBONS(null),
-        RAISES_GROUND(null),
-        GROWS(null),
-        SHRINKS(null),
+        RIBBONS(s -> s.seal().feat() == Seal.Feat.RIBBON),
+        RAISES_GROUND(s -> s.seal().feat() == Seal.Feat.PLATEAU),
+        GROWS(s -> s.seal().resizing() > 1.0),
+        SHRINKS(s -> s.seal().resizing() < 1.0),
         RENEWS(s -> s.seal().renews());
 
         private final @Nullable Predicate<ReferenceSpell.Sample> holds;

@@ -236,8 +236,41 @@ public record Seal(
         return this.element == null ? 1.0 : 0.4 + 0.6 * precision * precision;
     }
 
+    public Seal.@Nullable Feat feat() {
+        if (this.element == SpellElement.EARTH && this.form() == Seal.Form.RAW && this.count(SpellSign.STRETCH) > 0) {
+            return Seal.Feat.RIBBON;
+        } else if (this.element == SpellElement.EARTH && this.form() == Seal.Form.COLUMN && !this.reversed() && this.count(SpellSign.STABILITY) > 0) {
+            double[] aim = this.aim();
+            return Math.hypot(aim[0], aim[1]) < 0.5 ? Seal.Feat.PLATEAU : null;
+        } else if (this.count(SpellSign.EXPANSION) > 0) {
+            return this.element == SpellElement.SELECTION ? Seal.Feat.GROWTH : (this.element == SpellElement.REPETITION ? Seal.Feat.REDUCTION : null);
+        } else {
+            return null;
+        }
+    }
+
+    public double resizing() {
+        double times = Math.min(4.0, 1.0 + 0.25 * Math.min(4, this.count(SpellSign.EXPANSION)) * Math.sqrt(this.power()));
+        return this.feat() == Seal.Feat.GROWTH ? times : (this.feat() == Seal.Feat.REDUCTION ? 1.0 / times : 1.0);
+    }
+
+    public double[] stretchWay() {
+        double u = 0.0;
+        double v = 0.0;
+
+        for (Seal.Sign sign : this.signs) {
+            if (sign.type() == SpellSign.STRETCH) {
+                u += sign.u() - this.centerU;
+                v += sign.v() - this.centerV;
+            }
+        }
+
+        double length = Math.hypot(u, v);
+        return length < 0.1 * this.side ? new double[]{0.0, 0.0} : new double[]{u / length, v / length};
+    }
+
     public boolean renews() {
-        return this.element == SpellElement.REPETITION || this.element != null && this.count(SpellSign.REPETITION) > 0;
+        return this.feat() != Seal.Feat.REDUCTION && this.element == SpellElement.REPETITION || this.element != null && this.count(SpellSign.REPETITION) > 0;
     }
 
     public double power() {
@@ -301,18 +334,27 @@ public record Seal(
     }
 
     public boolean opposes(Seal other) {
-        return this.element != null
-            && this.element == other.element
-            && this.form() == other.form()
-            && this.form() != Seal.Form.CRUSH
-            && this.reversed() != other.reversed()
-            && Math.abs(this.spin()) < 0.5
-            && Math.abs(other.spin()) < 0.5
-            && Math.max(this.power(), other.power()) <= 1.25 * Math.min(this.power(), other.power());
+        return this.resizing() != 1.0 && other.resizing() != 1.0
+            ? this.resizing() > 1.0 != other.resizing() > 1.0 && Math.max(this.power(), other.power()) <= 1.25 * Math.min(this.power(), other.power())
+            : this.element != null
+                && this.element == other.element
+                && this.form() == other.form()
+                && this.form() != Seal.Form.CRUSH
+                && this.reversed() != other.reversed()
+                && Math.abs(this.spin()) < 0.5
+                && Math.abs(other.spin()) < 0.5
+                && Math.max(this.power(), other.power()) <= 1.25 * Math.min(this.power(), other.power());
     }
 
     public boolean sameSpell(Seal other) {
         return this.element == other.element && this.empty == other.empty && this.signs.equals(other.signs) && this.linked == other.linked;
+    }
+
+    public enum Feat {
+        RIBBON,
+        PLATEAU,
+        GROWTH,
+        REDUCTION;
     }
 
     public enum Form {

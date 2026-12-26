@@ -35,6 +35,7 @@ public final class SpellVisual {
     private static final SpellVisual.Palette GLASS = new SpellVisual.Palette(16777215, 14546687, 10476786, 6005705);
     private static final SpellVisual.Palette DOOR = new SpellVisual.Palette(16777215, 15326207, 11834357, 6176696);
     private static final SpellVisual.Palette PAST = new SpellVisual.Palette(16774876, 15257492, 11899478, 8018995);
+    private static final SpellVisual.Palette CHOICE = new SpellVisual.Palette(16777215, 15794130, 12906100, 7972922);
     private static final SpellVisual.Palette PETAL = new SpellVisual.Palette(16777215, 16767462, 16752059, 13063295);
     private static final SpellVisual.Palette WATER_PETAL = new SpellVisual.Palette(16777215, 13824511, 8833266, 4225476);
     private static final SpellVisual.Palette GOLDEN = new SpellVisual.Palette(16777215, 16773296, 16764764, 13666850);
@@ -125,6 +126,9 @@ public final class SpellVisual {
                     break;
                 case REPETITION:
                     var10001 = PAST;
+                    break;
+                case SELECTION:
+                    var10001 = CHOICE;
                     break;
                 case FLOWER:
                     var10001 = PETAL;

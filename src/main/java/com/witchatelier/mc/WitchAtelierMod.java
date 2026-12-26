@@ -5,37 +5,38 @@ import com.witchatelier.core.magic.SymbolMatcher;
 import com.witchatelier.mc.command.AtelierMasteryCommand;
 import com.witchatelier.mc.command.ReferenceSpellCommand;
 import com.witchatelier.mc.magic.AutoTracer;
-import com.witchatelier.mc.magic.InkMover;
+import com.witchatelier.mc.magic.SealBook;
 import com.witchatelier.mc.magic.InkNetwork;
+import com.witchatelier.mc.magic.InkMover;
 import com.witchatelier.mc.magic.InkServerEvents;
-import com.witchatelier.mc.magic.spell.JoinedFeet;
-import com.witchatelier.mc.magic.spell.Renewal;
-import com.witchatelier.mc.magic.spell.SealManager;
 import com.witchatelier.mc.registry.ModAttachments;
 import com.witchatelier.mc.registry.ModBlockEntities;
 import com.witchatelier.mc.registry.ModBlocks;
-import com.witchatelier.mc.registry.ModCreativeTabs;
 import com.witchatelier.mc.registry.ModDataComponents;
 import com.witchatelier.mc.registry.ModEntities;
+import com.witchatelier.mc.magic.spell.JoinedFeet;
+import com.witchatelier.mc.magic.spell.Renewal;
+import com.witchatelier.mc.magic.spell.SealManager;
+import com.witchatelier.mc.world.entity.IslandResidents;
+import com.witchatelier.mc.world.entity.TheftEvents;
+import com.witchatelier.mc.registry.ModCreativeTabs;
 import com.witchatelier.mc.registry.ModItems;
 import com.witchatelier.mc.registry.ModMobEffects;
 import com.witchatelier.mc.registry.ModStructures;
-import com.witchatelier.mc.registry.ModTreePlacers;
-import com.witchatelier.mc.registry.ModVillagers;
-import com.witchatelier.mc.world.entity.IslandResidents;
-import com.witchatelier.mc.world.entity.TheftEvents;
-import com.witchatelier.mc.world.structure.MageIslandWardEvents;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.util.Util;
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import com.witchatelier.mc.registry.ModTreePlacers;
+import com.witchatelier.mc.registry.ModVillagers;
+import com.witchatelier.mc.world.structure.MageIslandWardEvents;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import org.slf4j.Logger;
 
-@Mod("witch_atelier")
+@Mod(WitchAtelierMod.MOD_ID)
 public final class WitchAtelierMod {
     public static final String MOD_ID = "witch_atelier";
     public static final Logger LOGGER = LogUtils.getLogger();
@@ -55,13 +56,16 @@ public final class WitchAtelierMod {
         ModVillagers.POI_TYPES.register(modEventBus);
         ModVillagers.VILLAGER_PROFESSIONS.register(modEventBus);
         ModCreativeTabs.CREATIVE_TABS.register(modEventBus);
+
         modEventBus.addListener(InkNetwork::onRegisterPayloads);
         modEventBus.addListener(ModEntities::onCreateAttributes);
+
         NeoForge.EVENT_BUS.addListener(MageIslandWardEvents::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(MageIslandWardEvents::onSpawnPlacementCheck);
         NeoForge.EVENT_BUS.addListener(MageIslandWardEvents::onPositionCheck);
         NeoForge.EVENT_BUS.addListener(InkServerEvents::onChunkWatchSent);
         NeoForge.EVENT_BUS.addListener(InkServerEvents::onBlockBreak);
+        // Last, so that a move canceled by another mod leaves the ink alone
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, InkMover::onPistonPre);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, InkMover::onNeighborNotify);
         NeoForge.EVENT_BUS.addListener(InkServerEvents::onPlayerLoggedIn);
@@ -75,6 +79,7 @@ public final class WitchAtelierMod {
         NeoForge.EVENT_BUS.addListener(IslandResidents::onEntityTick);
         NeoForge.EVENT_BUS.addListener(AutoTracer::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(AutoTracer::onPlayerLoggedOut);
+        NeoForge.EVENT_BUS.addListener(SealBook::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(JoinedFeet::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(JoinedFeet::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(JoinedFeet::onServerStopping);
@@ -85,7 +90,9 @@ public final class WitchAtelierMod {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Renewal::onExplosion);
         NeoForge.EVENT_BUS.addListener(AtelierMasteryCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(ReferenceSpellCommand::onRegisterCommands);
+        // Otherwise the first symbol drawn askew would make the game wait
         NeoForge.EVENT_BUS.addListener(ServerStartingEvent.class, event -> CompletableFuture.runAsync(SymbolMatcher::prepare, Util.backgroundExecutor()));
+
         LOGGER.info("Initialized Witch Atelier (NeoForge 26.4.1)");
     }
 }
