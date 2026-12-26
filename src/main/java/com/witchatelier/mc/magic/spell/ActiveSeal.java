@@ -99,7 +99,8 @@ public final class ActiveSeal {
     private Map<BlockPos, BitSet> content;
     /** Rings around this one, or seals linked to it: it only works while they are whole. */
     private Map<BlockPos, BitSet> around = Map.of();
-    private final ServerPlayer caster;
+    /** Someone else once they died or came back: see {@link #isCaster}. */
+    private ServerPlayer caster;
     private final Vec3 normal;
     /** Where the spell is aimed: straight out of the surface, unless the signs pull it to one side. */
     private Vec3 aim;
@@ -173,7 +174,7 @@ public final class ActiveSeal {
         this.radius = this.geometry.radius();
         this.beam = this.geometry.beam();
         this.influence = Influence.of(seal);
-        this.matter = new SpellMatter(this.influence, caster, pos -> isOn(pos, side));
+        this.matter = new SpellMatter(this.influence, this::caster, pos -> seal.count(SpellSign.SELECTION) == 0 && isOn(pos, side));
         this.tricks = new SpellTricks(this);
         this.renewal = new Renewal(this);
         this.resizing = new Resizing(this);
@@ -350,6 +351,20 @@ public final class ActiveSeal {
         return this.caster;
     }
 
+    private boolean isCaster(Entity entity) {
+        return entity.getUUID().equals(this.caster.getUUID());
+    }
+
+    /** Whether that block is there through this spell. */
+    boolean holds(BlockPos pos) {
+        return this.conjured.containsKey(pos);
+    }
+
+    /** Something else was built there. */
+    void forget(BlockPos pos) {
+        this.conjured.remove(pos);
+    }
+
     boolean isOn(BlockPos pos, Direction side) {
         return side == this.side && (this.ring.containsKey(pos) || this.content.containsKey(pos) || this.around.containsKey(pos));
     }
@@ -360,7 +375,8 @@ public final class ActiveSeal {
 
     /** Its blocks have moved: it ends at the next tick. */
     void disturb() {
-        this.disturbed = true;
+        // Unless it is ending by itself, with whatever it grinds
+        this.disturbed |= !this.done;
     }
 
     /** Nothing here is made of its element: it waits. */
@@ -379,6 +395,9 @@ public final class ActiveSeal {
     /** @return false once the spell has nothing more to do */
     boolean tick(ServerLevel level) {
         this.age++;
+        if (this.caster.isRemoved() && level.getServer().getPlayerList().getPlayer(this.caster.getUUID()) instanceof ServerPlayer back) {
+            this.caster = back;
+        }
         if (this.seal.count(SpellSign.DETECTION) > 0 && !watch(level)) {
             return true;
         }
@@ -427,7 +446,9 @@ public final class ActiveSeal {
             follow(level);
         }
         Vec3 exhaust = exhaust();
-        if (exhaust != null) {
+        if (this.seal.count(SpellSign.DIAMOND) > 0) {
+            // Nothing of it comes out of the container
+        } else if (exhaust != null) {
             blow(level, touching, exhaust, exhaustLength(), exhaustWidth());
         } else if (this.ribbon.isDrawn()) {
             this.ribbon.act(level, touching);
@@ -458,7 +479,7 @@ public final class ActiveSeal {
             case RAIN -> rain(level, touching);
             case LAUNCH -> launch(level);
             case PROJECTION -> project(level, touching);
-            case ORB -> fill(level, this.center.add(this.normal.scale(this.geometry.orbRadius())), this.geometry.orbRadius(), touching);
+            case ORB -> fill(level, this.center.add(this.normal.scale(this.geometry.orbRadius())), this.geometry.orbRadius(), touching, true);
             case PARTITION -> wall(level, touching);
             case PIERCING -> shoot(level);
         }
@@ -496,13 +517,7 @@ public final class ActiveSeal {
         this.ribbon.release();
         List<Map.Entry<BlockPos, BlockState[]>> blocks = List.copyOf(this.conjured.entrySet());
         for (int i = blocks.size() - 1; i >= 0; i--) {
-            BlockPos pos = blocks.get(i).getKey();
-            BlockState made = blocks.get(i).getValue()[0];
-            BlockState now = level.getBlockState(pos);
-            // Water may have started to flow back into the air that took its place
-            if (now.is(made.getBlock()) || made.isAir() && now.is(Blocks.WATER)) {
-                level.setBlockAndUpdate(pos, blocks.get(i).getValue()[1]);
-            }
+            ConjuredBlocks.takeBack(level, blocks.get(i).getKey(), blocks.get(i).getValue()[0], blocks.get(i).getValue()[1]);
         }
         this.conjured.clear();
         this.bridgeRow = 0;
@@ -593,9 +608,7 @@ public final class ActiveSeal {
         List<BlockPos> lights = this.conjured.entrySet().stream().filter(entry -> entry.getValue()[0].is(Blocks.LIGHT)).map(Map.Entry::getKey).toList();
         for (BlockPos pos : lights) {
             BlockState[] change = this.conjured.remove(pos);
-            if (level.getBlockState(pos).is(Blocks.LIGHT)) {
-                level.setBlockAndUpdate(pos, change[1]);
-            }
+            ConjuredBlocks.takeBack(level, pos, change[0], change[1]);
         }
         return !lights.isEmpty();
     }
@@ -661,7 +674,7 @@ public final class ActiveSeal {
         switch (this.seal.form()) {
             case COLUMN -> {
                 if (this.seal.overflow() == Seal.Overflow.NONE) {
-                    speed = (0.35 + 0.35 * this.power) * force;
+                    speed = (0.35 + 0.35 * this.power) * this.seal.push() * force;
                 }
             }
             case LEVITATION -> {
@@ -679,8 +692,10 @@ public final class ActiveSeal {
             }
         }
         speed = Math.min(speed, 2.0) * way;
-        // Under a sole, the drawing faces the ground: it blows down and to the side its signs lean to, and its wearer goes the other way
-        return speed == 0.0 ? SoleThrust.NONE : new SoleThrust((float) (-aim.x() * speed), (float) (aim.y() * speed), (float) (aim.z() * speed), (float) ceiling);
+        // Under a sole, the drawing faces the ground: it blows down and to the side its signs lean to, and its wearer goes the other way.
+        // Levitation is no jet: it takes them where it points
+        double side = this.seal.form() == Seal.Form.LEVITATION ? -Math.abs(speed) : speed;
+        return speed == 0.0 ? SoleThrust.NONE : new SoleThrust((float) (-aim.x() * side), (float) (aim.y() * speed), (float) (aim.z() * side), (float) ceiling);
     }
 
     /** Whether it moves its wearer otherwise than the last time this was asked. */
@@ -752,7 +767,9 @@ public final class ActiveSeal {
             if (!near(level, around(reach), e -> e instanceof LivingEntity && e != this.wearer && (!only || isBorne(e))
                     && middle(e).distanceTo(this.center) <= reach + 1.0).isEmpty()) {
                 this.awakeUntil = this.age + STAYS_AWAKE;
-                if (this.asleep) {
+                if (this.undone) {
+                    this.asleep = false;
+                } else if (this.asleep) {
                     wake(level);
                 }
             } else if (!this.asleep && this.age > this.awakeUntil) {
@@ -786,7 +803,7 @@ public final class ActiveSeal {
             case PIERCING -> this.geometry.boltLength();
             default -> Math.max(6.0, this.geometry.columnLength());
         };
-        Vec3 target = nearest(level, reach, e -> e instanceof LivingEntity && e != this.caster);
+        Vec3 target = nearest(level, reach, e -> e instanceof LivingEntity && !isCaster(e));
         return target != null ? target : nearest(level, reach, e -> !(e instanceof LivingEntity));
     }
 
@@ -806,10 +823,13 @@ public final class ActiveSeal {
             Container container = container(level);
             if (container != null) {
                 this.matter.cookIn(level, container, this.center, TOUCH_INTERVAL);
+                if (this.seal.renews()) {
+                    SpellMatter.renewIn(level, container, this.center);
+                }
             }
             return;
         }
-        if (this.seal.count(SpellSign.AIR) > 0) {
+        if (this.seal.count(SpellSign.AIR) > 0 || this.seal.element() == SpellElement.AIR) {
             pushWaterBack(level);
             if (this.influence.light() > 0.0) {
                 lightUp(level); // there was no room for it under water
@@ -831,13 +851,22 @@ public final class ActiveSeal {
         int r = (int) Math.ceil(reach);
         BlockPos middle = BlockPos.containing(this.center.add(this.normal.scale(0.5)));
         BlockState air = Blocks.AIR.defaultBlockState();
+        if (this.wearer != null) {
+            // It does not leave a tunnel behind
+            for (BlockPos pos : this.conjured.entrySet().stream().filter(e -> e.getValue()[0].isAir() && e.getKey().distSqr(middle) > reach * reach).map(Map.Entry::getKey).toList()) {
+                BlockState[] change = this.conjured.remove(pos);
+                ConjuredBlocks.takeBack(level, pos, change[0], change[1]);
+            }
+        }
         for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-r, -r, -r), middle.offset(r, r, r))) {
             if (pos.distSqr(middle) > reach * reach || !level.isLoaded(pos) || !covers(Vec3.atCenterOf(pos)) || !level.mayInteract(this.caster, pos)) {
                 continue;
             }
             BlockState state = level.getBlockState(pos);
             if (state.is(Blocks.WATER)) {
-                this.conjured.putIfAbsent(pos.immutable(), new BlockState[]{air, state});
+                if (this.conjured.putIfAbsent(pos.immutable(), new BlockState[]{air, state}) == null) {
+                    ConjuredBlocks.remember(level, pos, air, state);
+                }
                 level.setBlock(pos, air, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             }
         }
@@ -897,7 +926,7 @@ public final class ActiveSeal {
         double[] drift = this.seal.drift();
         Vec3 only = this.uAxis.scale(drift[0]).add(this.vAxis.scale(drift[1])).normalize();
         double reach = Math.max(Math.hypot(half, far), height) + 1.0;
-        for (Entity entity : entities(level, around(reach), e -> e != this.caster)) {
+        for (Entity entity : entities(level, around(reach), e -> !isCaster(e))) {
             Vec3 offset = middle(entity).subtract(this.center);
             double up = offset.dot(this.normal);
             Vec3 flat = offset.subtract(this.normal.scale(up));
@@ -949,7 +978,7 @@ public final class ActiveSeal {
             Vec3 to = middle(entity).subtract(this.center);
             double along = Math.clamp(to.dot(aim), 0.0, beamLength);
             if (to.distanceTo(aim.scale(along)) <= this.geometry.beamAt(beam, along / Math.max(1.0E-6, length)) + entity.getBbWidth() / 2.0 + entity.getBbHeight() / 2.0) {
-                carry(entity, aim.scale((0.35 + 0.35 * this.power) * this.influence.force()), 0.4, this.center.add(aim.scale(beamLength / 2.0)), beamLength / 2.0);
+                carry(entity, aim.scale(this.influence.holds() ? 0.0 : (0.35 + 0.35 * this.power) * this.seal.push() * this.influence.force()), 0.4, this.center.add(aim.scale(beamLength / 2.0)), beamLength / 2.0);
                 if (touching) {
                     touch(level, entity);
                 }
@@ -978,6 +1007,9 @@ public final class ActiveSeal {
     /** Pours over the surface on all sides. Without any sign the element does the same, only weaker. */
     private void disperse(ServerLevel level, boolean touching) {
         double reach = this.geometry.spreadReach();
+        double[] drift = this.seal.form() == Seal.Form.DISPERSION ? this.seal.drift() : new double[]{0.0, 0.0};
+        // It flows more to the side the longest signs point to
+        Vec3 lean = this.uAxis.scale(drift[0]).add(this.vAxis.scale(drift[1])).scale(2.0);
         RandomSource random = level.getRandom();
         for (int i = 0; i < 2 + reach; i++) {
             Vec3 out = onSurface(random.nextDouble() * Math.PI * 2.0);
@@ -986,7 +1018,7 @@ public final class ActiveSeal {
         for (Entity entity : entities(level, AABB.ofSize(this.center, reach * 2, reach * 2, reach * 2), e -> true)) {
             Vec3 away = middle(entity).subtract(this.center);
             if (away.length() <= reach + 0.5) {
-                carry(entity, away.normalize().add(this.normal.scale(0.2)).scale((0.2 + 0.2 * this.power) * this.influence.force()), 0.3, this.center, reach);
+                carry(entity, away.normalize().add(lean).normalize().add(this.normal.scale(0.2)).scale((0.2 + 0.2 * this.power) * this.influence.force()), 0.3, this.center, reach);
                 if (touching) {
                     touch(level, entity);
                 }
@@ -1082,10 +1114,10 @@ public final class ActiveSeal {
      */
     private void levitate(ServerLevel level, boolean touching) {
         double[] drift = this.seal.aim();
-        boolean thrust = Math.hypot(drift[0], drift[1]) > 0.0;
+        boolean thrust = Math.hypot(drift[0], drift[1]) > 0.2;
         double height = this.geometry.levitationHeight();
         Vec3 up = !thrust && this.seal.reversed() ? this.normal.scale(-1.0) : this.aim;
-        Vec3 focus = this.center.add(this.normal.scale(this.geometry.focusHeight()));
+        Vec3 focus = this.center.add((thrust ? this.aim : this.normal).scale(this.geometry.focusHeight()));
         SpellElement element = this.seal.element().kin();
         if (element == SpellElement.WIND) {
             for (double d = 0.3; d < height; d += 0.9) {
@@ -1094,7 +1126,7 @@ public final class ActiveSeal {
         } else {
             particles(level, focus, 3, 0.15 + 0.15 * this.power);
         }
-        AABB zone = new AABB(this.center, this.center.add(this.normal.scale(height))).inflate(this.radius + 0.3);
+        AABB zone = new AABB(this.center, this.center.add(this.normal.scale(height))).minmax(new AABB(focus, focus)).inflate(this.radius + 0.3);
         for (Entity entity : entities(level, zone, e -> true)) {
             double lifted = entity.position().subtract(this.center).dot(this.normal);
             if (entity instanceof ItemEntity item && (element == SpellElement.FIRE || element == SpellElement.WATER)) {
@@ -1106,7 +1138,8 @@ public final class ActiveSeal {
                 this.matter.cook(level, item, 2);
                 continue;
             }
-            if (this.influence.force() > 0.0) {
+            // What the spell singles out floats by itself
+            if (this.influence.force() > 0.0 || this.seal.element() == SpellElement.SELECTION) {
                 // Eases off near the top, where things float
                 double ease = thrust ? 1.0 : Math.clamp((height - lifted) / 1.5, 0.0, 1.0);
                 // Straight up, it has to win against gravity first
@@ -1116,7 +1149,7 @@ public final class ActiveSeal {
             } else {
                 carry(entity, Vec3.ZERO, 0.35, focus, height);
             }
-            if (touching && middle(entity).distanceTo(focus) < 0.8 + 0.4 * this.power + entity.getBbHeight() / 2.0) {
+            if (touching && middle(entity).distanceTo(focus) < this.geometry.focusRadius() + entity.getBbHeight() / 2.0) {
                 touch(level, entity);
             }
         }
@@ -1127,21 +1160,24 @@ public final class ActiveSeal {
         double reach = this.geometry.pullReach();
         double spin = this.seal.spin();
         double inwards = this.geometry.pullInwards();
+        double[] drift = this.seal.drift();
+        // All one way, they drag things along instead of to the seal
+        Vec3 along = Math.hypot(drift[0], drift[1]) > 0.5 ? this.uAxis.scale(drift[0]).add(this.vAxis.scale(drift[1])).normalize() : null;
         RandomSource random = level.getRandom();
         for (int i = 0; this.age % PARTICLE_INTERVAL == 0 && i < reach / 2.0; i++) {
             Vec3 at = onSurface(random.nextDouble() * Math.PI * 2.0).scale(random.nextDouble() * reach)
                     .add(this.normal.scale(random.nextDouble() * reach * 0.6));
-            Vec3 speed = at.scale(-0.08 * inwards).add(whirl(at).scale(0.3 * spin));
+            Vec3 speed = along != null ? along.scale(0.4) : at.scale(-0.08 * inwards).add(whirl(at).scale(0.3 * spin));
             level.sendParticles(particle(), this.center.x + at.x, this.center.y + at.y, this.center.z + at.z, 0, speed.x, speed.y, speed.z, 1.0);
         }
         Vec3 middle = this.center.add(this.normal.scale(reach * 0.5));
         for (Entity entity : entities(level, AABB.ofSize(middle, reach * 2, reach * 2, reach * 2), this::isSameNature)) {
             Vec3 to = this.center.subtract(middle(entity));
             double distance = to.length();
-            if (distance > reach || distance < 0.6 && inwards > 0.0) {
+            if (distance > reach || distance < 0.6 && inwards > 0.0 && along == null) {
                 continue;
             }
-            Vec3 force = to.normalize().scale(inwards).add(whirl(to.scale(-1.0)).scale(spin));
+            Vec3 force = along != null ? along : to.normalize().scale(inwards).add(whirl(to.scale(-1.0)).scale(spin));
             // A little lift keeps the ground from holding things back
             Vec3 pulled = force.scale(0.35 + 0.25 * this.power);
             push(entity, entity.onGround() ? pulled.add(this.normal.scale(0.12)) : pulled, 0.5);
@@ -1289,7 +1325,7 @@ public final class ActiveSeal {
             Vec3 from = this.center.add(this.normal.scale(0.1)).add(across.scale(SpellGeometry.boltLane(i, bolts, this.radius)));
             double length = SpellPath.length(level, from, this.aim, longest);
             Entity hit = null;
-            for (Entity entity : entities(level, new AABB(from, from.add(this.aim.scale(length))).inflate(1.0), e -> e != this.caster && !(e instanceof ItemEntity))) {
+            for (Entity entity : entities(level, new AABB(from, from.add(this.aim.scale(length))).inflate(1.0), e -> !isCaster(e) && !(e instanceof ItemEntity))) {
                 double along = entity.getBoundingBox().inflate(0.2).clip(from, from.add(this.aim.scale(length))).map(from::distanceTo).orElse(Double.MAX_VALUE);
                 if (along < length) {
                     length = along;
@@ -1328,18 +1364,19 @@ public final class ActiveSeal {
     /** The element bursts out where the aim meets something, or at the end of its range. */
     private void project(ServerLevel level, boolean touching) {
         double length = SpellPath.length(level, this.center, this.aim, this.geometry.projectionLength());
-        fill(level, this.center.add(this.aim.scale(Math.max(0.0, length - 0.1))), SpellVisual.shotRadius(this.power), touching);
+        fill(level, this.center.add(this.aim.scale(Math.max(0.0, length - 0.1))), this.geometry.shotRadius(), touching, false);
     }
 
-    /** The element fills a ball. */
-    private void fill(ServerLevel level, Vec3 middle, double reach, boolean touching) {
+    /** The element fills a ball, and stays in it if it is contained. */
+    private void fill(ServerLevel level, Vec3 middle, double reach, boolean touching, boolean contained) {
         particles(level, middle, 3, reach * 0.4);
         for (Entity entity : entities(level, AABB.ofSize(middle, reach * 2, reach * 2, reach * 2), e -> true)) {
             Vec3 away = middle(entity).subtract(middle);
             if (away.length() > reach + entity.getBbHeight() / 2.0) {
                 continue;
             }
-            carry(entity, away.normalize().scale((0.2 + 0.2 * this.power) * this.influence.force()), 0.3, middle, reach);
+            double out = contained ? -Math.min(1.0, away.length() / reach) : 1.0;
+            carry(entity, away.normalize().scale(out * (0.2 + 0.2 * this.power) * this.influence.force()), 0.3, middle, reach);
             if (touching) {
                 touch(level, entity);
             }
@@ -1363,6 +1400,7 @@ public final class ActiveSeal {
     private void crush(ServerLevel level) {
         int depth = (int) Math.clamp(Math.round(1.5 * this.power), 1, 8);
         boolean rebuild = this.seal.reversed();
+        this.done = !rebuild;
         Set<BlockPos> blocks = new HashSet<>();
         for (int d = 0; d < depth; d++) {
             for (double u = -this.radius + 0.25; u <= this.radius - 0.25 + 1.0E-6; u += 0.5) {
@@ -1375,7 +1413,7 @@ public final class ActiveSeal {
             }
         }
         for (BlockPos pos : blocks) {
-            if (!level.isLoaded(pos) || !level.mayInteract(this.caster, pos)) {
+            if (!level.isLoaded(pos) || !level.mayInteract(this.caster, pos) || !covers(Vec3.atCenterOf(pos))) {
                 continue;
             }
             BlockState state = level.getBlockState(pos);
@@ -1385,6 +1423,7 @@ public final class ActiveSeal {
                     BlockState[] change = {packed, state};
                     level.setBlockAndUpdate(pos, packed);
                     this.conjured.put(pos.immutable(), change);
+                    ConjuredBlocks.remember(level, pos, packed, state);
                 }
             } else if (this.seal.element() == SpellElement.WATER && state.is(Blocks.WATER)) {
                 level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
@@ -1398,9 +1437,6 @@ public final class ActiveSeal {
                 }
                 SealManager.eraseInk(level, pos);
             }
-        }
-        if (!rebuild) {
-            this.done = true;
         }
     }
 
@@ -1533,7 +1569,9 @@ public final class ActiveSeal {
     }
 
     private void lightUp(ServerLevel level) {
-        BlockState light = Blocks.LIGHT.defaultBlockState();
+        // Twice the strength is four levels brighter
+        int brightness = (int) Math.clamp(Math.round(11.0 + 4.0 * Math.log(this.seal.intensity()) / Math.log(2.0)), 3, 15);
+        BlockState light = Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, brightness);
         double length = this.ribbon.isDrawn() ? this.geometry.ribbonLength() : switch (this.seal.form()) {
             case COLUMN -> this.seal.reversed() ? 0.5 : this.geometry.columnLength();
             case LEVITATION -> 1.0 + 0.5 * this.power;
@@ -1548,11 +1586,15 @@ public final class ActiveSeal {
 
     /** One block more every few ticks, carrying whoever stands on top. */
     private void growPillar(ServerLevel level, double length) {
-        int height = (int) this.conjured.values().stream().filter(change -> !change[0].isAir()).count();
-        if (this.age % 4 != 0 || height >= this.geometry.pillarHeight()) {
+        if (this.age % 4 != 0 || this.layers >= this.geometry.pillarHeight()) {
             return;
         }
-        BlockPos pos = BlockPos.containing(this.center.add(this.normal.scale(0.4)).add(this.aim.scale(this.wearer == null ? height : 0)));
+        BlockPos pos = BlockPos.containing(this.center.add(this.normal.scale(0.4)).add(this.aim.scale(this.wearer == null ? this.layers : 0)));
+        if (this.wearer == null && this.conjured.containsKey(pos)) {
+            // Slanted, two steps may end in the same block
+            this.layers++;
+            return;
+        }
         if (!level.getBlockState(pos).isAir()) {
             return;
         }
@@ -1560,6 +1602,7 @@ public final class ActiveSeal {
             return;
         }
         conjure(level, pos, ground());
+        this.layers++;
         level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(ground()));
     }
 
@@ -1613,7 +1656,7 @@ public final class ActiveSeal {
     }
 
     private void raisePlatform(ServerLevel level) {
-        Vec3 middle = this.center.add(this.normal.scale(1.5 + this.power));
+        Vec3 middle = this.center.add(this.aim.scale(1.5 + this.power));
         int r = (int) Math.min(4, Math.floor(this.power));
         for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(middle).offset(-r, 0, -r), BlockPos.containing(middle).offset(r, 0, r))) {
             if (near(level, new AABB(pos), e -> true).isEmpty()) {
@@ -1624,10 +1667,11 @@ public final class ActiveSeal {
 
     void conjure(ServerLevel level, BlockPos pos, BlockState state) {
         BlockState before = level.isLoaded(pos) ? level.getBlockState(pos) : null;
-        if (before != null && before.isAir() && level.isInWorldBounds(pos)) {
+        if (before != null && before.isAir() && level.isInWorldBounds(pos) && covers(Vec3.atCenterOf(pos)) && level.mayInteract(this.caster, pos)) {
             // There may have been water before the spell made room for air
             BlockState[] earlier = this.conjured.get(pos);
             this.conjured.put(pos.immutable(), new BlockState[]{state, earlier == null ? before : earlier[1]});
+            ConjuredBlocks.remember(level, pos, state, earlier == null ? before : earlier[1]);
             level.setBlockAndUpdate(pos, state);
         }
     }
@@ -1749,7 +1793,7 @@ public final class ActiveSeal {
             double far = out.length();
             // Slower near the middle, where turns are tight
             double turning = Math.min(this.influence.swirl() * (0.25 + 0.2 * this.power), 0.1 + 0.35 * far);
-            Vec3 around = whirl(out).scale(turning);
+            Vec3 around = whirl(out).scale(turning * this.geometry.turning());
             Vec3 outwards = out.normalize();
             if (!(entity instanceof Player) && !this.influence.holds() && far > 0.0) {
                 // Round and round rather than flung away: kept on a circle inside the spell

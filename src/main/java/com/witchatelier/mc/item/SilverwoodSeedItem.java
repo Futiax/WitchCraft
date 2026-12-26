@@ -8,6 +8,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
@@ -61,7 +62,13 @@ public class SilverwoodSeedItem extends Item {
         }
         Player player = event.getEntity();
         ItemStack held = player.getMainHandItem();
-        if (!held.is(ModItems.SILVERWOOD_SEED.get()) || player.level().isClientSide()) {
+        if (!held.is(ModItems.SILVERWOOD_SEED.get()) || animal.isBaby()) {
+            return;
+        }
+        // Or the player would eat the next one
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        if (player.level().isClientSide()) {
             return;
         }
         if (!player.getAbilities().instabuild) {

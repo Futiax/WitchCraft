@@ -1,6 +1,7 @@
 package com.witchatelier.mc.magic.spell;
 
 import com.witchatelier.mc.WitchAtelierMod;
+import com.witchatelier.mc.item.MagicInkItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
@@ -12,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -77,7 +79,8 @@ final class SpellMatter {
     private static final int GROWTH = 24;
 
     private final Influence influence;
-    private final ServerPlayer caster;
+    /** They may come back as another entity. */
+    private final Supplier<ServerPlayer> caster;
     private final Predicate<BlockPos> isSeal;
     private final Map<UUID, Integer> cooking = new HashMap<>();
     private final Map<BlockPos, Integer> heated = new HashMap<>();
@@ -86,7 +89,7 @@ final class SpellMatter {
     private final Map<Block, Optional<Block>> smelted = new HashMap<>();
 
     /** @param isSeal the blocks the seal is drawn on, which its own flames spare */
-    SpellMatter(Influence influence, ServerPlayer caster, Predicate<BlockPos> isSeal) {
+    SpellMatter(Influence influence, Supplier<ServerPlayer> caster, Predicate<BlockPos> isSeal) {
         this.influence = influence;
         this.caster = caster;
         this.isSeal = isSeal;
@@ -98,7 +101,7 @@ final class SpellMatter {
             return;
         }
         BlockState state = level.getBlockState(pos);
-        if (state.isAir() || !level.mayInteract(this.caster, pos)) {
+        if (state.isAir() || !level.mayInteract(this.caster.get(), pos)) {
             return;
         }
         if (this.influence.edge() > 0.0 && cut(level, pos, state)) {
@@ -205,7 +208,7 @@ final class SpellMatter {
 
     private void setAblaze(ServerLevel level, BlockPos pos, BlockState state) {
         if (state.is(Blocks.TNT)) {
-            if (state.onCaughtFire(level, pos, null, this.caster, ItemStack.EMPTY)) {
+            if (state.onCaughtFire(level, pos, null, this.caster.get(), ItemStack.EMPTY)) {
                 level.removeBlock(pos, false);
             }
             return;
@@ -304,6 +307,26 @@ final class SpellMatter {
             return;
         }
         this.stored = 0;
+    }
+
+    /** What is in a container goes back to what it was: tools mend, and what had gone bad is good again. */
+    static void renewIn(ServerLevel level, Container container, Vec3 at) {
+        boolean changed = false;
+        for (int slot = 0; slot < container.getContainerSize(); slot++) {
+            ItemStack stack = container.getItem(slot);
+            ItemStack fresh = purified(stack);
+            if (!fresh.isEmpty()) {
+                container.setItem(slot, fresh.copyWithCount(stack.getCount()));
+                changed = true;
+            } else if (stack.isDamaged() && !(stack.getItem() instanceof MagicInkItem)) {
+                stack.setDamageValue(stack.getDamageValue() - Math.max(1, stack.getMaxDamage() / 100));
+                changed = true;
+            }
+        }
+        if (changed) {
+            container.setChanged();
+            level.sendParticles(ParticleTypes.ENCHANT, at.x, at.y + 0.4, at.z, 4, 0.2, 0.2, 0.2, 0.0);
+        }
     }
 
     /** Packs items of one kind as a crafting table would: by nine, or by four for what is not a block. */
@@ -429,10 +452,10 @@ final class SpellMatter {
     private boolean cut(ServerLevel level, BlockPos pos, BlockState state) {
         boolean soft = state.is(BlockTags.LEAVES) || state.is(BlockTags.REPLACEABLE_BY_TREES) || state.is(Blocks.COBWEB)
                 || state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state);
-        if (!soft || !state.getFluidState().isEmpty() || this.isSeal.test(pos) || !mayBreak(level, pos, state, this.caster)) {
+        if (!soft || !state.getFluidState().isEmpty() || this.isSeal.test(pos) || !mayBreak(level, pos, state, this.caster.get())) {
             return false;
         }
-        level.destroyBlock(pos, true, this.caster);
+        level.destroyBlock(pos, true, this.caster.get());
         SealManager.eraseInk(level, pos);
         return true;
     }

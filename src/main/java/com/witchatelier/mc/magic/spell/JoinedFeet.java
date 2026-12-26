@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -106,6 +107,10 @@ public final class JoinedFeet {
     public static List<ActiveSeal> seals(ServerPlayer player) {
         Pair pair = JOINED.get(player.getUUID());
         return pair == null ? List.of() : List.copyOf(pair.seals());
+    }
+
+    static Stream<ActiveSeal> seals(ServerLevel level) {
+        return JOINED.values().stream().filter(pair -> pair.level() == level).flatMap(pair -> pair.seals().stream());
     }
 
     public static void onPlayerTick(PlayerTickEvent.Post event) {

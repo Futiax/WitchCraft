@@ -18,20 +18,24 @@ import org.jspecify.annotations.Nullable;
  * @param sigilSide  largest side of the sigil
  * @param empty    nothing at all is drawn inside
  * @param linked   how many seals of the same element are linked together, this one included; 0 if it is only inside one of them
+ * @param ringScore how round, or square, the ring is (0..100)
  */
 public record Seal(int[] ring, int[] content, double centerU, double centerV, double side,
                    @Nullable SpellElement element, double sigilScore, double sigilSide,
-                   List<Sign> signs, boolean empty, int linked) {
+                   List<Sign> signs, boolean empty, int linked, double ringScore) {
     /** Size at which a symbol has its nominal strength, relative to the ring: 7 pixels in a one-block ring. */
     private static final double NOMINAL_SHARE = 7.0 / 32.0;
     /** Precision that is as good as perfect, and what is left of the strength of a scribble. */
     private static final double NEAT = 95.0;
     private static final double SCRIBBLED = 0.4;
+    /** How much the ring counts for how neat a seal is, next to its symbols. */
+    private static final double RING_SHARE = 0.25;
     /** Added by each linked seal: enough for several small ones to beat a large one that takes as much room. */
     private static final double LINK_GAIN = 0.45;
     private static final int MAX_LINKED = 9;
     /** Share of its reach that a spell loses when it does nothing but whirl. */
     private static final double WHIRLING_LOSS = 0.4;
+    private static final double NEGLIGIBLE = 0.08;
     /** How much stronger one of two opposite spells may be before it wins. */
     private static final double MAX_IMBALANCE = 1.25;
 
@@ -47,7 +51,7 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
     }
 
     Seal linkedTo(int alike) {
-        return new Seal(this.ring, this.content, this.centerU, this.centerV, this.side, this.element, this.sigilScore, this.sigilSide, this.signs, this.empty, alike);
+        return new Seal(this.ring, this.content, this.centerU, this.centerV, this.side, this.element, this.sigilScore, this.sigilSide, this.signs, this.empty, alike, this.ringScore);
     }
 
     /** This seal with the signs, and their ink, of a ring around it. */
@@ -58,7 +62,7 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
             all.add(new Sign(sign.type(), sign.u() - outer.centerU + this.centerU, sign.v() - outer.centerV + this.centerV, sign.dirU(), sign.dirV(), sign.length(), sign.score()));
         }
         return new Seal(this.ring, join(this.content, outer.content), this.centerU, this.centerV, this.side, this.element, this.sigilScore, this.sigilSide,
-                List.copyOf(all), this.empty, this.linked);
+                List.copyOf(all), this.empty, this.linked, this.ringScore);
     }
 
     private static int[] join(int[] first, int[] second) {
@@ -92,7 +96,7 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
         if (weights.size() > 1) {
             weights.remove(SpellSign.CONVERGENCE);
         }
-        if (weights.containsKey(SpellSign.RAIN) || weights.containsKey(SpellSign.ORB) || weights.containsKey(SpellSign.PIERCING) || count(SpellSign.HOLDING) > 0) {
+        if (weights.containsKey(SpellSign.RAIN) || weights.containsKey(SpellSign.ORB) || weights.containsKey(SpellSign.PIERCING)) {
             weights.remove(SpellSign.COLUMN);
         }
         if (this.element == SpellElement.REPETITION) {
@@ -190,18 +194,20 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
     /** Signs drawn sideways make the effect whirl: -1..1, positive clockwise on the drawing. */
     public double spin() {
         SpellSign leading = leading();
-        if (leading == null || !leading.isDirected()) {
+        // Columns push nothing in Time, but still turn what is there
+        boolean turnsOnly = leading == null && this.element == SpellElement.REPETITION;
+        if (!turnsOnly && (leading == null || !leading.isDirected())) {
             return 0.0;
         }
         double spin = 0.0;
         double total = 0.0;
-        for (Sign sign : mainSigns()) {
+        for (Sign sign : turnsOnly ? this.signs.stream().filter(s -> s.type() == SpellSign.COLUMN).toList() : mainSigns()) {
             double ru = sign.u() - this.centerU;
             double rv = sign.v() - this.centerV;
             spin += sign.length() * (ru * sign.dirV() - rv * sign.dirU()) / Math.max(1.0E-6, Math.hypot(ru, rv));
             total += sign.length();
         }
-        return total == 0.0 ? 0.0 : clean(spin / total);
+        return total == 0.0 ? 0.0 : clean(spin / total, NEGLIGIBLE);
     }
 
     /** To which side the spell goes overall: where the longest signs point, wherever they stand. {0, 0} when the signs balance out, up to length 1 when they all agree. */
@@ -247,14 +253,24 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
         if (Math.hypot(drift[0], drift[1]) > 0.5 && (regions.size() > 1 || towardsCenter(regions.getFirst()) == 0.0)) {
             return drift[0] * u + drift[1] * v > 0.0;
         }
-        long inwards = regions.stream().filter(sign -> towardsCenter(sign) > 0.5).count();
-        long outwards = regions.stream().filter(sign -> towardsCenter(sign) < -0.5).count();
-        if (Math.min(inwards, outwards) * 2 > Math.max(inwards, outwards)) {
+        long facing = regions.stream().filter(sign -> towardsCenter(sign) > 0.5 && regions.stream().anyMatch(other -> isFacedBy(sign, other))).count();
+        if (facing * 4 > regions.size()) {
             // Facing each other, they leave nothing but the ring itself
             return Math.abs(Math.hypot(u, v) - this.side / 64.0) <= Math.max(0.75, this.side / 256.0);
         }
         boolean outside = regions.stream().mapToDouble(this::towardsCenter).sum() < 0.0;
         return Math.hypot(u, v) > this.side / 64.0 == outside;
+    }
+
+    /** Whether two signs look at each other, one behind the other as seen from the middle. */
+    private boolean isFacedBy(Sign outer, Sign inner) {
+        double ou = outer.u() - this.centerU;
+        double ov = outer.v() - this.centerV;
+        double iu = inner.u() - this.centerU;
+        double iv = inner.v() - this.centerV;
+        double far = Math.hypot(ou, ov);
+        double near = Math.hypot(iu, iv);
+        return towardsCenter(inner) < -0.5 && near < far && ou * iu + ov * iv > 0.9 * far * near;
     }
 
     private boolean isAimable() {
@@ -273,12 +289,14 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
             v += sign.length() * sign.dirV();
             total += sign.length();
         }
-        return total == 0.0 ? new double[]{0.0, 0.0} : new double[]{clean(u / total), clean(v / total)};
+        // One sign that is a third longer than the others is enough, however many there are
+        double least = Math.min(NEGLIGIBLE, 0.3 / Math.max(1, signs.size()));
+        return total == 0.0 ? new double[]{0.0, 0.0} : new double[]{clean(u / total, least), clean(v / total, least)};
     }
 
     /** Hand drawn signs are never exactly equal: small differences do not count. */
-    private static double clean(double value) {
-        return Math.abs(value) < 0.08 ? 0.0 : value;
+    private static double clean(double value, double least) {
+        return Math.abs(value) < least ? 0.0 : value;
     }
 
     public int count(SpellSign type) {
@@ -287,7 +305,7 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
 
     /** Share of its strength that a seal has for how well it is drawn. */
     private double neatness() {
-        double precision = Math.min(1.0, precision() / NEAT);
+        double precision = Math.min(1.0, ((1.0 - RING_SHARE) * precision() + RING_SHARE * this.ringScore) / NEAT);
         return this.element == null ? 1.0 : SCRIBBLED + (1.0 - SCRIBBLED) * precision * precision;
     }
 
@@ -358,11 +376,16 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
         return resizing() == 1.0 && this.element == SpellElement.REPETITION || this.element != null && count(SpellSign.REPETITION) > 0;
     }
 
-    /** Strength: the ring's size in blocks, more or less depending on how neat it is, on the sigil's share of it, on convergence and on strengthening. */
+    /** Strength: the ring's size in blocks, more or less depending on how neat it is, on the sigil's share of it and on convergence. */
     public double power() {
         double sigil = Math.clamp(0.5 + 0.5 * this.sigilSide / (this.side * NOMINAL_SHARE), 0.6, 1.6);
         int convergence = form() == Form.CONVERGENCE ? 0 : count(SpellSign.CONVERGENCE);
-        return this.side / 32.0 * neatness() * sigil * (1.0 + LINK_GAIN * Math.clamp(this.linked - 1, 0, MAX_LINKED - 1)) * (1.0 + 0.15 * Math.min(4, convergence) + 0.25 * Math.min(4, count(SpellSign.STRENGTHENING)));
+        return this.side / 32.0 * neatness() * sigil * (1.0 + LINK_GAIN * Math.clamp(this.linked - 1, 0, MAX_LINKED - 1)) * (1.0 + 0.15 * Math.min(4, convergence));
+    }
+
+    /** Strength of the matter itself: strengthening changes its state, not how far the spell goes. */
+    public double intensity() {
+        return power() * (1.0 + 0.25 * Math.min(4, count(SpellSign.STRENGTHENING)));
     }
 
     /** How much wider the spell spreads. */
@@ -390,10 +413,20 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
         return form() == Form.CONVERGENCE ? 1.0 : Math.pow(0.85, Math.min(4, count(SpellSign.CONVERGENCE)));
     }
 
+    /** Length of its signs, relative to what is usual in such a ring. */
+    private double length() {
+        double length = mainSigns().stream().mapToDouble(Sign::length).average().orElse(this.side * NOMINAL_SHARE);
+        return Math.clamp(length / (this.side * NOMINAL_SHARE), 0.5, 2.0);
+    }
+
+    /** Push multiplier: longer signs also push harder. */
+    public double push() {
+        return Math.sqrt(length());
+    }
+
     /** Range multiplier: the longer the signs, the farther the spell goes. */
     public double reach() {
-        double length = mainSigns().stream().mapToDouble(Sign::length).average().orElse(this.side * NOMINAL_SHARE);
-        return Math.clamp(length / (this.side * NOMINAL_SHARE), 0.5, 2.0) * expansion() * stretch() * (1.0 + 0.25 * sights()) * (form() == Form.LEVITATION ? 1.0 : 1.0 - WHIRLING_LOSS * Math.abs(spin()));
+        return length() * expansion() * stretch() * (1.0 + 0.25 * sights()) * (form() == Form.LEVITATION ? 1.0 : 1.0 - WHIRLING_LOSS * Math.abs(spin()));
     }
 
     /** How many signs narrow the spell. */
@@ -428,12 +461,17 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
         return total == 0.0 ? 1.0 : 1.0 - Math.min(1.0, Math.hypot(u, v) / total);
     }
 
+    /** Whether turning its signs around makes the opposite of it: other forms do something else then, see {@link #overflow()}. */
+    private boolean isReversible() {
+        return form() == Form.PULL || form() == Form.LEVITATION;
+    }
+
     /** The same spell the other way round, about as strong: next to each other, neither does anything. */
     public boolean opposes(Seal other) {
         if (resizing() != 1.0 && other.resizing() != 1.0) {
             return resizing() > 1.0 != other.resizing() > 1.0 && Math.max(power(), other.power()) <= MAX_IMBALANCE * Math.min(power(), other.power());
         }
-        return this.element != null && this.element == other.element && form() == other.form() && form() != Form.CRUSH && reversed() != other.reversed()
+        return this.element != null && this.element == other.element && form() == other.form() && isReversible() && reversed() != other.reversed()
                 && Math.abs(spin()) < 0.5 && Math.abs(other.spin()) < 0.5
                 && Math.max(power(), other.power()) <= MAX_IMBALANCE * Math.min(power(), other.power());
     }

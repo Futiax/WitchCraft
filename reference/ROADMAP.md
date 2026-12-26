@@ -2,7 +2,7 @@
 
 Document de référence regroupant la vision, les règles de magie adaptées à Minecraft, l'inventaire de la base d'inspiration (`inspiration/`), et la feuille de route par jalons.
 
-État au 26 décembre 2026 : version **0.2.16**. Une case cochée veut dire que le code est en place ; ce qui reste à regarder en jeu est listé dans « À vérifier en jeu ».
+État au 26 décembre 2026 : version **0.2.20**. Une case cochée veut dire que le code est en place ; ce qui reste à regarder en jeu est listé dans « À vérifier en jeu ».
 
 ---
 
@@ -115,6 +115,7 @@ Rien de ceci n'a pu être regardé par les tests automatiques, qui tournent côt
 - [ ] Vol en 0.2.11 : décollage, tenue de l'altitude, direction avec de vraies élytres.
 - [ ] Écrans en 0.2.13 : chapitre VII (nom, copie, page arrachée), bouton « Garder ce sceau », sceau complet que l'on fait glisser, scènes agrandir et rétrécir.
 - [ ] Rendu en 0.2.14 : ruban de glace ou de lumière, traits de Piercing, jet en pointe ; bottes à un seul Levitation, qui poussent là où le signe pointe (0.2.15).
+- [ ] Rendu en 0.2.20 : boule inclinée avec une seule Levitation, tige courte de Holding + Columns, sens des tourbillons, démonstration « Face à face » du codex.
 - [ ] Rendu en 0.2.15 : abri de pluie (pluie coupée, gouttes sur le dôme), petite boule avec Convergence.
 - [ ] Rendu en 0.2.12 : sort devant une vitre teintée, de l'eau et des nuages.
 
@@ -125,6 +126,8 @@ Rien de ceci n'a pu être regardé par les tests automatiques, qui tournent côt
 
 ### Jalons Intermédiaires *(À compléter au fil du développement)*
 - [x] **Habitants des îles** : tous sont des mages, sauf les marchands et les infirmiers ; ils poursuivent ceux qui volent chez eux.
+- [x] **Relecture face à la bible** (0.2.20) : force, lumière, inclinaison, tourbillons, régions, Selection, Diamond, Strengthening et anneau tremblé suivent ses règles ; les blocs créés par un sort ne donnent plus rien et disparaissent même après un plantage.
+- [ ] **Écarts restants avec la bible** : silhouettes et limites de cible (règle 13), sceaux sans sigil (règle 26), Concealment, Crushing inversé qui ne rend pas le bloc d'origine.
 - [x] **Skins des mages** (0.2.16) : chaque mage porte le skin d'un joueur, tiré d'une liste de 221 identifiants (`mage_skins.txt`).
 - [x] **Atelier en forêt** : une petite maison de sorcier isolée, avec son jardin d'Arbres d'Argent.
 - [ ] **Capacités des mages** : leur donner de vrais sorts, pour l'instant ils frappent.

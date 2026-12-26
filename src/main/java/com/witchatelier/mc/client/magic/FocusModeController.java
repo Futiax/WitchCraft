@@ -166,6 +166,11 @@ public final class FocusModeController {
         targetFov = Math.clamp(targetFov - (float) Math.clamp(scrollDeltaY, -1.0, 1.0) * ZOOM_STEP, MIN_FOCUS_FOV, MAX_FOCUS_FOV);
     }
 
+    /** Another world may not know the symbol. */
+    public static void forgetSelectedSymbol() {
+        selectedSymbolId = "";
+    }
+
     /** Null in freehand. */
     public static SymbolCatalog.Entry getSelectedSymbol() {
         return SymbolCatalog.find(selectedSymbolId).orElse(null);

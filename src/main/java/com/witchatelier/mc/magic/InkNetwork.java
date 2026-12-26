@@ -11,6 +11,8 @@ import com.witchatelier.core.magic.spell.SpellElement;
 import com.witchatelier.core.magic.spell.SpellVisual;
 import com.witchatelier.mc.WitchAtelierMod;
 import com.witchatelier.mc.item.MagicPenItem;
+import com.witchatelier.mc.item.SilverwoodKnifeItem;
+import java.util.stream.Stream;
 import com.witchatelier.mc.magic.spell.SealManager;
 import com.witchatelier.mc.registry.ModAttachments;
 import net.minecraft.ChatFormatting;
@@ -423,6 +425,13 @@ public final class InkNetwork {
     // -------------------------------------------------------------------------
     // Server Handlers
     // -------------------------------------------------------------------------
+    /** The game only offers it with the right tool in hand, but anyone may send anything. */
+    private static boolean mayChangeInk(ServerPlayer player, ServerLevel level, BlockPos pos, boolean erase) {
+        boolean equipped = Stream.of(player.getMainHandItem(), player.getOffhandItem())
+                .anyMatch(stack -> stack.getItem() instanceof MagicPenItem || erase && stack.getItem() instanceof SilverwoodKnifeItem);
+        return equipped && !player.isSpectator() && player.mayBuild() && level.mayInteract(player, pos);
+    }
+
     private static void handleInkStroke(InkStrokePayload payload, IPayloadContext context) {
         if (!(context.player() instanceof ServerPlayer player)) {
             return;
@@ -437,17 +446,19 @@ public final class InkNetwork {
         if (player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 100.0) {
             return;
         }
-        if (!level.isLoaded(pos) || level.getBlockState(pos).isAir()) {
+        if (!level.isLoaded(pos) || level.getBlockState(pos).isAir() || !mayChangeInk(player, level, pos, payload.erase())) {
             return;
         }
 
         InkType inkToUse = InkType.EMPTY;
+        int affordable = Integer.MAX_VALUE;
         if (!payload.erase()) {
             InkInventoryHelper.InkSupply supply = InkInventoryHelper.findActiveInk(player);
             if (!supply.hasInk()) {
                 return;
             }
             inkToUse = supply.inkType();
+            affordable = supply.infinite() ? Integer.MAX_VALUE : PIXELS_PER_INK * supply.remainingInk();
         }
 
         LevelChunk chunk = level.getChunkAt(pos);
@@ -461,6 +472,9 @@ public final class InkNetwork {
 
         int changedPixels = 0;
         for (int index : payload.pixels()) {
+            if (changedPixels >= affordable) {
+                break;
+            }
             int u = Math.floorMod(index, InkFaceGrid.RESOLUTION);
             int v = Math.floorDiv(index, InkFaceGrid.RESOLUTION);
             if (grid.setPixel(u, v, payload.erase() ? InkType.EMPTY : inkToUse)) {
@@ -483,8 +497,10 @@ public final class InkNetwork {
         }
     }
 
+    private static final int PIXELS_PER_INK = 4;
+
     private static void payForInk(ServerPlayer player, int changedPixels) {
-        int inkCost = Math.max(1, (changedPixels + 3) / 4);
+        int inkCost = Math.max(1, (changedPixels + PIXELS_PER_INK - 1) / PIXELS_PER_INK);
         if (!InkInventoryHelper.consumeInk(player, inkCost)) {
             // Rollback is unnecessary if we check before, but if bottle had < inkCost, drain remaining
             InkInventoryHelper.InkSupply supply = InkInventoryHelper.findActiveInk(player);
@@ -625,6 +641,7 @@ public final class InkNetwork {
 
     private static void clearFace(ServerLevel level, BlockPos pos, Direction face) {
         LevelChunk chunk = level.getChunkAt(pos);
+        SealManager.disturb(level, List.of(new ChunkInkData.FaceKey(pos.immutable(), face)));
         if (chunk.getData(ModAttachments.CHUNK_INK).removeFace(pos, face)) {
             chunk.markUnsaved();
             broadcastFaceUpdate(level, pos, face, null);
@@ -645,7 +662,7 @@ public final class InkNetwork {
             }
             return;
         }
-        if (player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 100.0 || !level.isLoaded(pos)) {
+        if (player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 100.0 || !level.isLoaded(pos) || !mayChangeInk(player, level, pos, true)) {
             return;
         }
         clearFace(level, pos, payload.face());

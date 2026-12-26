@@ -52,7 +52,7 @@ public class SilverwoodParasiteMobEffect extends MobEffect {
     @Override
     public void onMobRemoved(ServerLevel level, LivingEntity host, int amplifier, Entity.RemovalReason reason) {
         BlockPos grave = host.blockPosition();
-        if (reason == Entity.RemovalReason.KILLED && hasSoil(level, grave)) {
+        if (reason == Entity.RemovalReason.KILLED && hasSoil(level, grave) && level.getBlockState(grave).canBeReplaced()) {
             level.setBlock(grave, ModBlocks.SILVERWOOD_SAPLING.get().defaultBlockState(), Block.UPDATE_ALL);
         }
     }

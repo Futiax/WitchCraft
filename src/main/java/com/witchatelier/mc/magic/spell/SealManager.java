@@ -14,6 +14,7 @@ import com.witchatelier.mc.magic.SealBook;
 import com.witchatelier.mc.registry.ModAttachments;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Collection;
 import java.util.Comparator;
@@ -97,6 +98,11 @@ public final class SealManager {
         return new Disturbance(level, caster == null ? FakePlayerFactory.getMinecraft(level) : caster);
     }
 
+    /** Same for all the ink on a block. */
+    public static void disturbBlock(ServerLevel level, BlockPos pos) {
+        disturb(level, Arrays.stream(Direction.values()).map(side -> new ChunkInkData.FaceKey(pos.immutable(), side)).filter(face -> inkOn(level, pos, face.face()) != null).toList());
+    }
+
     /** Seals whose ring is closed, whether or not they could be read. */
     public static List<ActiveSeal> seals(ServerLevel level) {
         return List.copyOf(SEALS.getOrDefault(level, List.of()));
@@ -104,12 +110,12 @@ public final class SealManager {
 
     /** Asked for each raindrop: most of the time there is nothing to look through. */
     static boolean shelters(ServerLevel level, BlockPos pos) {
-        for (ActiveSeal seal : SEALS.getOrDefault(level, List.of())) {
-            if (seal.shelters(pos)) {
-                return true;
-            }
-        }
-        return false;
+        return everySeal(level).anyMatch(seal -> seal.shelters(pos));
+    }
+
+    /** Those drawn on blocks, and those under someone's feet. */
+    static Stream<ActiveSeal> everySeal(ServerLevel level) {
+        return Stream.concat(SEALS.getOrDefault(level, List.of()).stream(), JoinedFeet.seals(level));
     }
 
     /** The closest other running seal of the same caster that fits, loaded or not. */
@@ -135,6 +141,7 @@ public final class SealManager {
         if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
+        ConjuredBlocks.takeOrphansBack(level);
         List<ActiveSeal> seals = SEALS.computeIfAbsent(level, k -> new ArrayList<>());
         for (ActiveSeal seal : List.copyOf(seals)) {
             if (!isLoaded(level, seal)) {
@@ -143,8 +150,8 @@ public final class SealManager {
             if (seal.isDisturbed() || level.getGameTime() % CHECK_INTERVAL == 0 && !isClosed(level, seal)) {
                 seal.stop(level);
                 seals.remove(seal);
-                if (!seal.around().isEmpty() && isWhole(level, seal.side(), seal.ring())) {
-                    // Only what it was linked to, or nested in, is gone
+                if (isWhole(level, seal.side(), seal.ring())) {
+                    // Only its symbols, or what it was linked to or nested in, are gone
                     onInkChanged(level, seal.ring().keySet().iterator().next(), seal.side(), seal.caster());
                 }
                 continue;
@@ -166,6 +173,7 @@ public final class SealManager {
         }
         SEALS.clear();
         PENDING.clear();
+        ConjuredBlocks.clear();
     }
 
     /** Seals drawn before the world was last closed go on. */
@@ -472,6 +480,7 @@ public final class SealManager {
     static void eraseInk(ServerLevel level, BlockPos pos) {
         LevelChunk chunk = level.getChunkAt(pos);
         ChunkInkData data = chunk.getData(ModAttachments.CHUNK_INK);
+        disturbBlock(level, pos);
         if (data.removeAllOnBlock(pos)) {
             chunk.markUnsaved();
             for (Direction side : Direction.values()) {

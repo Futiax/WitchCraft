@@ -1,7 +1,6 @@
 package com.witchatelier.mc.magic.spell;
 
 import com.witchatelier.core.magic.spell.SpellElement;
-import com.witchatelier.core.magic.spell.SpellSign;
 import com.witchatelier.mc.WitchAtelierMod;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -72,19 +71,14 @@ final class Resizing {
         }
     }
 
-    /** With signs of Diamond it is not what stands on the seal that changes, but all that is near. */
+    /** What is in the ring, and nothing around it. */
     private Set<LivingEntity> inside(ServerLevel level) {
         if (this.seal.wearer() != null) {
             return Set.of(this.seal.wearer());
         }
-        boolean nearby = this.seal.seal().count(SpellSign.DIAMOND) > 0;
-        double reach = 1.0 + this.seal.radius() + this.seal.power();
-        AABB zone = nearby ? this.seal.around(reach) : this.seal.over(HEIGHT);
         Set<LivingEntity> inside = new HashSet<>();
-        for (Entity entity : ActiveSeal.near(level, zone, e -> e instanceof LivingEntity && !this.seal.isSpared(e))) {
-            if (!nearby || ActiveSeal.middle(entity).distanceTo(this.seal.center()) <= reach) {
-                inside.add((LivingEntity) entity);
-            }
+        for (Entity entity : ActiveSeal.near(level, this.seal.over(HEIGHT), e -> e instanceof LivingEntity && !this.seal.isSpared(e))) {
+            inside.add((LivingEntity) entity);
         }
         return inside;
     }

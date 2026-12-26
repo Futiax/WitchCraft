@@ -80,7 +80,7 @@ public record Influence(double force, int temperature, double humidity, double c
 
     public static Influence of(Seal seal) {
         // Larger seals are stronger; gathering the element concentrates it, spreading it dilutes it
-        double strength = seal.power() * (1.0 + 0.1 * seal.sights()) * seal.thinning() * switch (seal.form()) {
+        double strength = seal.intensity() * (1.0 + 0.1 * seal.sights()) * seal.thinning() * switch (seal.form()) {
             case CONVERGENCE -> 1.6;
             case COLUMN, LEVITATION, PROJECTION, PIERCING -> 1.0;
             case DISPERSION, ORB, PARTITION -> 0.8;
@@ -99,8 +99,8 @@ public record Influence(double force, int temperature, double humidity, double c
         if (seal.count(SpellSign.WATER) > 0) {
             mix.humidity = Math.max(mix.humidity, 1.0);
         }
-        if (seal.form() == Seal.Form.COLUMN) {
-            // Slanted columns twist what they push
+        if (seal.form() != Seal.Form.PULL && seal.form() != Seal.Form.LEVITATION) {
+            // Slanted signs twist what they push; pulling has a whirl of its own
             mix.swirl += Math.abs(seal.spin());
         }
         if (seal.count(SpellSign.IMMOBILITY) > 0) {

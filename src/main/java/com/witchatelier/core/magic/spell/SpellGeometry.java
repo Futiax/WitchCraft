@@ -140,25 +140,34 @@ public record SpellGeometry(Seal seal, double power, double radius) {
             case WALL -> wallHeight();
             case BURST -> 2.0 + 2.0 * this.radius;
         };
-        double spin = this.seal.form() == Seal.Form.PULL ? this.seal.spin() : Math.min(1.0, influence.swirl());
+        double spin = this.seal.form() == Seal.Form.PULL ? this.seal.spin() : Math.min(1.0, influence.swirl()) * turning();
         double inwards = switch (kind) {
             case JET -> tapers() ? 1.0 : 0.0;
             case BOLTS -> bolts();
             case WALL -> wallHalfWidth();
             case STREAM -> pullInwards();
-            case ORB -> this.seal.packing();
+            case ORB, SHOT -> this.seal.packing();
             default -> 0.0;
         };
         return new SpellVisual.Shape(kind, element, kind == SpellVisual.Kind.JET && !surge ? beam() : this.radius, size, this.power, spin, inwards,
                 kind == SpellVisual.Kind.WALL ? wallSide() : surge ? SpellVisual.Point.UP : aim, false);
     }
 
+    /** 1 when it whirls clockwise on the drawing, -1 the other way. */
+    public double turning() {
+        return this.seal.spin() < 0.0 ? -1.0 : 1.0;
+    }
+
+    /** What is held stays close to the seal, like the shaft of a wand. */
     public double columnLength() {
+        if (this.seal.count(SpellSign.HOLDING) > 0) {
+            return Math.min(6.0, (1.0 + 0.8 * this.power) * this.seal.reach());
+        }
         return Math.min(MAX_RANGE, (3.0 + 5.0 * this.power) * this.seal.reach());
     }
 
     public double spreadReach() {
-        return Math.min(MAX_RANGE / 2.0, this.seal.form() == Seal.Form.RAW ? (1.0 + 0.5 * this.power) * this.seal.expansion() * this.seal.stretch() : (1.5 + 1.5 * this.power) * this.seal.reach());
+        return Math.min(MAX_RANGE / 2.0, this.seal.form() == Seal.Form.RAW ? (1.0 + 0.5 * this.power) * this.seal.expansion() * this.seal.stretch() : (1.5 + 1.5 * this.power) * this.seal.reach() * this.seal.packing());
     }
 
     /** How far no rain gets in: no farther than the ring if signs of Regions say so. */
@@ -167,7 +176,7 @@ public record SpellGeometry(Seal seal, double power, double radius) {
     }
 
     public double haloReach() {
-        return (2.0 + 2.0 * this.power) * this.seal.reach();
+        return Math.min(MAX_RANGE / 2.0, (2.0 + 2.0 * this.power) * this.seal.reach());
     }
 
     public double levitationHeight() {
@@ -188,11 +197,21 @@ public record SpellGeometry(Seal seal, double power, double radius) {
     }
 
     public double rainReach() {
-        return Math.min(MAX_RANGE / 2.0, (1.5 + this.power) * this.seal.expansion() * this.seal.stretch());
+        return Math.min(MAX_RANGE / 2.0, (1.5 + this.power) * this.seal.expansion() * this.seal.stretch() * this.seal.packing());
     }
 
     public double orbRadius() {
         return Math.min(8.0, (1.0 + 0.7 * this.power) * this.seal.expansion() * this.seal.stretch() * this.seal.packing());
+    }
+
+    /** Size of what a shot leaves where it bursts out. */
+    public double shotRadius() {
+        return SpellVisual.shotRadius(this.power) * this.seal.packing();
+    }
+
+    /** From the middle of a floating ball to where it is felt. */
+    public double focusRadius() {
+        return (0.8 + 0.4 * this.power) * this.seal.packing();
     }
 
     public double projectionLength() {

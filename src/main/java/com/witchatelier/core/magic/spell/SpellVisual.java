@@ -490,8 +490,9 @@ public final class SpellVisual {
 
     private void orb() {
         double height = this.shape.size() * this.opening;
-        double wide = (0.22 + 0.2 * this.shape.power()) * (this.shape.inwards() > 0.0 ? this.shape.inwards() : 1.0);
-        Point middle = Point.UP.times(height + 0.06 * Math.sin(this.time * 0.11));
+        double wide = (0.22 + 0.2 * this.shape.power()) * packed();
+        // A sign on its own pushes it to where it points
+        Point middle = this.shape.aim().times(height).plus(Point.UP, 0.06 * Math.sin(this.time * 0.11));
         switch (this.kin) {
             case WIND -> {
                 // A whirlwind to ride on
@@ -659,9 +660,14 @@ public final class SpellVisual {
         return 1.0 + 0.5 * power;
     }
 
+    /** Share of its size that is left of a ball once packed. */
+    private double packed() {
+        return this.shape.inwards() > 0.0 ? this.shape.inwards() : 1.0;
+    }
+
     private void shot() {
         Point tip = this.shape.aim().times(this.shape.size());
-        double wide = shotRadius(this.shape.power()) * this.opening;
+        double wide = shotRadius(this.shape.power()) * packed() * this.opening;
         // Sparks are all that shows on the way
         for (int i = 0; i < 5; i++) {
             double t = life(14.0, i / 5.0);
@@ -945,12 +951,12 @@ public final class SpellVisual {
         boolean along = this.shape.kind() == Kind.JET;
         double wide = switch (this.shape.kind()) {
             case SPREAD, HALO, STREAM, RAIN, BALL -> size * 0.8;
-            case SHOT -> shotRadius(this.shape.power());
+            case SHOT -> shotRadius(this.shape.power()) * packed();
             default -> this.shape.ring() * 0.8;
         };
         Point middle = switch (this.shape.kind()) {
-            case ORB, STAR, BALL -> Point.UP.times(size);
-            case SHOT -> this.shape.aim().times(size);
+            case STAR, BALL -> Point.UP.times(size);
+            case ORB, SHOT -> this.shape.aim().times(size);
             case RAIN -> rainTop(this.shape.aim(), this.shape.size());
             default -> Point.UP.times(0.2);
         };

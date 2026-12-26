@@ -3,7 +3,13 @@
   "category": "misc",
   "group": "witch_atelier_magic_ink",
   "ingredients": [
-    "witch_atelier:magic_ink",
+    {
+      "neoforge:ingredient_type": "neoforge:components",
+      "items": "witch_atelier:magic_ink",
+      "components": {
+        "minecraft:damage": 0
+      }
+    },
     "witch_atelier:sleeping_willow"
   ],
   "result": {

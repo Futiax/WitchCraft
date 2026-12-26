@@ -104,6 +104,12 @@ public final class CodexScreen extends Screen {
     /** Symbols whose pages were added since the game started and not opened yet, latest first. */
     private static final Set<String> NEW_PAGES = new LinkedHashSet<>();
 
+    /** Each world has a codex of its own. */
+    public static void forgetReading() {
+        openAt = "contents";
+        NEW_PAGES.clear();
+    }
+
     /** The found pages being read, or null for the whole book. */
     private final @Nullable CodexSpread leaf;
     private final boolean alreadyKnown;

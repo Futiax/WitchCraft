@@ -1,5 +1,6 @@
 package com.witchatelier.mc.magic.spell;
 
+import com.witchatelier.mc.item.MagicInkItem;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -46,8 +47,7 @@ public final class Renewal {
     public static void onBlockDrops(BlockDropsEvent event) {
         BlockState state = event.getState();
         Renewal renewal = isSimple(state) ? at(event.getLevel(), event.getPos()) : null;
-        if (renewal != null) {
-            renewal.remember(event.getPos(), state, event.getDrops().stream().map(ItemEntity::getItem).toList());
+        if (renewal != null && renewal.remember(event.getPos(), state, event.getDrops().stream().map(ItemEntity::getItem).toList())) {
             event.setCanceled(true);
         }
     }
@@ -61,10 +61,9 @@ public final class Renewal {
         event.getAffectedBlocks().removeIf(pos -> {
             BlockState state = level.getBlockState(pos);
             Renewal renewal = state.isAir() || !isSimple(state) || state.is(Blocks.TNT) ? null : at(level, pos);
-            if (renewal == null) {
+            if (renewal == null || !renewal.remember(pos, state, ConjuredBlocks.isConjured(level, pos, state) ? List.of() : Block.getDrops(state, level, pos, null, null, ItemStack.EMPTY))) {
                 return false;
             }
-            renewal.remember(pos, state, Block.getDrops(state, level, pos, null, null, ItemStack.EMPTY));
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), QUIETLY);
             return true;
         });
@@ -79,18 +78,21 @@ public final class Renewal {
         return SealManager.seals(level).stream().filter(seal -> seal.renews(pos)).findFirst().map(ActiveSeal::renewal).orElse(null);
     }
 
-    private void remember(BlockPos pos, BlockState state, List<ItemStack> drops) {
-        if (this.lost.stream().noneMatch(l -> l.pos().equals(pos))) {
-            this.lost.add(new Lost(pos.immutable(), state, drops, this.spell.age() + DELAY));
+    /** @return false if something else is already to come back there */
+    private boolean remember(BlockPos pos, BlockState state, List<ItemStack> drops) {
+        if (this.lost.stream().anyMatch(l -> l.pos().equals(pos))) {
+            return false;
         }
+        this.lost.add(new Lost(pos.immutable(), state, drops, this.spell.age() + DELAY));
+        return true;
     }
 
     // ------------------------------------------------------------------ and what comes back
 
     void tick(ServerLevel level) {
-        this.lost.removeIf(l -> l.due() <= this.spell.age() && restore(level, l));
+        restoreAll(level, this.spell.age());
         if (this.spell.age() % MEND_INTERVAL == 0) {
-            for (Entity entity : ActiveSeal.near(level, this.spell.around(this.spell.renewalReach()), e -> e instanceof ItemEntity item && item.getItem().isDamaged())) {
+            for (Entity entity : ActiveSeal.near(level, this.spell.around(this.spell.renewalReach()), e -> e instanceof ItemEntity item && item.getItem().isDamaged() && !(item.getItem().getItem() instanceof MagicInkItem))) {
                 ItemStack mended = ((ItemEntity) entity).getItem().copy();
                 mended.setDamageValue(mended.getDamageValue() - Math.max(1, mended.getMaxDamage() / 100));
                 ((ItemEntity) entity).setItem(mended);
@@ -99,10 +101,16 @@ public final class Renewal {
         }
     }
 
+    /** One block coming back may break another. */
+    private boolean restoreAll(ServerLevel level, int age) {
+        List<Lost> back = List.copyOf(this.lost).stream().filter(l -> l.due() <= age && restore(level, l)).toList();
+        return this.lost.removeAll(back);
+    }
+
     /** The spell ends: everything it still holds comes back at once, or is dropped where there is no more room for it. */
     void finish(ServerLevel level) {
         // Some need others to stand on
-        while (this.lost.removeIf(l -> restore(level, l))) {
+        while (restoreAll(level, Integer.MAX_VALUE)) {
         }
         this.lost.forEach(l -> drop(level, l));
         this.lost.clear();

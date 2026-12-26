@@ -29,6 +29,7 @@ public final class ModBlocks {
             "silverwood_log",
             SilverwoodLogBlock::new,
             props -> props
+                    .randomTicks()
                     .mapColor(MapColor.QUARTZ)
                     .instrument(NoteBlockInstrument.BASS)
                     .strength(2.0F)

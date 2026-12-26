@@ -33,6 +33,7 @@ public class EvaporationFlaskBlockEntity extends BlockEntity {
         if (stage == 3) {
             if (shouldBoil) {
                 be.cookTicks++;
+                be.setChanged();
                 if (be.cookTicks >= COOK_TICKS) {
                     be.cookTicks = 0;
                     level.setBlock(pos, state.setValue(EvaporationFlaskBlock.STAGE, 4), 3);
@@ -45,6 +46,7 @@ public class EvaporationFlaskBlockEntity extends BlockEntity {
         } else if (stage == 5) {
             if (shouldBoil) {
                 be.evapTicks++;
+                be.setChanged();
                 if (be.evapTicks >= EVAP_TICKS) {
                     be.evapTicks = 0;
                     level.setBlock(pos, state.setValue(EvaporationFlaskBlock.STAGE, 6), 3);

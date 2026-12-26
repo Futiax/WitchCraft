@@ -93,7 +93,10 @@ public final class SealBook {
             return;
         }
         // Kept as it was seen, so that it looks the same wherever it is traced
-        add(player, new SealPage("", SealPage.spellOf(last.found()), pattern.turned(-last.turns())), last.copied() ? 0 : 1);
+        if (add(player, new SealPage("", SealPage.spellOf(last.found()), pattern.turned(-last.turns())), last.copied() ? 0 : 1)) {
+            // Or it could be torn out and kept again, as many times as one likes
+            LAST.remove(player.getUUID());
+        }
     }
 
     /** @return whether the page is in the player's codex now and was not before */

@@ -1,5 +1,7 @@
 package com.witchatelier.mc.client;
 
+import com.witchatelier.mc.client.magic.FocusModeController;
+import com.witchatelier.mc.client.codex.CodexScreen;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.witchatelier.mc.WitchAtelierMod;
 import com.witchatelier.mc.magic.InkNetwork;
@@ -103,6 +105,8 @@ public final class FeetClientEvents {
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        FocusModeController.forgetSelectedSymbol();
+        CodexScreen.forgetReading();
         joined = false;
         thrust = SoleThrust.NONE;
     }

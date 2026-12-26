@@ -466,7 +466,26 @@ public final class SealReader {
         return new Seal(ringPixels, inside, ring.centerU(), ring.centerV(), side,
                 sigil == null ? null : sigil.element(), sigil == null ? 0.0 : sigil.score(),
                 sigil == null ? 0.0 : Math.max(sigil.ink().width(), sigil.ink().height()),
-                List.copyOf(signs), content.isEmpty(), 1);
+                List.copyOf(signs), content.isEmpty(), 1, ringScore(ringPixels, ring, thickness, width));
+    }
+
+    /** How close a line is to a circle or a square, 0..100, whatever its thickness. */
+    private static double ringScore(int[] pixels, Part ring, int thickness, int width) {
+        double halfU = ring.width() / 2.0;
+        double halfV = ring.height() / 2.0;
+        double half = (halfU + halfV) / 2.0;
+        double inner = 1.0 - (thickness + 1.0) / half;
+        double round = 0.0;
+        double square = 0.0;
+        for (int pixel : pixels) {
+            double u = Math.abs(pixel % width + 0.5 - ring.centerU()) / halfU;
+            double v = Math.abs(pixel / width + 0.5 - ring.centerV()) / halfV;
+            round += Math.max(0.0, inner - Math.hypot(u, v)) + Math.max(0.0, Math.hypot(u, v) - 1.0 - 0.5 / half);
+            square += Math.max(0.0, inner - Math.max(u, v));
+        }
+        double off = Math.min(round, square) / Math.max(1, pixels.length);
+        double flattened = Math.max(0.0, Math.abs(halfU - halfV) / half - 0.1);
+        return Math.clamp(100.0 - 500.0 * off - 100.0 * flattened, 0.0, 100.0);
     }
 
     /** Reads what is in a ring, or in the sign that a sigil wears, whichever way more of the ink makes sense. */

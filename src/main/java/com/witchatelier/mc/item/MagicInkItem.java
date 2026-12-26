@@ -1,11 +1,15 @@
 package com.witchatelier.mc.item;
 
+import com.witchatelier.mc.block.InkwellBlock;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.level.LevelReader;
 import org.jspecify.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -75,6 +79,18 @@ public class MagicInkItem extends Item {
         int added = Math.min(space, Math.max(0, amount));
         setInk(stack, current + added);
         return added;
+    }
+
+    /** Crouching over an inkwell refills the bottle. */
+    @Override
+    public boolean doesSneakBypassUse(ItemStack stack, LevelReader level, BlockPos pos, Player player) {
+        return level.getBlockState(pos).getBlock() instanceof InkwellBlock;
+    }
+
+    /** Two bottles hold no more ink together than apart. */
+    @Override
+    public boolean isCombineRepairable(ItemStack stack) {
+        return false;
     }
 
     @Override

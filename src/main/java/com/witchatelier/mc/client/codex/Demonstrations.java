@@ -95,7 +95,7 @@ public final class Demonstrations {
             case COLUMN -> List.of(
                     all(Stage.EMPTY, "inwards", "fire", id, SMALL, Facing.INWARDS),
                     all(Stage.EMPTY, "together", "fire", id, SMALL, Facing.TOGETHER),
-                    all(Stage.EMPTY, "outwards", "fire", id, SMALL, Facing.OUTWARDS),
+                    all(Stage.EMPTY, "pours", "fire", id, SMALL, Facing.OUTWARDS),
                     all(Stage.EMPTY, "longer", "fire", id, LARGE, Facing.INWARDS),
                     shaky(Stage.EMPTY, "fire", id));
             case DISPERSION -> List.of(
@@ -173,9 +173,8 @@ public final class Demonstrations {
                     all(head(Motion.STILL), "only_inside", "wind", id, SMALL, Facing.INWARDS),
                     all(head(Motion.OUT), "only_outside", "wind", id, SMALL, Facing.OUTWARDS),
                     all(head(Motion.OUT), "only_side", "wind", id, SMALL, Facing.TOGETHER),
-                    head(Motion.STILL).show("only_ring", new SealSketch("wind", SMALL, radius("wind", id), List.of(
-                            new Placed(id, SMALL, 0, Facing.INWARDS), new Placed(id, SMALL, 1, Facing.OUTWARDS),
-                            new Placed(id, SMALL, 2, Facing.INWARDS), new Placed(id, SMALL, 3, Facing.OUTWARDS)), true, 0.0, 0)));
+                    head(Motion.STILL).show("only_ring", new SealSketch("wind", SMALL, 40, Stream.of(0, 1, 2, 3).flatMap(i -> Stream.of(
+                            new Placed(id, SMALL, i, 4, Facing.OUTWARDS, 0.5), new Placed(id, SMALL, i, 4, Facing.INWARDS, 0.82))).toList(), true, 0.0, 0)));
             case CROSSHAIR -> List.of(
                     head(Motion.STILL).show("without", signs("fire", SMALL, "columns", SMALL, Facing.INWARDS, FACING_PAIR)),
                     head(Motion.STILL).show("with", mixed("fire", "columns", id)),

@@ -1,5 +1,6 @@
 package com.witchatelier.mc.magic;
 
+import com.witchatelier.mc.magic.spell.SealManager;
 import com.witchatelier.mc.registry.ModAttachments;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,6 +30,7 @@ public final class InkServerEvents {
         BlockPos pos = event.getPos();
         LevelChunk chunk = serverLevel.getChunkAt(pos);
         ChunkInkData data = chunk.getData(ModAttachments.CHUNK_INK);
+        SealManager.disturbBlock(serverLevel, pos);
         if (data.removeAllOnBlock(pos)) {
             chunk.markUnsaved();
             for (Direction dir : Direction.values()) {

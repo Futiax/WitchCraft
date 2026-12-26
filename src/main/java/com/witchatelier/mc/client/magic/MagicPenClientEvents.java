@@ -151,7 +151,10 @@ public final class MagicPenClientEvents {
             // Attack key = Freehand tracing (or erasing while sneaking)
             event.setCanceled(true);
             event.setSwingHand(false);
-            beginFreehandStroke(mc, player, bhr);
+            // The game asks again every tick while the key is down
+            if (!freehandStroking) {
+                beginFreehandStroke(mc, player, bhr);
+            }
         } else if (event.isUseItem()) {
             // Don't hijack right-click on an Inkwell so players can still inspect it if desired
             if (state.getBlock() instanceof InkwellBlock && !player.isShiftKeyDown()) {

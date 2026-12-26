@@ -33,8 +33,8 @@ public final class TheftEvents {
     /** Farthest a mage may be from the house and still learn about the theft. */
     private static final double SEARCH_RANGE = 48.0;
 
-    /** An open container, with what it held when it was opened. */
-    private record OpenContainer(AbstractContainerMenu menu, BlockPos pos, Map<Item, Integer> contents) {
+    /** An open container, with what it and the player held when it was opened. */
+    private record OpenContainer(AbstractContainerMenu menu, BlockPos pos, Map<Item, Integer> contents, Map<Item, Integer> held) {
     }
 
     /** A block that was just clicked and gives its content away without opening a screen. */
@@ -64,12 +64,13 @@ public final class TheftEvents {
 
     public static void onContainerOpen(PlayerContainerEvent.Open event) {
         ServerPlayer player = event.getEntity();
-        BlockPos pos = LAST_CLICKED.get(player.getUUID());
+        // Consumed: what opens later without a click on a block is none of the mages' business
+        BlockPos pos = LAST_CLICKED.remove(player.getUUID());
         TOUCHED.remove(player.getUUID());
         // Furnaces and brewing stands use up their content by themselves
         boolean storage = !(event.getContainer() instanceof AbstractFurnaceMenu) && !(event.getContainer() instanceof BrewingStandMenu);
         if (storage && pos != null && player.level().getBlockEntity(pos) != null && !residents(player.level(), pos).isEmpty()) {
-            OPEN.put(player.getUUID(), new OpenContainer(event.getContainer(), pos, count(event.getContainer())));
+            OPEN.put(player.getUUID(), new OpenContainer(event.getContainer(), pos, count(event.getContainer()), held(player, event.getContainer())));
         }
     }
 
@@ -118,10 +119,31 @@ public final class TheftEvents {
         }
         Map<Item, Integer> now = count(open.menu());
         if (isMissingSomething(now, open.contents())) {
-            report(player, open.pos());
+            Map<Item, Integer> held = held(player, open.menu());
+            if (isAlone(player, open) || hasTaken(now, open, held)) {
+                report(player, open.pos());
+            }
             // What is left is the new reference, so that each further theft renews the chase
-            OPEN.put(player.getUUID(), new OpenContainer(open.menu(), open.pos(), now));
+            OPEN.put(player.getUUID(), new OpenContainer(open.menu(), open.pos(), now, held));
         }
+    }
+
+    private static boolean isAlone(ServerPlayer player, OpenContainer open) {
+        return OPEN.entrySet().stream().noneMatch(other -> !other.getKey().equals(player.getUUID()) && other.getValue().pos().equals(open.pos()));
+    }
+
+    /** Whether something that is missing went to that player, rather than to someone else at the same chest. */
+    private static boolean hasTaken(Map<Item, Integer> now, OpenContainer open, Map<Item, Integer> held) {
+        return open.contents().entrySet().stream().anyMatch(entry -> now.getOrDefault(entry.getKey(), 0) < entry.getValue()
+                && held.getOrDefault(entry.getKey(), 0) > open.held().getOrDefault(entry.getKey(), 0));
+    }
+
+    private static Map<Item, Integer> held(ServerPlayer player, AbstractContainerMenu menu) {
+        List<ItemStack> stacks = new ArrayList<>(List.of(menu.getCarried()));
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            stacks.add(player.getInventory().getItem(i));
+        }
+        return count(stacks);
     }
 
     private static void report(ServerPlayer player, BlockPos pos) {
