@@ -65,7 +65,8 @@ public record ReferenceSpell(String id, SealSketch sketch, boolean exact, List<C
         RAISES_GROUND(s -> s.seal().feat() == Seal.Feat.PLATEAU),
         GROWS(s -> s.seal().resizing() > 1.0),
         SHRINKS(s -> s.seal().resizing() < 1.0),
-        RENEWS(s -> s.seal().renews());
+        RENEWS(s -> s.seal().renews()),
+        SHAPED(s -> s.seal().figure() != null);
 
         private final @Nullable Predicate<Sample> holds;
 
@@ -152,6 +153,11 @@ public record ReferenceSpell(String id, SealSketch sketch, boolean exact, List<C
     /** With a small sigil, for what goes around it. */
     private static SealSketch worn(String sigil, String around, List<Placed> signs) {
         return new SealSketch(sigil, 0, LARGE, all(List.of(new Placed(around, 1, 0, 4, Facing.UPWARDS, 0.0)), signs), true, 0.0, 0).fitted();
+    }
+
+    /** A sigil in the heart of a flower, which must be large to leave it room. */
+    private static SealSketch flowered(String sigil, String flower) {
+        return new SealSketch(sigil, 0, LARGE, List.of(new Placed(flower, 2, 0, 4, Facing.UPWARDS, 0.0)), true, 0.0, 0).fitted();
     }
 
     private static ReferenceSpell exact(String id, SealSketch sketch, Check... checks) {
@@ -242,6 +248,8 @@ public record ReferenceSpell(String id, SealSketch sketch, boolean exact, List<C
             exact("billow_cluster", BILLOW_CLUSTER, Check.COLLECTS),
             partial("bed_of_sand", bedOfSand(), Check.COMBINES, Check.GRINDS, Check.COLLECTS),
             exact("borrowshade", seal("concealment", SMALL, ring("envelopment", 0, 0, 1, 4, Facing.INWARDS)), Check.HIDES),
+            exact("water_rose", flowered("water", "flower_water_rose"), Check.SHAPED, Check.WETS),
+            exact("flowers_of_light", flowered("light", "flower_light"), Check.SHAPED, Check.COLD_LIGHT),
             partial("magic_cookpot", seal(null, LARGE, all(ring("diamond", 0, 0, 2, 8, Facing.INWARDS), ring("repetition_sign", 0, 1, 2, 8, Facing.INWARDS))), Check.RENEWS),
             partial("repetition", seal("repetition", LARGE, all(ring("columns", 0, 1, 2, 16, Facing.INWARDS), ring("convergence", 0, 2, 4, 16, Facing.INWARDS))), Check.RENEWS),
             exact("expansion", worn("selection", "expansion", all(ring("stability_level_planes", 0, 0, 4, 16, Facing.INWARDS),

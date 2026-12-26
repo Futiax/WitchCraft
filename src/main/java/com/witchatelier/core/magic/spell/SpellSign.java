@@ -1,5 +1,7 @@
 package com.witchatelier.core.magic.spell;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Signs drawn around the sigil that the engine understands so far. Some say how the element manifests, the others
  * change the spell without giving it a form. The first ones point somewhere; drawn the usual way, at the sigil.
@@ -99,7 +101,12 @@ public enum SpellSign {
     /** Those who stand in the ring are wrapped up: the spell spares and protects them. */
     ENVELOPMENT("envelopment", Role.MODIFIER),
     /** Creatures in the spell move as the caster does. */
-    MIMICRY("mimicry", Role.MODIFIER);
+    MIMICRY("mimicry", Role.MODIFIER),
+    // Decorative sigils drawn with another one, mostly around it: its matter takes their shape
+    FLOWER("flower", Role.MODIFIER),
+    WATER_DRAGON_FLOWER("flower_water_dragon", Role.MODIFIER),
+    LIGHT_FLOWER("flower_light", Role.MODIFIER),
+    WATER_ROSE("flower_water_rose", Role.MODIFIER);
 
     private enum Role {
         /** Gives the spell its form; it matters where the sign points, and that the signs balance each other. */
@@ -147,12 +154,23 @@ public enum SpellSign {
 
     /** Whether it is a sigil that found itself among the signs. */
     boolean isSigil() {
-        return this == FIRE || this == WATER;
+        return this == FIRE || this == WATER || figure() != null;
+    }
+
+    /** What it gives the shape of, or null. */
+    @Nullable SpellElement figure() {
+        return switch (this) {
+            case FLOWER -> SpellElement.FLOWER;
+            case WATER_DRAGON_FLOWER -> SpellElement.WATER_DRAGON_FLOWER;
+            case LIGHT_FLOWER -> SpellElement.LIGHT_FLOWER;
+            case WATER_ROSE -> SpellElement.WATER_ROSE;
+            default -> null;
+        };
     }
 
     /** Whether it may be drawn around the sigil itself. */
     boolean surrounds() {
-        return this == STRETCH || this == EXPANSION || this == RAIN || this == HOLDING || this == PUPPETS;
+        return this == STRETCH || this == EXPANSION || this == RAIN || this == HOLDING || this == PUPPETS || figure() != null;
     }
 
     /** Whether its stem may be drawn longer than the reference: the longer, the farther the spell reaches. */

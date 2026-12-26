@@ -143,6 +143,8 @@ public final class Demonstrations {
             case REPETITION -> List.of(
                     Stage.EMPTY.show("without", bare("light", SMALL)),
                     stage(SpellElement.REPETITION).show("renews", signs("light", SMALL, id, SMALL, Facing.INWARDS, FACING_PAIR)));
+            case FLOWER, WATER_DRAGON_FLOWER, LIGHT_FLOWER, WATER_ROSE -> List.of(
+                    stage(SpellElement.WATER).show("shapes_water", shaped("water", id)), Stage.EMPTY.show("shapes_light", shaped("light", id)));
             case STRENGTHENING -> modifier(stage(SpellElement.FIRE), "fire", id);
             case EXPANSION -> Stream.concat(modifier(stage(SpellElement.WATER), "water", id).stream(), Stream.of(grows(),
                     head(Motion.SHRINK).show("shrinks", shrinking()))).toList();
@@ -317,6 +319,13 @@ public final class Demonstrations {
     }
 
     // ------------------------------------------------------------------ seals
+
+    /** A decorative sigil with another one. */
+    private static SealSketch shaped(String sigil, String figure) {
+        // The plain flower leaves no room in the middle: it stands beside the sigil
+        Placed flower = figure.equals("flower") ? new Placed(figure, SMALL, 0, 4, Facing.UPWARDS) : new Placed(figure, 2, 0, 4, Facing.UPWARDS, 0.0);
+        return new SealSketch(sigil, SMALL, 24, List.of(flower), true, 0.0, 0).fitted();
+    }
 
     private static SealSketch bare(String sigil, int size) {
         return new SealSketch(sigil, size, Math.max(BARE_RADIUS, extent(sigil) * 3 / 4 + 2) << size, List.of(), true, 0.0, 0);

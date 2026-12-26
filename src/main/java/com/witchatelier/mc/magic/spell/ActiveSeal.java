@@ -561,12 +561,12 @@ public final class ActiveSeal {
         Vec3 exhaust = exhaust();
         if (exhaust != null) {
             return new SpellVisual.Shape(SpellVisual.Kind.JET, shape.element(), exhaustWidth(), exhaustLength(), shape.power(), shape.spin(), this.geometry.tapers() ? 1.0 : 0.0,
-                    new SpellVisual.Point(exhaust.dot(FaceProjection.uAxis(this.side)), exhaust.dot(this.normal), exhaust.dot(FaceProjection.vAxis(this.side))), false);
+                    new SpellVisual.Point(exhaust.dot(FaceProjection.uAxis(this.side)), exhaust.dot(this.normal), exhaust.dot(FaceProjection.vAxis(this.side))), false, shape.figure());
         }
         // It is drawn along the axes of the world, whichever way the feet point
         Vec3 way = this.uAxis.scale(shape.aim().x()).add(this.normal.scale(shape.aim().y())).add(this.vAxis.scale(shape.aim().z()));
         return new SpellVisual.Shape(shape.kind(), shape.element(), shape.ring(), shape.size(), shape.power(), shape.spin(), shape.inwards(),
-                new SpellVisual.Point(way.dot(FaceProjection.uAxis(this.side)), way.dot(this.normal), way.dot(FaceProjection.vAxis(this.side))), shape.blocked());
+                new SpellVisual.Point(way.dot(FaceProjection.uAxis(this.side)), way.dot(this.normal), way.dot(FaceProjection.vAxis(this.side))), shape.blocked(), shape.figure());
     }
 
     // ------------------------------------------------------------------ under someone's feet

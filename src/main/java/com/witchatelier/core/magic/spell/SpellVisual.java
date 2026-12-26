@@ -118,9 +118,10 @@ public final class SpellVisual {
      *                for an orb, how much smaller it is packed; for a wall, its half width when it stands on one side only
      * @param aim     unit vector along which a jet or a shot goes, or rain falls; for a wall, the side it stands on
      * @param blocked whether something stops the jet
+     * @param figure  what it is shaped like, or null
      */
     public record Shape(Kind kind, @Nullable SpellElement element, double ring, double size, double power,
-                        double spin, double inwards, Point aim, boolean blocked) {
+                        double spin, double inwards, Point aim, boolean blocked, @Nullable SpellElement figure) {
     }
 
     /** Colors from the heart of the element to its edge. */
@@ -243,14 +244,14 @@ public final class SpellVisual {
             case JET -> visual.jet();
             case SPREAD -> {
                 // These have a look of their own, that anything else would hide
-                if (shape.element() == null || !shape.element().isFigure() && shape.element() != SpellElement.WAVES && shape.element() != SpellElement.DOORWAY
+                if (shape.element() == null || shape.figure() == null && shape.element() != SpellElement.WAVES && shape.element() != SpellElement.DOORWAY
                         && shape.element() != SpellElement.SHELTER) {
                     visual.spread();
                 }
             }
             case HALO -> visual.halo();
             case ORB -> {
-                if (shape.element() == null || !shape.element().isFigure()) {
+                if (shape.figure() == null) {
                     visual.orb();
                 }
             }
@@ -266,6 +267,9 @@ public final class SpellVisual {
         }
         if (shape.element() != null && shape.kind() != Kind.BURST) {
             visual.wonders(shape.element());
+            if (shape.figure() != null) {
+                visual.figure(shape.figure());
+            }
         }
         if (shape.element() == SpellElement.SMOKE || shape.element() == SpellElement.CLOUD || shape.element() == SpellElement.CONCEALMENT) {
             visual.puffs();
@@ -822,10 +826,6 @@ public final class SpellVisual {
 
     /** What some sigils show besides their form. */
     private void wonders(SpellElement element) {
-        if (element.isFigure()) {
-            figure(element);
-            return;
-        }
         switch (element) {
             case SWORD -> blades();
             case WAVES -> {

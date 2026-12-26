@@ -385,12 +385,25 @@ public final class SealReader {
             if (score == 0.0 || symbolScore(ring, ink, width) >= score) {
                 continue;
             }
+            // Only what stands in the middle may be the heart of a flower
+            double off = Math.hypot(part.centerU() - frame.width() / 2.0, part.centerV() - frame.height() / 2.0);
+            if (off <= SIGIL_ZONE * frame.width() && figures(content, frame, width)) {
+                break;
+            }
             nested.addAll(found.stream().filter(f -> f.seal().hasSigil()).toList());
             for (int i = 0; i < content.length; i++) {
                 content[i] &= !ring.covers(toDrawing(i, frame, width), width);
             }
         }
         return nested;
+    }
+
+    /** Whether a flower goes around the sigil: its heart is a closed line, but no ring. */
+    private static boolean figures(boolean[] content, Part ring, int width) {
+        List<Part> parts = parts(content, ring.width(), ring.height());
+        Part frame = new Part(ring.pixels(), 0, 0, ring.width() - 1, ring.height() - 1);
+        Worn worn = parts.size() > MAX_PARTS ? null : worn(outwards(parts, frame, ring.width()), frame, (ring.width() + ring.height()) / 2.0, ring.width());
+        return worn != null && worn.sign().sign().type().figure() != null;
     }
 
     /** Whether a closed line is a sign with the sigil in it, rather than a ring. */
@@ -504,11 +517,34 @@ public final class SealReader {
     private static List<Reading> readAll(List<Part> parts, Part ring, double side, int width, boolean holds) {
         List<Reading> apart = split(parts, ring, side, width, holds);
         int certain = apart.stream().filter(r -> (r.element() != null || r.sign() != null) && r.score() >= CLEAR_SCORE).mapToInt(r -> r.ink().pixels().length).sum();
-        if (certain >= CLEAR * parts.stream().mapToInt(p -> p.pixels().length).sum()) {
+        // A flower looks much the same with another sigil in it
+        boolean filled = apart.stream().anyMatch(r -> r.element() != null && r.element().isFigure() && r.score() < CERTAIN_COPY);
+        if (!filled && certain >= CLEAR * parts.stream().mapToInt(p -> p.pixels().length).sum()) {
             return apart;
         }
+        List<Part> outwards = outwards(parts, ring, width);
+        Worn worn = worn(outwards, ring, side, width);
+        if (worn == null) {
+            return apart;
+        }
+        List<Part> rest = new ArrayList<>(outwards.subList(0, worn.first()));
+        rest.addAll(outwards.subList(worn.last(), outwards.size()));
+        List<Reading> all = new ArrayList<>(split(rest, ring, side, width, holds));
+        all.add(worn.sign());
+        return worth(all) > worth(apart) ? all : apart;
+    }
+
+    private static List<Part> outwards(List<Part> parts, Part ring, int width) {
         List<Part> outwards = new ArrayList<>(parts);
         outwards.sort(Comparator.comparingInt((Part p) -> fromCenter(p, ring, width)).thenComparingInt(p -> -p.pixels().length));
+        return outwards;
+    }
+
+    /** A sign around the sigil, and which of the parts it is made of. */
+    private record Worn(Reading sign, int first, int last) {
+    }
+
+    private static @Nullable Worn worn(List<Part> outwards, Part ring, double side, int width) {
         Reading worn = null;
         int first = 0;
         int last = 0;
@@ -529,14 +565,7 @@ public final class SealReader {
                 }
             }
         }
-        if (worn == null) {
-            return apart;
-        }
-        List<Part> rest = new ArrayList<>(outwards.subList(0, first));
-        rest.addAll(outwards.subList(last, outwards.size()));
-        List<Reading> all = new ArrayList<>(split(rest, ring, side, width, holds));
-        all.add(worn);
-        return worth(all) > worth(apart) ? all : apart;
+        return worn == null ? null : new Worn(worn, first, last);
     }
 
     /** What stands where it has no power counts for nothing. */

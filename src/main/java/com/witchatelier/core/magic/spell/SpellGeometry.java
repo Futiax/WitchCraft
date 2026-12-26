@@ -150,7 +150,7 @@ public record SpellGeometry(Seal seal, double power, double radius) {
             default -> 0.0;
         };
         return new SpellVisual.Shape(kind, element, kind == SpellVisual.Kind.JET && !surge ? beam() : this.radius, size, this.power, spin, inwards,
-                kind == SpellVisual.Kind.WALL ? wallSide() : surge ? SpellVisual.Point.UP : aim, false);
+                kind == SpellVisual.Kind.WALL ? wallSide() : surge ? SpellVisual.Point.UP : aim, false, this.seal.figure());
     }
 
     /** 1 when it whirls clockwise on the drawing, -1 the other way. */

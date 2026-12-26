@@ -281,6 +281,9 @@ public final class SealManager {
             return Component.translatable("message.witch_atelier.seal." + (seal.element() == SpellElement.SAND ? "no_sand" : "no_earth")).withStyle(ChatFormatting.GRAY);
         }
         MutableComponent name = Component.translatable("spell.witch_atelier.element." + seal.element().symbolId());
+        if (seal.figure() != null && seal.figure() != seal.element()) {
+            name.append(" (").append(Component.translatable("spell.witch_atelier.element." + seal.figure().symbolId())).append(")");
+        }
         if (seal.feat() != null) {
             name.append(" + ").append(Component.translatable("spell.witch_atelier.feat." + seal.feat().name().toLowerCase(Locale.ROOT)));
             return active(name, seal);

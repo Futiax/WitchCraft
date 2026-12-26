@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 
@@ -464,6 +465,12 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
     /** Whether turning its signs around makes the opposite of it: other forms do something else then, see {@link #overflow()}. */
     private boolean isReversible() {
         return form() == Form.PULL || form() == Form.LEVITATION;
+    }
+
+    /** The shape that a decorative sigil gives to the matter of the spell, or null. */
+    public @Nullable SpellElement figure() {
+        return this.element != null && this.element.isFigure() ? this.element
+                : this.signs.stream().map(sign -> sign.type().figure()).filter(Objects::nonNull).findFirst().orElse(null);
     }
 
     /** Whether something is drawn in the middle. */

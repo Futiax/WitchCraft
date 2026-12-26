@@ -12,6 +12,7 @@ import com.witchatelier.core.magic.spell.SpellVisual;
 import com.witchatelier.mc.WitchAtelierMod;
 import com.witchatelier.mc.item.MagicPenItem;
 import com.witchatelier.mc.item.SilverwoodKnifeItem;
+import org.jspecify.annotations.Nullable;
 import java.util.stream.Stream;
 import com.witchatelier.mc.magic.spell.SealManager;
 import com.witchatelier.mc.registry.ModAttachments;
@@ -168,6 +169,7 @@ public final class InkNetwork {
             buf.writeEnum(this.shape.kind());
             // 0 for a spell without element
             buf.writeVarInt(this.shape.element() == null ? 0 : this.shape.element().ordinal() + 1);
+            buf.writeVarInt(this.shape.figure() == null ? 0 : this.shape.figure().ordinal() + 1);
             buf.writeFloat((float) this.shape.ring());
             buf.writeFloat((float) this.shape.size());
             buf.writeFloat((float) this.shape.power());
@@ -185,13 +187,19 @@ public final class InkNetwork {
             Direction face = Direction.STREAM_CODEC.decode(buf);
             int age = buf.readVarInt();
             SpellVisual.Kind kind = buf.readEnum(SpellVisual.Kind.class);
+            SpellElement element = readElement(buf);
+            SpellElement figure = readElement(buf);
+            return new SpellVisualPayload(id, wearer, center, face, age, new SpellVisual.Shape(kind, element,
+                    buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
+                    new SpellVisual.Point(buf.readFloat(), buf.readFloat(), buf.readFloat()), false, figure));
+        }
+
+        private static @Nullable SpellElement readElement(RegistryFriendlyByteBuf buf) {
             int element = buf.readVarInt();
             if (element < 0 || element > SpellElement.values().length) {
                 throw new DecoderException("Unknown spell element " + element);
             }
-            return new SpellVisualPayload(id, wearer, center, face, age, new SpellVisual.Shape(kind, element == 0 ? null : SpellElement.values()[element - 1],
-                    buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
-                    new SpellVisual.Point(buf.readFloat(), buf.readFloat(), buf.readFloat()), false));
+            return element == 0 ? null : SpellElement.values()[element - 1];
         }
 
         @Override

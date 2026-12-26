@@ -108,7 +108,7 @@ public record SealScene(DioramaScene blocks, List<SymbolTrace.Pixel> trace, Spel
         }
         double high = centerAt(time).y - this.center.y;
         return new SpellVisual.Shape(SpellVisual.Kind.JET, this.shape.element(), 0.6 * this.shape.ring(), Math.max(0.05, high), this.shape.power(),
-                this.shape.spin(), 0.0, new SpellVisual.Point(0.0, -1.0, 0.0), true);
+                this.shape.spin(), 0.0, new SpellVisual.Point(0.0, -1.0, 0.0), true, this.shape.figure());
     }
 
     /** How far each half of the drawing is from the other one's side, in blocks. */
@@ -142,7 +142,7 @@ public record SealScene(DioramaScene blocks, List<SymbolTrace.Pixel> trace, Spel
             scene.setBlock(middle, demonstration.roof(), middle, Blocks.STONE_BRICKS.defaultBlockState(), false);
             if (shape != null && shape.kind() == SpellVisual.Kind.JET) {
                 shape = new SpellVisual.Shape(shape.kind(), shape.element(), shape.ring(), Math.min(shape.size(), demonstration.roof() - 1.0),
-                        shape.power(), shape.spin(), shape.inwards(), shape.aim(), true);
+                        shape.power(), shape.spin(), shape.inwards(), shape.aim(), true, shape.figure());
             }
         }
         for (int i = 0; i < demonstration.movers().size(); i++) {

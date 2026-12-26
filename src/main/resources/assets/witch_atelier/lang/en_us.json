@@ -453,10 +453,10 @@
   "codex.witch_atelier.effect.calling": "Creatures from all around walk to the seal, and forget their target.",
   "codex.witch_atelier.effect.bridging": "A glass bridge grows the way the signs point, or ahead of you. It goes away with the spell.",
   "codex.witch_atelier.effect.doorways": "Draw two: whoever steps on one comes out of the other, the nearest of those you drew.",
-  "codex.witch_atelier.effect.flower": "Its drawing comes alive over the seal. Plants grow around it.",
-  "codex.witch_atelier.effect.flower_water_dragon": "Its drawing comes alive over the seal. Plants grow and the soil stays wet.",
-  "codex.witch_atelier.effect.flower_light": "Its drawing comes alive over the seal. It gives light, and plants grow.",
-  "codex.witch_atelier.effect.flower_water_rose": "Its drawing comes alive over the seal. It waters, and puts out fires.",
+  "codex.witch_atelier.effect.flower": "Its drawing comes alive over the seal. Plants grow around it. Drawn with another sigil, it gives its shape to the matter.",
+  "codex.witch_atelier.effect.flower_water_dragon": "Its drawing comes alive over the seal. Plants grow and the soil stays wet. Drawn with another sigil, it gives its shape to the matter.",
+  "codex.witch_atelier.effect.flower_light": "Its drawing comes alive over the seal. It gives light, and plants grow. Drawn with another sigil, it gives its shape to the matter.",
+  "codex.witch_atelier.effect.flower_water_rose": "Its drawing comes alive over the seal. It waters, and puts out fires. Drawn with another sigil, it gives its shape to the matter.",
   "codex.witch_atelier.effect.partition": "The element stands as a wall, around the seal or on the signs' side. Only its author walks through. Earth, Freezing and Bridging make real blocks.",
   "codex.witch_atelier.effect.regions": "Says where the spell acts. Inwards: in the ring. Outwards: outside of it. All one way: on that side. Facing each other: on the ring itself, and nowhere else.",
   "codex.witch_atelier.effect.crosshair": "Marks the target: jets, bolts and projections follow the nearest creature, but never you, or else the nearest thing.",
@@ -760,5 +760,12 @@
   "codex.witch_atelier.demo.wraps": "With Envelopment",
   "codex.witch_atelier.demo.wraps.text": "Only whoever is in the ring melts into the shadows.",
   "codex.witch_atelier.demo.no_sigil": "No sigil",
-  "codex.witch_atelier.demo.no_sigil.text": "Without matter, the signs act on what bears the seal."
+  "codex.witch_atelier.demo.no_sigil.text": "Without matter, the signs act on what bears the seal.",
+  "codex.witch_atelier.demo.shapes_water": "With Water",
+  "codex.witch_atelier.demo.shapes_water.text": "The water takes the shape of the flower, and is still water.",
+  "codex.witch_atelier.demo.shapes_light": "With Light",
+  "codex.witch_atelier.demo.shapes_light.text": "The same, made of light.",
+  "reference.witch_atelier.spell.water_rose": "Water Rose",
+  "reference.witch_atelier.spell.flowers_of_light": "Flowers of Light",
+  "reference.witch_atelier.check.shaped": "takes shape"
 }
