@@ -1418,7 +1418,8 @@ public final class ActiveSeal {
             }
             BlockState state = level.getBlockState(pos);
             if (rebuild) {
-                BlockState packed = EarthMatter.packed(state);
+                BlockState before = CrushedBlocks.before(level, pos, state);
+                BlockState packed = before == null ? EarthMatter.packed(state) : before;
                 if (packed != null && this.seal.element().kin() == SpellElement.EARTH) {
                     BlockState[] change = {packed, state};
                     level.setBlockAndUpdate(pos, packed);
@@ -1433,6 +1434,7 @@ public final class ActiveSeal {
                     level.destroyBlock(pos, false, this.caster);
                 } else if (finer != state) {
                     level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
+                    CrushedBlocks.remember(level, pos, state, finer);
                     level.setBlockAndUpdate(pos, finer);
                 }
                 SealManager.eraseInk(level, pos);
@@ -1453,7 +1455,7 @@ public final class ActiveSeal {
     private boolean canCrush(ServerLevel level, BlockPos pos, BlockState state) {
         float hardness = state.getDestroySpeed(level, pos);
         return !state.isAir() && hardness >= 0.0F && hardness < 25.0F && !state.hasBlockEntity() && state.getFluidState().isEmpty()
-                && SpellMatter.mayBreak(level, pos, state, this.caster);
+                && !ConjuredBlocks.isConjured(level, pos, state) && SpellMatter.mayBreak(level, pos, state, this.caster);
     }
 
     // ------------------------------------------------------------------ elements

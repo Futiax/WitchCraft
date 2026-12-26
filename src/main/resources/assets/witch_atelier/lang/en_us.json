@@ -261,7 +261,7 @@
   "codex.witch_atelier.effect.levitation": "The element stays in the air above the seal, higher up if the signs are long. A sign on its own, or longer than the others, pushes where it points. With Columns and Water, carries what stands on it.",
   "codex.witch_atelier.effect.pulling": "Draws what is akin to the sigil: everything for Wind, items for Earth. Drawn sideways, it makes things whirl.",
   "codex.witch_atelier.effect.convergence": "Gathers the element above the seal. With other signs, it tightens the spell and makes it stronger.",
-  "codex.witch_atelier.effect.crushing": "At once, Earth grinds: stone to gravel, gravel to sand. Fire makes it glass. Water vanishes. Reversed, sand and gravel are packed.",
+  "codex.witch_atelier.effect.crushing": "At once, Earth grinds: stone to gravel, gravel to sand. Fire makes it glass. Water vanishes. Reversed, what it ground takes its shape back, and sand and gravel are packed.",
   "codex.witch_atelier.effect.repetition": "Around the seal, broken blocks come back and drop nothing, and damaged items lying there mend.",
   "codex.witch_atelier.effect.repetition_sign": "Around the seal, broken blocks come back and drop nothing, and damaged items lying there mend.",
   "spell.witch_atelier.element.freezing": "Freezing",

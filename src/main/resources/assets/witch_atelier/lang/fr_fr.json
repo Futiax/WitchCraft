@@ -261,7 +261,7 @@
   "codex.witch_atelier.effect.levitation": "L'élément flotte au-dessus du sceau, plus haut si les signes sont longs. Un signe seul, ou plus long que les autres, pousse où il pointe. Avec Columns et Eau, porte ce qui est dessus.",
   "codex.witch_atelier.effect.pulling": "Attire ce qui est de même nature que le sigil : tout pour le Vent, les objets pour la Terre. Dessiné de travers, il fait tourner.",
   "codex.witch_atelier.effect.convergence": "Rassemble l'élément au-dessus du sceau. Avec d'autres signes, il resserre le sort et le rend plus fort.",
-  "codex.witch_atelier.effect.crushing": "D'un coup, la Terre broie : pierre en gravier, gravier en sable. Un feu en fait du verre. L'Eau disparaît. Inversé, sable et gravier se tassent.",
+  "codex.witch_atelier.effect.crushing": "D'un coup, la Terre broie : pierre en gravier, gravier en sable. Un feu en fait du verre. L'Eau disparaît. Inversé, ce qu'il a broyé reprend sa forme, et sable et gravier se tassent.",
   "codex.witch_atelier.effect.repetition": "Autour du sceau, les blocs cassés reviennent sans rien donner, et les objets abîmés posés là se réparent.",
   "codex.witch_atelier.effect.repetition_sign": "Autour du sceau, les blocs cassés reviennent sans rien donner, et les objets abîmés posés là se réparent.",
   "spell.witch_atelier.element.freezing": "Gel",

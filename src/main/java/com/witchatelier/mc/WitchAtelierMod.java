@@ -15,6 +15,7 @@ import com.witchatelier.mc.registry.ModBlocks;
 import com.witchatelier.mc.registry.ModDataComponents;
 import com.witchatelier.mc.registry.ModEntities;
 import com.witchatelier.mc.magic.spell.ConjuredBlocks;
+import com.witchatelier.mc.magic.spell.CrushedBlocks;
 import com.witchatelier.mc.magic.spell.JoinedFeet;
 import com.witchatelier.mc.magic.spell.Renewal;
 import com.witchatelier.mc.magic.spell.SealManager;
@@ -91,6 +92,7 @@ public final class WitchAtelierMod {
         NeoForge.EVENT_BUS.addListener(ConjuredBlocks::onPistonPre);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ConjuredBlocks::onBlockPlaced);
         NeoForge.EVENT_BUS.addListener(ConjuredBlocks::onChunkLoad);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CrushedBlocks::onBlockPlaced);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Renewal::onBlockDrops);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Renewal::onExplosion);
         // What Repetition does not bring back

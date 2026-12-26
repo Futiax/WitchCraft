@@ -4,6 +4,7 @@ import com.witchatelier.mc.WitchAtelierMod;
 import com.witchatelier.mc.magic.ChunkInkData;
 import com.witchatelier.mc.magic.PlayerMasteryData;
 import com.witchatelier.mc.magic.spell.ConjuredBlocks;
+import com.witchatelier.mc.magic.spell.CrushedBlocks;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -21,6 +22,11 @@ public final class ModAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<ConjuredBlocks>> CONJURED =
             ATTACHMENTS.register("conjured", () -> AttachmentType.builder(() -> new ConjuredBlocks())
                     .serialize(ConjuredBlocks.MAP_CODEC)
+                    .build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CrushedBlocks>> CRUSHED =
+            ATTACHMENTS.register("crushed", () -> AttachmentType.builder(() -> new CrushedBlocks())
+                    .serialize(CrushedBlocks.MAP_CODEC)
                     .build());
 
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<PlayerMasteryData>> PLAYER_MASTERY =
