@@ -53,6 +53,21 @@ public enum SpellElement {
         return this.kin() == EARTH || this == BRIDGE;
     }
 
+    public boolean isGround() {
+        return this.kin() == EARTH;
+    }
+
+    boolean pushes() {
+        return this.kin() == WATER || this.kin() == WIND;
+    }
+
+    boolean isMatter() {
+        return switch (this) {
+            case FIRE, WATER, WIND, EARTH, LIGHT, ICE, LIGHTNING, AIR, UPDRAFT, WHIRLWIND, SAND, SMOKE, CLOUD -> true;
+            default -> false;
+        };
+    }
+
     public String symbolId() {
         return this.symbolId;
     }

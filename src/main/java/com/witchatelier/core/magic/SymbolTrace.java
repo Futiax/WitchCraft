@@ -1,6 +1,5 @@
 package com.witchatelier.core.magic;
 
-import com.witchatelier.core.magic.SymbolShapes.Pixels;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -17,6 +16,12 @@ public final class SymbolTrace {
     private SymbolTrace() {
     }
 
+    public static List<SymbolTrace.Pixel> chosen(String symbolId, int version, int angle) {
+        int turned = Turn.wrap(angle);
+        boolean around = "expansion".equals(symbolId) && turned > 27720 && turned < 83160;
+        return around ? at("expansion_mirrored", version, turned - 55440) : at(symbolId, version, angle);
+    }
+
     public static List<SymbolTrace.Pixel> of(String symbolId, int version, int turns) {
         return at(symbolId, version, Math.floorMod(turns, 4) * 27720);
     }
@@ -26,9 +31,9 @@ public final class SymbolTrace {
             return circle(version);
         }
 
-        List<Pixels> versions = SymbolShapes.versions(symbolId);
+        List<SymbolShapes.Pixels> versions = SymbolShapes.versions(symbolId);
         if (version >= 0 && version < versions.size()) {
-            Pixels art = versions.get(version);
+            SymbolShapes.Pixels art = versions.get(version);
             if (!Turn.isQuarter(angle)) {
                 return turned(art, Turn.radians(angle));
             }
@@ -64,7 +69,7 @@ public final class SymbolTrace {
         }
     }
 
-    private static List<SymbolTrace.Pixel> turned(Pixels art, double angle) {
+    private static List<SymbolTrace.Pixel> turned(SymbolShapes.Pixels art, double angle) {
         double cos = Math.cos(angle);
         double sin = Math.sin(angle);
         Set<SymbolTrace.Pixel> path = new LinkedHashSet<>();
@@ -141,7 +146,7 @@ public final class SymbolTrace {
         }
     }
 
-    public static List<int[]> strokes(Pixels art) {
+    public static List<int[]> strokes(SymbolShapes.Pixels art) {
         boolean[][] left = new boolean[art.width()][art.height()];
         int remaining = 0;
 

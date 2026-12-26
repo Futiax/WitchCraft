@@ -27,6 +27,7 @@ public record Seal(
     private static final double SCRIBBLED = 0.4;
     private static final double LINK_GAIN = 0.45;
     private static final int MAX_LINKED = 9;
+    private static final double WHIRLING_LOSS = 0.4;
     private static final double MAX_IMBALANCE = 1.25;
 
     Seal linkedTo(int alike) {
@@ -71,7 +72,7 @@ public record Seal(
         return IntStream.concat(Arrays.stream(first), Arrays.stream(second)).toArray();
     }
 
-    public Seal.Form form() {
+    private @Nullable SpellSign leading() {
         Map<SpellSign, Double> weights = new EnumMap<>(SpellSign.class);
 
         for (Seal.Sign sign : this.signs) {
@@ -80,53 +81,92 @@ public record Seal(
             }
         }
 
-        if (weights.isEmpty()) {
-            return Seal.Form.RAW;
-        }
-
         if (weights.containsKey(SpellSign.CRUSH)) {
-            return Seal.Form.CRUSH;
+            return SpellSign.CRUSH;
         }
 
         if (weights.size() > 1) {
             weights.remove(SpellSign.CONVERGENCE);
         }
 
-        return Seal.Form.of(weights.entrySet().stream().max(Entry.comparingByValue()).orElseThrow().getKey());
+        if (weights.containsKey(SpellSign.RAIN)
+            || weights.containsKey(SpellSign.ORB)
+            || weights.containsKey(SpellSign.PIERCING)
+            || this.count(SpellSign.HOLDING) > 0) {
+            weights.remove(SpellSign.COLUMN);
+        }
+
+        if (this.element == SpellElement.REPETITION) {
+            weights.remove(SpellSign.COLUMN);
+        }
+
+        if (weights.containsKey(SpellSign.COLUMN)) {
+            weights.remove(SpellSign.LEVITATION);
+        }
+
+        return weights.entrySet().stream().max(Entry.comparingByValue()).map(Entry::getKey).orElse(null);
+    }
+
+    public Seal.Form form() {
+        SpellSign leading = this.leading();
+        return leading == null ? Seal.Form.RAW : (this.hovers() ? Seal.Form.LEVITATION : Seal.Form.of(leading));
+    }
+
+    private boolean hovers() {
+        return this.element != null && !this.element.isSolid() && !this.element.pushes() && this.isRaisedLevel();
+    }
+
+    private boolean isRaisedLevel() {
+        return this.leading() == SpellSign.COLUMN && this.count(SpellSign.STABILITY) > 0 && !this.reversed() && this.isBalanced();
     }
 
     private List<Seal.Sign> mainSigns() {
-        Seal.Form form = this.form();
-        return this.signs.stream().filter(s -> s.type().manifests() && Seal.Form.of(s.type()) == form).toList();
+        SpellSign leading = this.leading();
+        return this.signs.stream().filter(s -> s.type() == leading).toList();
+    }
+
+    private boolean isBalanced() {
+        double[] drift = this.drift();
+        return Math.hypot(drift[0], drift[1]) < 0.5;
     }
 
     public boolean reversed() {
-        if (!this.form().isDirected()) {
+        SpellSign leading = this.leading();
+        List<Seal.Sign> main = this.mainSigns();
+        if (leading != null && leading.isDirected() && (leading != SpellSign.COLUMN || main.size() != 1)) {
+            double inwards = 0.0;
+            double total = 0.0;
+
+            for (Seal.Sign sign : main) {
+                inwards += sign.length() * this.towardsCenter(sign);
+                total += sign.length();
+            }
+
+            return inwards < -0.5 * total;
+        } else {
             return false;
         }
-
-        double inwards = 0.0;
-        double total = 0.0;
-
-        for (Seal.Sign sign : this.mainSigns()) {
-            inwards += sign.length() * this.towardsCenter(sign);
-            total += sign.length();
-        }
-
-        return inwards < -0.5 * total;
     }
 
     public Seal.Overflow overflow() {
-        if (this.element != null && this.form() == Seal.Form.COLUMN && this.reversed()) {
-            return switch (this.element) {
-                case WATER -> Seal.Overflow.SURGE;
-                case WIND, AIR, WHIRLWIND -> Seal.Overflow.WALL;
-                case ICE -> Seal.Overflow.SPIKES;
-                default -> Seal.Overflow.HELD;
-            };
-        } else {
+        if (this.element == null || this.leading() != SpellSign.COLUMN || !this.reversed()) {
             return Seal.Overflow.NONE;
+        } else if (this.count(SpellSign.BINDING) > 0) {
+            return Seal.Overflow.HELD;
+        } else if (!this.element.isGround() && this.element != SpellElement.ICE) {
+            return this.count(SpellSign.CONVERGENCE) > 0 ? Seal.Overflow.WALL : Seal.Overflow.POUR;
+        } else {
+            return Seal.Overflow.SPIKES;
         }
+    }
+
+    public boolean carries() {
+        return this.element != null
+            && this.element.pushes()
+            && this.leading() == SpellSign.COLUMN
+            && this.count(SpellSign.LEVITATION) > 0
+            && !this.reversed()
+            && this.isBalanced();
     }
 
     private double towardsCenter(Seal.Sign sign) {
@@ -137,49 +177,85 @@ public record Seal(
     }
 
     public double spin() {
-        if (!this.form().isDirected()) {
+        SpellSign leading = this.leading();
+        if (leading != null && leading.isDirected()) {
+            double spin = 0.0;
+            double total = 0.0;
+
+            for (Seal.Sign sign : this.mainSigns()) {
+                double ru = sign.u() - this.centerU;
+                double rv = sign.v() - this.centerV;
+                spin += sign.length() * (ru * sign.dirV() - rv * sign.dirU()) / Math.max(1.0E-6, Math.hypot(ru, rv));
+                total += sign.length();
+            }
+
+            return total == 0.0 ? 0.0 : clean(spin / total);
+        } else {
             return 0.0;
         }
-
-        double spin = 0.0;
-        double total = 0.0;
-
-        for (Seal.Sign sign : this.mainSigns()) {
-            double ru = sign.u() - this.centerU;
-            double rv = sign.v() - this.centerV;
-            spin += sign.length() * (ru * sign.dirV() - rv * sign.dirU()) / Math.max(1.0E-6, Math.hypot(ru, rv));
-            total += sign.length();
-        }
-
-        return total == 0.0 ? 0.0 : clean(spin / total);
     }
 
     public double[] drift() {
-        if (!this.form().isDirected()) {
+        SpellSign leading = this.leading();
+        if (leading != null && leading.isDirected()) {
+            List<Seal.Sign> main = this.mainSigns();
+            if (leading == SpellSign.COLUMN || leading == SpellSign.LEVITATION) {
+                double[] side = this.side(main);
+                if (Math.hypot(side[0], side[1]) > 0.0) {
+                    return side;
+                }
+            }
+
+            return drift(main);
+        } else {
             return new double[]{0.0, 0.0};
         }
-
-        double[] drift = drift(this.mainSigns());
-        boolean leans = this.form() == Seal.Form.COLUMN && this.mainSigns().stream().allMatch(s -> this.towardsCenter(s) > 0.5);
-        return leans ? new double[]{0.0 - drift[0], 0.0 - drift[1]} : drift;
     }
 
     public double[] aim() {
-        List<Seal.Sign> sights = this.signs.stream().filter(s -> s.type() == SpellSign.SIGHTS).toList();
-        double[] aimed = drift(sights);
-        return Math.hypot(aimed[0], aimed[1]) > 0.0 && this.isAimable() ? aimed : this.drift();
+        if (this.isAimable()) {
+            double[] sights = drift(this.signs.stream().filter(s -> s.type() == SpellSign.SIGHTS).toList());
+            if (Math.hypot(sights[0], sights[1]) > 0.0) {
+                return sights;
+            }
+
+            double[] regions = drift(this.signs.stream().filter(s -> s.type() == SpellSign.REGIONS).toList());
+            if (this.count(SpellSign.REGIONS) > 1 && Math.hypot(regions[0], regions[1]) > 0.9 && this.isBalanced()) {
+                return regions;
+            }
+        }
+
+        return this.drift();
+    }
+
+    private double[] side(List<Seal.Sign> signs) {
+        double u = 0.0;
+        double v = 0.0;
+        double total = 0.0;
+
+        for (Seal.Sign sign : signs) {
+            double du = sign.u() - this.centerU;
+            double dv = sign.v() - this.centerV;
+            double distance = Math.max(1.0E-6, Math.hypot(du, dv));
+            u += sign.length() * du / distance;
+            v += sign.length() * dv / distance;
+            total += sign.length();
+        }
+
+        return total == 0.0 ? new double[]{0.0, 0.0} : new double[]{clean(u / total), clean(v / total)};
     }
 
     public boolean follows() {
-        if (this.count(SpellSign.CROSSHAIR) + this.count(SpellSign.POINTING) > 0) {
+        if (this.count(SpellSign.CROSSHAIR) > 0) {
             switch (this.form()) {
                 case COLUMN:
-                    if (!this.reversed()) {
+                    if (!this.reversed() && !this.carries() && this.feat() == null) {
                         return true;
                     }
                     break;
                 case LAUNCH:
                 case PROJECTION:
+                case PIERCING:
                     return true;
             }
         }
@@ -191,20 +267,26 @@ public record Seal(
         List<Seal.Sign> regions = this.signs.stream().filter(s -> s.type() == SpellSign.REGIONS).toList();
         if (regions.isEmpty()) {
             return true;
-        } else {
-            double[] drift = drift(regions);
-            if (!(Math.hypot(drift[0], drift[1]) > 0.5) || regions.size() <= 1 && this.towardsCenter(regions.getFirst()) != 0.0) {
-                boolean outside = regions.stream().mapToDouble(this::towardsCenter).sum() < 0.0;
-                return Math.hypot(u, v) > this.side / 64.0 == outside;
-            } else {
-                return drift[0] * u + drift[1] * v > 0.0;
+        }
+
+        double[] drift = drift(regions);
+        if (!(Math.hypot(drift[0], drift[1]) > 0.5) || regions.size() <= 1 && this.towardsCenter(regions.getFirst()) != 0.0) {
+            long inwards = regions.stream().filter(sign -> this.towardsCenter(sign) > 0.5).count();
+            long outwards = regions.stream().filter(sign -> this.towardsCenter(sign) < -0.5).count();
+            if (Math.min(inwards, outwards) * 2L > Math.max(inwards, outwards)) {
+                return Math.abs(Math.hypot(u, v) - this.side / 64.0) <= Math.max(0.75, this.side / 256.0);
             }
+
+            boolean outside = regions.stream().mapToDouble(this::towardsCenter).sum() < 0.0;
+            return Math.hypot(u, v) > this.side / 64.0 == outside;
+        } else {
+            return drift[0] * u + drift[1] * v > 0.0;
         }
     }
 
     private boolean isAimable() {
         return switch (this.form()) {
-            case COLUMN, LEVITATION, REFUSE, LAUNCH, PROJECTION -> true;
+            case COLUMN, LEVITATION, LAUNCH, PROJECTION, PIERCING -> true;
             default -> false;
         };
     }
@@ -237,21 +319,33 @@ public record Seal(
     }
 
     public Seal.@Nullable Feat feat() {
-        if (this.element == SpellElement.EARTH && this.form() == Seal.Form.RAW && this.count(SpellSign.STRETCH) > 0) {
-            return Seal.Feat.RIBBON;
-        } else if (this.element == SpellElement.EARTH && this.form() == Seal.Form.COLUMN && !this.reversed() && this.count(SpellSign.STABILITY) > 0) {
-            double[] aim = this.aim();
-            return Math.hypot(aim[0], aim[1]) < 0.5 ? Seal.Feat.PLATEAU : null;
-        } else if (this.count(SpellSign.EXPANSION) > 0) {
-            return this.element == SpellElement.SELECTION ? Seal.Feat.GROWTH : (this.element == SpellElement.REPETITION ? Seal.Feat.REDUCTION : null);
+        SpellSign leading = this.leading();
+        if (this.count(SpellSign.STRETCH) <= 0
+            || this.element == null
+            || !this.element.isMatter()
+            || leading != null && (leading != SpellSign.COLUMN || this.reversed())) {
+            if (this.element != null && this.element.isGround() && this.isRaisedLevel()) {
+                return Seal.Feat.PLATEAU;
+            }
+
+            double times = this.resizing();
+            return times > 1.0 ? Seal.Feat.GROWTH : (times < 1.0 ? Seal.Feat.REDUCTION : null);
         } else {
-            return null;
+            return Seal.Feat.RIBBON;
         }
     }
 
+    private int growth() {
+        return this.signs.stream().filter(s -> s.type() == SpellSign.EXPANSION).mapToInt(s -> s.shrinks() ? -1 : 1).sum();
+    }
+
     public double resizing() {
-        double times = Math.min(4.0, 1.0 + 0.25 * Math.min(4, this.count(SpellSign.EXPANSION)) * Math.sqrt(this.power()));
-        return this.feat() == Seal.Feat.GROWTH ? times : (this.feat() == Seal.Feat.REDUCTION ? 1.0 / times : 1.0);
+        if (this.growth() != 0 && (this.element == SpellElement.SELECTION || this.count(SpellSign.SELECTION) + this.count(SpellSign.DIAMOND) != 0)) {
+            double times = Math.min(4.0, 1.0 + 0.25 * Math.min(4, Math.abs(this.growth())) * Math.sqrt(this.power()));
+            return this.growth() > 0 ? times : 1.0 / times;
+        } else {
+            return 1.0;
+        }
     }
 
     public double[] stretchWay() {
@@ -269,8 +363,16 @@ public record Seal(
         return length < 0.1 * this.side ? new double[]{0.0, 0.0} : new double[]{u / length, v / length};
     }
 
+    public double[] wasteWay() {
+        List<Seal.Sign> refuse = this.signs.stream().filter(s -> s.type() == SpellSign.REFUSE).toList();
+        double[] drift = drift(refuse);
+        return refuse.size() > 1 && Math.hypot(drift[0], drift[1]) > 0.5
+            ? new double[]{drift[0], drift[1], 0.0}
+            : new double[]{0.0, 0.0, refuse.stream().mapToDouble(this::towardsCenter).sum() < 0.0 ? -1.0 : 1.0};
+    }
+
     public boolean renews() {
-        return this.feat() != Seal.Feat.REDUCTION && this.element == SpellElement.REPETITION || this.element != null && this.count(SpellSign.REPETITION) > 0;
+        return this.resizing() == 1.0 && this.element == SpellElement.REPETITION || this.element != null && this.count(SpellSign.REPETITION) > 0;
     }
 
     public double power() {
@@ -285,7 +387,8 @@ public record Seal(
     }
 
     public double expansion() {
-        return 1.0 + 0.35 * Math.min(4, this.count(SpellSign.EXPANSION));
+        double wider = 1.0 + 0.35 * Math.min(4, Math.abs(this.growth()));
+        return this.growth() < 0 ? 1.0 / wider : wider;
     }
 
     public double stretch() {
@@ -298,7 +401,11 @@ public record Seal(
 
     public double reach() {
         double length = this.mainSigns().stream().mapToDouble(Seal.Sign::length).average().orElse(this.side * 0.21875);
-        return Math.clamp(length / (this.side * 0.21875), 0.5, 2.0) * this.expansion() * this.stretch() * (1.0 + 0.25 * this.sights());
+        return Math.clamp(length / (this.side * 0.21875), 0.5, 2.0)
+            * this.expansion()
+            * this.stretch()
+            * (1.0 + 0.25 * this.sights())
+            * (this.form() == Seal.Form.LEVITATION ? 1.0 : 1.0 - 0.4 * Math.abs(this.spin()));
     }
 
     public int sights() {
@@ -365,19 +472,15 @@ public record Seal(
         PULL,
         CONVERGENCE,
         CRUSH,
-        REFUSE,
         LAUNCH,
         PROJECTION,
         RAIN,
         ORB,
-        PARTITION;
+        PARTITION,
+        PIERCING;
 
         private static Seal.Form of(SpellSign sign) {
             return valueOf(sign.name());
-        }
-
-        private boolean isDirected() {
-            return this != RAW && SpellSign.valueOf(this.name()).isDirected();
         }
     }
 
@@ -385,10 +488,13 @@ public record Seal(
         NONE,
         HELD,
         WALL,
-        SURGE,
+        POUR,
         SPIKES;
     }
 
     public record Sign(SpellSign type, double u, double v, double dirU, double dirV, double length, double score) {
+        private boolean shrinks() {
+            return this.type == SpellSign.EXPANSION && this.dirV > 0.0;
+        }
     }
 }

@@ -53,7 +53,6 @@ import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.BlockItem;
@@ -172,6 +171,12 @@ public final class ActiveSeal {
         return this.normal;
     }
 
+    void lead(Vec3 way) {
+        this.aim = way;
+        this.firstAim = way;
+        this.shownAim = way;
+    }
+
     Vec3 aim() {
         return this.aim;
     }
@@ -201,7 +206,7 @@ public final class ActiveSeal {
     }
 
     boolean isSpared(Entity entity) {
-        return this.isWrapped(entity) || this.seal.count(SpellSign.SELECTION) > 0 && !isThreat(entity) || !this.covers(middle(entity));
+        return this.isWrapped(entity) || this.seal.count(SpellSign.SELECTION) > 0 && !this.isBorne(entity) || !this.covers(middle(entity));
     }
 
     Renewal renewal() {
@@ -282,6 +287,7 @@ public final class ActiveSeal {
             }
         }
 
+        this.ribbon.start();
         level.playSound(null, BlockPos.containing(this.center), this.sound(), SoundSource.BLOCKS, 0.8F, 1.0F);
         this.show(level);
         if (this.seal.count(SpellSign.DIAMOND) <= 0) {
@@ -385,6 +391,10 @@ public final class ActiveSeal {
             this.tricks.everyTick(level);
             this.resizing.tick(level);
             this.ribbon.tick(level);
+            if (this.influence.softens()) {
+                this.cushion(level);
+            }
+
             if (this.age % 2 != 0) {
                 return true;
             }
@@ -402,17 +412,17 @@ public final class ActiveSeal {
             Vec3 exhaust = this.exhaust();
             if (exhaust != null) {
                 this.blow(level, touching, exhaust, this.exhaustLength(), this.exhaustWidth());
+            } else if (this.ribbon.isDrawn()) {
+                this.ribbon.act(level, touching);
             } else {
-                label90:
+                label99:
                 switch (this.seal.form()) {
                     case CRUSH:
                         this.particles(level, this.center, 1, this.radius * 0.6);
                         break;
                     case DISPERSION:
                     case RAW:
-                        if (this.seal.feat() != Seal.Feat.RIBBON) {
-                            this.disperse(level, touching);
-                        }
+                        this.disperse(level, touching);
                         break;
                     case LEVITATION:
                         this.levitate(level, touching);
@@ -423,22 +433,26 @@ public final class ActiveSeal {
                     case COLUMN:
                         switch (this.seal.overflow()) {
                             case NONE:
-                                this.column(level, touching);
-                                break label90;
+                                if (this.seal.carries()) {
+                                    this.surge(level, touching);
+                                } else {
+                                    this.column(level, touching);
+                                }
+                                break label99;
                             case HELD:
                                 this.radiate(level, touching);
-                                break label90;
+                                break label99;
                             case WALL:
                                 this.wall(level, touching);
-                                break label90;
-                            case SURGE:
-                                this.surge(level, touching);
-                                break label90;
+                                break label99;
+                            case POUR:
+                                this.disperse(level, touching);
+                                break label99;
                             case SPIKES:
                                 this.growSpikes(level);
                                 this.radiate(level, touching);
                             default:
-                                break label90;
+                                break label99;
                         }
                     case PULL:
                         this.pull(level, touching);
@@ -449,9 +463,6 @@ public final class ActiveSeal {
                     case RAIN:
                         this.rain(level, touching);
                         break;
-                    case REFUSE:
-                        this.refuse(level, touching);
-                        break;
                     case LAUNCH:
                         this.launch(level);
                         break;
@@ -460,6 +471,9 @@ public final class ActiveSeal {
                         break;
                     case ORB:
                         this.fill(level, this.center.add(this.normal.scale(this.geometry.orbRadius())), this.geometry.orbRadius(), touching);
+                        break;
+                    case PIERCING:
+                        this.shoot(level);
                 }
             }
 
@@ -474,6 +488,10 @@ public final class ActiveSeal {
 
             if (this.seal.count(SpellSign.GATHERING) + this.seal.count(SpellSign.COLLECTION) > 0) {
                 this.gather(level);
+            }
+
+            if (this.seal.count(SpellSign.REFUSE) > 0) {
+                this.sortOut(level);
             }
 
             if (touching) {
@@ -565,7 +583,7 @@ public final class ActiveSeal {
                 this.exhaustLength(),
                 shape.power(),
                 shape.spin(),
-                this.geometry.pierced(),
+                this.geometry.tapers() ? 1.0 : 0.0,
                 new SpellVisual.Point(exhaust.dot(FaceProjection.uAxis(this.side)), exhaust.dot(this.normal), exhaust.dot(FaceProjection.vAxis(this.side))),
                 false
             );
@@ -667,7 +685,7 @@ public final class ActiveSeal {
 
     private double exhaustLength() {
         return switch (this.seal.form()) {
-            case COLUMN -> this.seal.overflow() == Seal.Overflow.SURGE ? this.geometry.surgeHeight() : this.geometry.columnLength();
+            case COLUMN -> this.geometry.columnLength();
             default -> Math.min(8.0, 2.0 + this.power);
         };
     }
@@ -709,16 +727,11 @@ public final class ActiveSeal {
                 case PULL:
                 case CONVERGENCE:
                 case RAIN:
-                case REFUSE:
                 default:
                     break;
                 case COLUMN:
                     if (this.seal.overflow() == Seal.Overflow.NONE) {
                         speed = (0.35 + 0.35 * this.power) * force;
-                    } else if (this.seal.overflow() == Seal.Overflow.SURGE) {
-                        speed = 0.45 + 0.2 * this.power;
-                        ceiling = this.geometry.surgeHeight();
-                        aim = new SpellVisual.Point(0.0, 1.0, 0.0);
                     }
                     break;
                 case LAUNCH:
@@ -770,11 +783,11 @@ public final class ActiveSeal {
     }
 
     boolean mayFeel(Entity entity) {
-        return this.seal.count(SpellSign.DIAMOND) == 0 && !this.isWrapped(entity) && (this.seal.count(SpellSign.SELECTION) == 0 || isThreat(entity));
+        return this.seal.count(SpellSign.DIAMOND) == 0 && !this.isWrapped(entity) && (this.seal.count(SpellSign.SELECTION) == 0 || this.isBorne(entity));
     }
 
-    private static boolean isThreat(Entity entity) {
-        return entity instanceof Enemy || entity instanceof Mob mob && mob.getTarget() instanceof Player;
+    private boolean isBorne(Entity entity) {
+        return entity == this.wearer || entity.getBoundingBox().intersects(this.over(0.6));
     }
 
     List<Entity> entities(ServerLevel level, AABB zone, Predicate<Entity> filter) {
@@ -794,7 +807,7 @@ public final class ActiveSeal {
             if (!near(
                     level,
                     this.around(reach),
-                    e -> e instanceof LivingEntity && e != this.wearer && (!only || isThreat(e)) && middle(e).distanceTo(this.center) <= reach + 1.0
+                    e -> e instanceof LivingEntity && e != this.wearer && (!only || this.isBorne(e)) && middle(e).distanceTo(this.center) <= reach + 1.0
                 )
                 .isEmpty()) {
                 this.awakeUntil = this.age + 60;
@@ -812,7 +825,7 @@ public final class ActiveSeal {
     }
 
     private void follow(ServerLevel level) {
-        Vec3 wanted = this.seal.count(SpellSign.POINTING) > 0 ? this.whereCasterLooks(level) : this.nearestTarget(level);
+        Vec3 wanted = this.nearestTarget(level);
         Vec3 way = wanted == null ? this.firstAim : wanted.subtract(this.center).normalize();
         double out = way.dot(this.normal);
         if (out < 0.12) {
@@ -826,22 +839,19 @@ public final class ActiveSeal {
         }
     }
 
-    private @Nullable Vec3 whereCasterLooks(ServerLevel level) {
-        if (!this.caster.hasDisconnected() && this.caster.level() == level && this.caster.isAlive() && !(this.caster.position().distanceTo(this.center) > 48.0)
-            )
-         {
-            Vec3 eyes = this.caster.getEyePosition();
-            Vec3 far = eyes.add(this.caster.getLookAngle().scale(48.0));
-            return level.clip(new ClipContext(eyes, far, Block.COLLIDER, Fluid.NONE, this.caster)).getLocation();
-        } else {
-            return null;
-        }
+    private @Nullable Vec3 nearestTarget(ServerLevel level) {
+        double reach = switch (this.seal.form()) {
+            case PROJECTION -> this.geometry.projectionLength();
+            case PIERCING -> this.geometry.boltLength();
+            default -> Math.max(6.0, this.geometry.columnLength());
+        };
+        Vec3 target = this.nearest(level, reach, e -> e instanceof LivingEntity && e != this.caster);
+        return target != null ? target : this.nearest(level, reach, e -> !(e instanceof LivingEntity));
     }
 
-    private @Nullable Vec3 nearestTarget(ServerLevel level) {
-        double reach = this.seal.form() == Seal.Form.PROJECTION ? this.geometry.projectionLength() : Math.max(6.0, this.geometry.columnLength());
+    private @Nullable Vec3 nearest(ServerLevel level, double reach, Predicate<Entity> filter) {
         Vec3 from = this.center.add(this.normal.scale(0.2));
-        return this.entities(level, this.around(reach), e -> e instanceof LivingEntity && e != this.caster)
+        return this.entities(level, this.around(reach), filter)
             .stream()
             .map(ActiveSeal::middle)
             .filter(
@@ -985,7 +995,7 @@ public final class ActiveSeal {
 
     private void column(ServerLevel level, boolean touching) {
         double length = this.geometry.columnLength();
-        if (this.seal.element() != SpellElement.EARTH) {
+        if (!this.seal.element().isGround()) {
             this.blow(level, touching, this.aim, length, this.beam);
         } else {
             if (this.seal.feat() == Seal.Feat.PLATEAU && this.wearer == null) {
@@ -997,7 +1007,7 @@ public final class ActiveSeal {
     }
 
     private void blow(ServerLevel level, boolean touching, Vec3 aim, double length, double beam) {
-        double beamLength = SpellPath.length(level, this.center, aim, length, this.geometry.pierced());
+        double beamLength = SpellPath.length(level, this.center, aim, length);
         Vec3 end = this.center.add(aim.scale(beamLength));
 
         for (double d = 0.3; d < beamLength; d += 1.5) {
@@ -1007,7 +1017,8 @@ public final class ActiveSeal {
         for (Entity entity : this.entities(level, new AABB(this.center, end).inflate(beam + 0.5), e -> true)) {
             Vec3 to = middle(entity).subtract(this.center);
             double along = Math.clamp(to.dot(aim), 0.0, beamLength);
-            if (to.distanceTo(aim.scale(along)) <= beam + entity.getBbWidth() / 2.0 + entity.getBbHeight() / 2.0) {
+            if (to.distanceTo(aim.scale(along))
+                <= this.geometry.beamAt(beam, along / Math.max(1.0E-6, length)) + entity.getBbWidth() / 2.0 + entity.getBbHeight() / 2.0) {
                 this.carry(
                     entity, aim.scale((0.35 + 0.35 * this.power) * this.influence.force()), 0.4, this.center.add(aim.scale(beamLength / 2.0)), beamLength / 2.0
                 );
@@ -1067,7 +1078,7 @@ public final class ActiveSeal {
     }
 
     private void surge(ServerLevel level, boolean touching) {
-        double height = SpellPath.length(level, this.center, this.normal, this.geometry.surgeHeight(), 0);
+        double height = SpellPath.length(level, this.center, this.normal, this.geometry.surgeHeight());
 
         for (double d = 0.3; d < height; d += 0.9) {
             this.particles(level, this.center.add(this.normal.scale(d)), 2, this.radius * 0.5);
@@ -1311,18 +1322,75 @@ public final class ActiveSeal {
         return null;
     }
 
-    private void refuse(ServerLevel level, boolean touching) {
+    private void sortOut(ServerLevel level) {
         double reach = this.geometry.pullReach();
-        Vec3 way = this.aim.subtract(this.normal.scale(this.aim.dot(this.normal)));
+        double[] way = this.seal.wasteWay();
+        Vec3 aside = this.uAxis.scale(way[0]).add(this.vAxis.scale(way[1]));
+        Container container = way[2] > 0.0 ? this.container(level) : null;
 
-        for (Entity entity : this.entities(level, AABB.ofSize(this.center, reach * 2.0, reach * 2.0, reach * 2.0), e -> true)) {
-            Vec3 away = middle(entity).subtract(this.center);
-            if (!(away.length() > reach)) {
-                Vec3 pushed = (way.lengthSqr() > 1.0E-6 ? way : away).normalize().scale(0.45 + 0.25 * this.power);
-                push(entity, entity.onGround() ? pushed.add(this.normal.scale(0.12)) : pushed, entity instanceof Projectile ? 1.0 : 0.5);
-                if (touching && away.length() < 1.0 + 0.5 * this.power) {
-                    this.touch(level, entity);
+        for (Entity entity : this.entities(level, this.around(reach), e -> e instanceof ItemEntity item && SpellMatter.isWaste(item.getItem()))) {
+            Vec3 to = this.center.add(this.normal.scale(0.3)).subtract(middle(entity));
+            if (!(to.length() > reach)) {
+                if (container != null && to.length() < 1.5) {
+                    HopperBlockEntity.addItem(container, (ItemEntity)entity);
+                } else if (aside.lengthSqr() > 0.0 || way[2] < 0.0 || to.length() > 0.7) {
+                    push(entity, (aside.lengthSqr() > 0.0 ? aside : to.scale(way[2])).normalize().scale(0.3).add(0.0, 0.1, 0.0), 0.5);
                 }
+            }
+        }
+    }
+
+    private void cushion(ServerLevel level) {
+        double reach = this.reach();
+
+        for (Entity entity : this.entities(level, this.around(reach).expandTowards(this.normal.scale(3.0)), e -> e.fallDistance > 0.0)) {
+            entity.resetFallDistance();
+            Vec3 speed = entity.getDeltaMovement();
+            if (speed.y < -0.25 && !level.noCollision(entity, entity.getBoundingBox().expandTowards(0.0, 2.0 * speed.y, 0.0))) {
+                entity.setDeltaMovement(speed.x, -0.6 * speed.y, speed.z);
+                entity.needsSync = true;
+                entity.syncVelocity = entity instanceof ServerPlayer;
+            }
+        }
+    }
+
+    private void shoot(ServerLevel level) {
+        if (this.age % 20 == 0) {
+            Vec3 flat = this.aim.subtract(this.normal.scale(this.aim.dot(this.normal)));
+            Vec3 across = flat.length() < 0.001 ? this.uAxis : flat.cross(this.normal).normalize();
+            double longest = this.geometry.boltLength();
+            int bolts = this.geometry.bolts();
+
+            for (int i = 0; i < bolts; i++) {
+                Vec3 from = this.center.add(this.normal.scale(0.1)).add(across.scale(SpellGeometry.boltLane(i, bolts, this.radius)));
+                double length = SpellPath.length(level, from, this.aim, longest);
+                Entity hit = null;
+
+                for (Entity entity : this.entities(
+                    level, new AABB(from, from.add(this.aim.scale(length))).inflate(1.0), e -> e != this.caster && !(e instanceof ItemEntity)
+                )) {
+                    double along = entity.getBoundingBox()
+                        .inflate(0.2)
+                        .clip(from, from.add(this.aim.scale(length)))
+                        .map(from::distanceTo)
+                        .orElse(Double.MAX_VALUE);
+                    if (along < length) {
+                        length = along;
+                        hit = entity;
+                    }
+                }
+
+                if (hit instanceof LivingEntity living) {
+                    living.hurtServer(level, level.damageSources().playerAttack(this.caster), (float)Math.min(8.0, 1.0 + 1.5 * this.power));
+                    push(living, this.aim.scale(0.4 + 0.2 * this.power), 0.7);
+                }
+
+                if (hit != null) {
+                    this.touched.remove(hit.getUUID());
+                    this.touch(level, hit);
+                }
+
+                this.soak(level, BlockPos.containing(from.add(this.aim.scale(length + 0.1))));
             }
         }
     }
@@ -1344,7 +1412,7 @@ public final class ActiveSeal {
     }
 
     private void project(ServerLevel level, boolean touching) {
-        double length = SpellPath.length(level, this.center, this.aim, this.geometry.projectionLength(), this.geometry.pierced());
+        double length = SpellPath.length(level, this.center, this.aim, this.geometry.projectionLength());
         this.fill(level, this.center.add(this.aim.scale(Math.max(0.0, length - 0.1))), SpellVisual.shotRadius(this.power), touching);
     }
 
@@ -1440,7 +1508,7 @@ public final class ActiveSeal {
             && SpellMatter.mayBreak(level, pos, state, this.caster);
     }
 
-    private void touch(ServerLevel level, Entity entity) {
+    void touch(ServerLevel level, Entity entity) {
         if (this.touched.add(entity.getUUID())) {
             this.affect(level, entity);
             if (this.seal.count(SpellSign.LINK) > 0 && entity instanceof LivingEntity living) {
@@ -1504,11 +1572,7 @@ public final class ActiveSeal {
 
             if (this.influence.cut() > 0.0) {
                 level.sendParticles(ParticleTypes.SWEEP_ATTACK, living.getX(), living.getY(0.5), living.getZ(), 1, 0.2, 0.2, 0.2, 0.0);
-                living.hurtServer(
-                    level,
-                    this.influence.pierces() ? level.damageSources().magic() : level.damageSources().playerAttack(this.caster),
-                    (float)this.influence.cut()
-                );
+                living.hurtServer(level, level.damageSources().playerAttack(this.caster), (float)this.influence.cut());
             }
 
             if (this.influence.air() > 0.0) {
@@ -1551,8 +1615,9 @@ public final class ActiveSeal {
         }
     }
 
-    private void soak(ServerLevel level, BlockPos pos) {
-        if (this.seal.count(SpellSign.SELECTION) + this.seal.count(SpellSign.DIAMOND) == 0 && this.covers(Vec3.atCenterOf(pos))) {
+    void soak(ServerLevel level, BlockPos pos) {
+        boolean concerned = this.seal.count(SpellSign.SELECTION) == 0 || this.wearer == null && this.isOn(pos, this.side);
+        if (concerned && this.seal.count(SpellSign.DIAMOND) == 0 && this.covers(Vec3.atCenterOf(pos))) {
             this.matter.soak(level, pos, 10);
         }
     }
@@ -1572,12 +1637,23 @@ public final class ActiveSeal {
 
     private void lightUp(ServerLevel level) {
         BlockState light = Blocks.LIGHT.defaultBlockState();
+        double var10000;
+        if (this.ribbon.isDrawn()) {
+            var10000 = this.geometry.ribbonLength();
+        } else {
+            switch (this.seal.form()) {
+                case LEVITATION:
+                    var10000 = 1.0 + 0.5 * this.power;
+                    break;
+                case COLUMN:
+                    var10000 = this.seal.reversed() ? 0.5 : this.geometry.columnLength();
+                    break;
+                default:
+                    var10000 = 0.5;
+            }
+        }
 
-        double length = switch (this.seal.form()) {
-            case LEVITATION -> 1.0 + 0.5 * this.power;
-            case COLUMN -> this.seal.reversed() ? 0.5 : this.geometry.columnLength();
-            default -> 0.5;
-        };
+        double length = var10000;
         Vec3 exhaust = this.exhaust();
 
         for (double d = length; d > 0.0; d -= 4.0) {

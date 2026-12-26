@@ -14,7 +14,7 @@ public record Influence(
     double swirl,
     double edge,
     double hardness,
-    boolean pierces,
+    boolean softens,
     boolean stills,
     boolean holds,
     double wave,
@@ -44,14 +44,15 @@ public record Influence(
     private static final double FROST = -80.0;
     private static final double COOLING = 30.0;
     private static final double HELD_IN = 0.03;
+    private static final double WARMTH = 20.0;
 
     public static Influence of(Seal seal) {
         double strength = seal.power() * (1.0 + 0.1 * seal.sights()) * seal.thinning() * switch (seal.form()) {
             case CONVERGENCE -> 1.6;
-            case COLUMN, LEVITATION, PROJECTION -> 1.0;
+            case COLUMN, LEVITATION, PROJECTION, PIERCING -> 1.0;
             case DISPERSION, ORB, PARTITION -> 0.8;
             case RAW, RAIN, LAUNCH -> 0.7;
-            case PULL, CRUSH, REFUSE -> 0.5;
+            case PULL, CRUSH -> 0.5;
         };
         Influence.Mix mix = new Influence.Mix();
         if (seal.element() != null) {
@@ -63,8 +64,13 @@ public record Influence(
             mix.swirl += 0.4;
         }
 
-        if (seal.count(SpellSign.COIL) > 0) {
-            mix.swirl++;
+        mix.heat = mix.heat + 20.0 * seal.count(SpellSign.FIRE);
+        if (seal.count(SpellSign.WATER) > 0) {
+            mix.humidity = Math.max(mix.humidity, 1.0);
+        }
+
+        if (seal.form() == Seal.Form.COLUMN) {
+            mix.swirl = mix.swirl + Math.abs(seal.spin());
         }
 
         if (seal.count(SpellSign.IMMOBILITY) > 0) {
@@ -117,7 +123,7 @@ public record Influence(
             mix.swirl,
             mix.edge,
             seal.count(SpellSign.SOLIDIFICATION) > 0 ? 1.0 : 0.0,
-            seal.count(SpellSign.PIERCING) > 0,
+            seal.count(SpellSign.COIL) > 0,
             stills,
             seal.count(SpellSign.HOLDING) > 0,
             mix.wave,

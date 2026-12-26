@@ -16,6 +16,7 @@ public final class SymbolShapes {
     public static final int SIZE = 64;
     public static final List<Integer> SCALES = List.of(1, 2, 4);
     private static final String RESOURCE = "/data/witch_atelier/symbols/shapes.txt";
+    public static final String MIRRORED_EXPANSION = "expansion_mirrored";
     private static final Map<String, SymbolShapes.Shape> SHAPES = load();
 
     private SymbolShapes() {
@@ -60,11 +61,61 @@ public final class SymbolShapes {
                     );
                 }
             }
-
-            return shapes;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+
+        SymbolShapes.Shape expansion = shapes.get("expansion");
+        BitSet stroke = shrunk(mirrored(new SymbolShapes.Pixels(64, 64, expansion.stroke())));
+        shapes.put(
+            "expansion_mirrored", new SymbolShapes.Shape(stroke, stroke.stream().toArray(), expansion.versions().stream().map(SymbolShapes::mirrored).toList())
+        );
+        return shapes;
+    }
+
+    private static SymbolShapes.Pixels mirrored(SymbolShapes.Pixels art) {
+        int firstX = art.width();
+        int firstY = art.height();
+        int lastX = 0;
+        int lastY = 0;
+
+        for (int y = 0; y < (art.height() + 1) / 2; y++) {
+            for (int x = 0; x < (art.width() + 1) / 2; x++) {
+                if (art.isSet(x, y)) {
+                    firstX = Math.min(firstX, x);
+                    firstY = Math.min(firstY, y);
+                    lastX = Math.max(lastX, x);
+                    lastY = Math.max(lastY, y);
+                }
+            }
+        }
+
+        int corner = Math.max(lastX - firstX, lastY - firstY) + 1;
+        int side = 2 * corner + corner / 2 * 3 + 1;
+        BitSet ink = new BitSet(side * side);
+
+        for (int y = firstY; y <= lastY; y++) {
+            for (int x = firstX; x <= lastX; x++) {
+                if (art.isSet(x, y)) {
+                    int farX = lastX - x;
+                    int farY = lastY - y;
+
+                    for (int cell : new int[]{
+                        farY * side + farX, farY * side + side - 1 - farX, (side - 1 - farY) * side + farX, (side - 1 - farY) * side + side - 1 - farX
+                    }) {
+                        ink.set(cell);
+                    }
+                }
+            }
+        }
+
+        return new SymbolShapes.Pixels(side, side, ink);
+    }
+
+    private static BitSet shrunk(SymbolShapes.Pixels art) {
+        BitSet ink = new BitSet(4096);
+        art.ink().stream().forEach(cell -> ink.set(cell / art.width() * 64 / art.height() * 64 + cell % art.width() * 64 / art.width()));
+        return ink;
     }
 
     private static SymbolShapes.Pixels pixelArt(String text) {

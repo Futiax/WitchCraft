@@ -2,7 +2,6 @@ package com.witchatelier.mc.client.codex;
 
 import com.witchatelier.core.magic.SymbolCatalog;
 import com.witchatelier.core.magic.SymbolShapes;
-import com.witchatelier.core.magic.SymbolShapes.Pixels;
 import com.witchatelier.core.magic.spell.Influence;
 import com.witchatelier.core.magic.spell.SealSketch;
 import com.witchatelier.core.magic.spell.SpellElement;
@@ -138,9 +137,9 @@ public final class Demonstrations {
                 all(Demonstrations.Stage.EMPTY, "longer", "earth", id, 1, Facing.INWARDS)
             );
             case REFUSE -> List.of(
-                all(arrow(Motion.TURNED_AWAY), "inwards", "wind", id, 0, Facing.INWARDS),
-                all(items(Motion.OUT), "together", "wind", id, 0, Facing.TOGETHER),
-                all(arrow(Motion.TURNED_AWAY), "longer", "wind", id, 1, Facing.INWARDS)
+                waste(Motion.STILL).show("without", bare("light", 0)),
+                all(waste(Motion.IN), "waste_in", "light", id, 0, Facing.INWARDS),
+                all(waste(Motion.OUT), "waste_out", "light", id, 0, Facing.TOGETHER)
             );
             case LAUNCH -> List.of(
                 all(head(Motion.THROWN), "inwards", "wind", id, 0, Facing.INWARDS),
@@ -164,8 +163,7 @@ public final class Demonstrations {
             );
             case STRENGTHENING -> modifier(stage(SpellElement.FIRE), "fire", id);
             case EXPANSION -> Stream.concat(
-                    modifier(stage(SpellElement.WATER), "water", id).stream(),
-                    Stream.of(grows(), head(Motion.SHRINK).show("shrinks", signs("repetition", 0, id, 0, Facing.INWARDS, AROUND)))
+                    modifier(stage(SpellElement.WATER), "water", id).stream(), Stream.of(grows(), head(Motion.SHRINK).show("shrinks", shrinking()))
                 )
                 .toList();
             case COOLING -> modifier(stage(SpellElement.WATER), "water", id);
@@ -174,8 +172,9 @@ public final class Demonstrations {
             case COLLECTION -> modifier(Demonstrations.Stage.EMPTY, items(Motion.IN), "light", id);
             case GLAIVES -> modifier(grass(), grass(), "wind", id);
             case PIERCING -> List.of(
-                Demonstrations.Stage.EMPTY.under(4).show("without", signs("fire", 0, "columns", 0, Facing.INWARDS, FACING_PAIR)),
-                Demonstrations.Stage.EMPTY.under(4).show("with", mixed("fire", "columns", id))
+                Demonstrations.Stage.EMPTY.show("without", signs("water", 0, "columns", 0, Facing.INWARDS, FACING_PAIR)),
+                Demonstrations.Stage.EMPTY.show("one_bolt", signs("water", 0, id, 0, Facing.INWARDS, new int[]{1})),
+                Demonstrations.Stage.EMPTY.show("four_bolts", signs("water", 0, id, 0, Facing.INWARDS, AROUND))
             );
             case STILLNESS -> modifier(items(Motion.OUT), items(Motion.HANG), "wind", id);
             case HOLDING -> modifier(head(Motion.OUT), head(Motion.HELD), "wind", id);
@@ -214,7 +213,25 @@ public final class Demonstrations {
                 head(Motion.OUT).show("without", bare("wind", 0)),
                 all(head(Motion.STILL), "only_inside", "wind", id, 0, Facing.INWARDS),
                 all(head(Motion.OUT), "only_outside", "wind", id, 0, Facing.OUTWARDS),
-                all(head(Motion.OUT), "only_side", "wind", id, 0, Facing.TOGETHER)
+                all(head(Motion.OUT), "only_side", "wind", id, 0, Facing.TOGETHER),
+                head(Motion.STILL)
+                    .show(
+                        "only_ring",
+                        new SealSketch(
+                            "wind",
+                            0,
+                            radius("wind", id),
+                            List.of(
+                                new Placed(id, 0, 0, Facing.INWARDS),
+                                new Placed(id, 0, 1, Facing.OUTWARDS),
+                                new Placed(id, 0, 2, Facing.INWARDS),
+                                new Placed(id, 0, 3, Facing.OUTWARDS)
+                            ),
+                            true,
+                            0.0,
+                            0
+                        )
+                    )
             );
             case CROSSHAIR -> List.of(
                 head(Motion.STILL).show("without", signs("fire", 0, "columns", 0, Facing.INWARDS, FACING_PAIR)),
@@ -223,11 +240,11 @@ public final class Demonstrations {
             );
             case POINTING -> List.of(
                 Demonstrations.Stage.EMPTY.show("without", signs("water", 0, "columns", 0, Facing.INWARDS, FACING_PAIR)),
-                head(Motion.STILL).show("with", mixed("water", "columns", id))
+                Demonstrations.Stage.EMPTY.show("with", mixed("water", "columns", id))
             );
             case SELECTION -> modifier(
-                moving(new Mover(Items.ZOMBIE_HEAD, Motion.OUT), new Mover(Items.PLAYER_HEAD, Motion.OUT), new Mover(Items.APPLE, Motion.OUT)),
-                moving(new Mover(Items.ZOMBIE_HEAD, Motion.OUT), new Mover(Items.PLAYER_HEAD, Motion.STILL), new Mover(Items.APPLE, Motion.STILL)),
+                moving(new Mover(Items.ZOMBIE_HEAD, Motion.OUT), new Mover(Items.APPLE, Motion.OUT)),
+                moving(new Mover(Items.PLAYER_HEAD, Motion.VANISH), new Mover(Items.ZOMBIE_HEAD, Motion.STILL), new Mover(Items.APPLE, Motion.STILL)),
                 "wind",
                 id
             );
@@ -256,8 +273,8 @@ public final class Demonstrations {
                 Demonstrations.Stage.EMPTY.show("plateau", mixed("earth", "columns", id))
             );
             case STRETCH -> List.of(
-                Demonstrations.Stage.EMPTY.show("without", signs("fire", 0, "columns", 0, Facing.INWARDS, FACING_PAIR)),
-                Demonstrations.Stage.EMPTY.show("with", mixed("fire", "columns", id)),
+                Demonstrations.Stage.EMPTY.show("without", bare("fire", 0)),
+                Demonstrations.Stage.EMPTY.show("ribbon_floats", signs("fire", 0, id, 0, Facing.INWARDS, new int[]{1})),
                 Demonstrations.Stage.EMPTY.show("ribbon", signs("earth", 0, id, 0, Facing.INWARDS, new int[]{1}))
             );
             case CONCEALMENT -> modifier(head(Motion.STILL), head(Motion.VANISH), "light", id);
@@ -272,7 +289,8 @@ public final class Demonstrations {
             );
             case ENVELOPMENT -> modifier(head(Motion.THROWN), head(Motion.SPARED), "fire", id);
             case MIMICRY -> modifier(crowd(Motion.SPARED, Motion.STILL), crowd(Motion.MIMIC, Motion.MIMIC), "light", id);
-            case COIL -> modifier(Demonstrations.Stage.EMPTY, head(Motion.WHIRL), "light", id);
+            case COIL -> modifier(moving(new Mover(Items.APPLE, Motion.STILL)), moving(new Mover(Items.APPLE, Motion.BOB)), "earth", id);
+            case FIRE, WATER -> List.of();
         };
     }
 
@@ -422,6 +440,10 @@ public final class Demonstrations {
         return new SealSketch(sigil, size, radius, Arrays.stream(quarters).mapToObj(q -> new Placed(sign, signSize, q, facing)).toList(), true, 0.0, 0);
     }
 
+    private static SealSketch shrinking() {
+        return new SealSketch("selection", 0, 34, List.of(new Placed("expansion_mirrored", 1, 0, 4, Facing.UPWARDS, 0.0)), true, 0.0, 0).fitted();
+    }
+
     private static SealSketch mixed(String sigil, String sign, String other) {
         List<Placed> placed = new ArrayList<>();
 
@@ -441,7 +463,7 @@ public final class Demonstrations {
     }
 
     private static int extent(String symbolId) {
-        Pixels art = SymbolShapes.versions(symbolId).getFirst();
+        SymbolShapes.Pixels art = SymbolShapes.versions(symbolId).getFirst();
         return Math.max(art.width(), art.height());
     }
 
@@ -541,6 +563,10 @@ public final class Demonstrations {
 
     private static Demonstrations.Stage arrow(Motion motion) {
         return moving(new Mover(Items.ARROW, motion));
+    }
+
+    private static Demonstrations.Stage waste(Motion motion) {
+        return moving(new Mover(Items.ROTTEN_FLESH, motion), new Mover(Items.POISONOUS_POTATO, motion), new Mover(Items.APPLE, Motion.STILL));
     }
 
     private static Demonstrations.Stage items(Motion motion) {

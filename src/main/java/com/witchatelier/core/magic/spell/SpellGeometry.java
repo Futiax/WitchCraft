@@ -11,9 +11,14 @@ public record SpellGeometry(Seal seal, double power, double radius) {
     }
 
     public static SpellVisual.Point aim(Seal seal) {
-        double[] drift = seal.aim();
-        double length = Math.sqrt(1.0 + 4.0 * (drift[0] * drift[0] + drift[1] * drift[1]));
-        return new SpellVisual.Point(2.0 * drift[0] / length, 1.0 / length, 2.0 * drift[1] / length);
+        if (seal.feat() != Seal.Feat.RIBBON) {
+            double[] drift = seal.aim();
+            double length = Math.sqrt(1.0 + 4.0 * (drift[0] * drift[0] + drift[1] * drift[1]));
+            return new SpellVisual.Point(2.0 * drift[0] / length, 1.0 / length, 2.0 * drift[1] / length);
+        } else {
+            double[] way = seal.stretchWay();
+            return way[0] == 0.0 && way[1] == 0.0 ? new SpellVisual.Point(1.0, 0.0, 0.0) : new SpellVisual.Point(way[0], 0.0, way[1]);
+        }
     }
 
     public double beam() {
@@ -112,16 +117,19 @@ public record SpellGeometry(Seal seal, double power, double radius) {
 
     public SpellVisual.Shape shape(SpellVisual.Point aim, Influence influence) {
         SpellElement element = this.seal.element();
+        boolean surge = this.seal.carries();
         SpellVisual.Kind var10000;
         if (element == null) {
             var10000 = SpellVisual.Kind.BURST;
+        } else if (this.seal.feat() == Seal.Feat.RIBBON) {
+            var10000 = SpellVisual.Kind.RIBBON;
         } else {
             switch (this.seal.overflow()) {
                 case WALL:
                     var10000 = SpellVisual.Kind.WALL;
                     break;
-                case SURGE:
-                    var10000 = SpellVisual.Kind.JET;
+                case POUR:
+                    var10000 = SpellVisual.Kind.SPREAD;
                     break;
                 default:
                     var10000 = SpellVisual.Kind.of(this.seal.form(), this.seal.reversed());
@@ -129,7 +137,6 @@ public record SpellGeometry(Seal seal, double power, double radius) {
         }
 
         SpellVisual.Kind kind = var10000;
-        boolean surge = this.seal.overflow() == Seal.Overflow.SURGE;
 
         double size = switch (kind) {
             case JET -> surge ? this.surgeHeight() : (this.seal.form() == Seal.Form.LAUNCH ? 1.5 + 0.5 * this.power : this.columnLength());
@@ -139,6 +146,8 @@ public record SpellGeometry(Seal seal, double power, double radius) {
             case STREAM -> this.pullReach();
             case BALL -> this.orbRadius();
             case SHOT -> this.projectionLength();
+            case BOLTS -> this.boltLength();
+            case RIBBON -> this.ribbonLength();
             case STAR -> this.pointHeight();
             case RAIN -> this.rainReach();
             case WALL -> this.wallHeight();
@@ -147,10 +156,11 @@ public record SpellGeometry(Seal seal, double power, double radius) {
         double spin = this.seal.form() == Seal.Form.PULL ? this.seal.spin() : Math.min(1.0, influence.swirl());
 
         double inwards = switch (kind) {
-            case JET, SHOT -> this.pierced();
-            default -> 0.0;
-            case STREAM -> this.seal.form() == Seal.Form.REFUSE ? -1.0 : this.pullInwards();
+            case JET -> this.tapers() ? 1.0 : 0.0;
+            case STREAM -> this.pullInwards();
+            case BOLTS -> this.bolts();
             case WALL -> this.wallHalfWidth();
+            default -> 0.0;
         };
         return new SpellVisual.Shape(
             kind,
@@ -210,8 +220,24 @@ public record SpellGeometry(Seal seal, double power, double radius) {
         return Math.min(24.0, (5.0 + 6.0 * this.power) * this.seal.reach());
     }
 
-    public int pierced() {
-        return 3 * Math.min(4, this.seal.count(SpellSign.PIERCING));
+    public boolean tapers() {
+        return this.seal.count(SpellSign.POINTING) > 0;
+    }
+
+    public double beamAt(double beam, double share) {
+        return this.tapers() ? beam * (1.0 - 0.9 * share) : beam;
+    }
+
+    public int bolts() {
+        return Math.min(12, this.seal.count(SpellSign.PIERCING));
+    }
+
+    public double boltLength() {
+        return Math.min(24.0, (6.0 + 5.0 * this.power) * this.seal.reach());
+    }
+
+    public static double boltLane(int bolt, int bolts, double ring) {
+        return bolts < 2 ? 0.0 : 1.4 * ring * (bolt / (bolts - 1.0) - 0.5);
     }
 
     public double pointHeight() {

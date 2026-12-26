@@ -1,8 +1,13 @@
 package com.witchatelier.mc.magic.spell;
 
+import com.witchatelier.mc.WitchAtelierMod;
+import net.minecraft.world.item.Item;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
 import com.witchatelier.core.magic.spell.Influence;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,6 +51,7 @@ import net.minecraft.world.level.block.ConcretePowderBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
+import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.LightningRodBlock;
 import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
@@ -56,58 +62,73 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import org.jspecify.annotations.Nullable;
 
+/**
+ * What a spell does to the matter it reaches: blocks, items and armor. These changes are real and stay
+ * after the spell. {@link Influence} decides how far they go.
+ */
 final class SpellMatter {
+    private static final TagKey<Item> WASTE = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(WitchAtelierMod.MOD_ID, "waste"));
+    /** Time for one item to cook, or a block to melt, at the lowest temperature that does it. */
     private static final int COOKING_TICKS = 100;
     private static final int BLOCK_TICKS = 160;
+    /** One in so many chances, each time flames lick a block, that it catches fire or that lightning cleans it. */
     private static final int RARELY = 8;
+    /** Same for a plant that grows a little. */
     private static final int GROWTH = 24;
+
     private final Influence influence;
     private final ServerPlayer caster;
     private final Predicate<BlockPos> isSeal;
     private final Map<UUID, Integer> cooking = new HashMap<>();
     private final Map<BlockPos, Integer> heated = new HashMap<>();
+    /** Time spent on the next stack of a container. */
     private int stored;
     private final Map<Block, Optional<Block>> smelted = new HashMap<>();
 
+    /** @param isSeal the blocks the seal is drawn on, which its own flames spare */
     SpellMatter(Influence influence, ServerPlayer caster, Predicate<BlockPos> isSeal) {
         this.influence = influence;
         this.caster = caster;
         this.isSeal = isSeal;
     }
 
+    /** @param ticks how long the spell has been on that block since the last call */
     void soak(ServerLevel level, BlockPos pos, int ticks) {
-        if (level.isLoaded(pos)) {
-            BlockState state = level.getBlockState(pos);
-            if (!state.isAir() && level.mayInteract(this.caster, pos)) {
-                if (!(this.influence.edge() > 0.0) || !this.cut(level, pos, state)) {
-                    if (!(this.influence.hardness() > 0.0) || !this.harden(level, pos, state)) {
-                        if (!(this.influence.purity() > 0.0) || !clean(level, pos, state)) {
-                            if (this.influence.growth() > 0.0 && level.getRandom().nextInt(24) == 0) {
-                                grow(level, pos, state);
-                            }
-
-                            if (this.influence.temperature() > 20) {
-                                this.heat(level, pos.immutable(), state, ticks);
-                            }
-
-                            if (this.influence.smothersFire() || this.influence.isGale() && !CampfireBlock.isLitCampfire(state)) {
-                                putOut(level, pos, state);
-                            }
-
-                            if (this.influence.isWet() || this.influence.isFreezing()) {
-                                this.wet(level, pos, state);
-                            }
-
-                            if (this.influence.charge() > 0.0) {
-                                strike(level, pos, state);
-                            }
-                        }
-                    }
-                }
-            }
+        if (!level.isLoaded(pos)) {
+            return;
+        }
+        BlockState state = level.getBlockState(pos);
+        if (state.isAir() || !level.mayInteract(this.caster, pos)) {
+            return;
+        }
+        if (this.influence.edge() > 0.0 && cut(level, pos, state)) {
+            return;
+        }
+        if (this.influence.hardness() > 0.0 && harden(level, pos, state)) {
+            return;
+        }
+        if (this.influence.purity() > 0.0 && clean(level, pos, state)) {
+            return;
+        }
+        if (this.influence.growth() > 0.0 && level.getRandom().nextInt(GROWTH) == 0) {
+            grow(level, pos, state);
+        }
+        if (this.influence.temperature() > Influence.AMBIENT) {
+            heat(level, pos.immutable(), state, ticks);
+        }
+        if (this.influence.smothersFire() || this.influence.isGale() && !CampfireBlock.isLitCampfire(state)) {
+            // Wind only makes embers glow brighter
+            putOut(level, pos, state);
+        }
+        if (this.influence.isWet() || this.influence.isFreezing()) {
+            wet(level, pos, state);
+        }
+        if (this.influence.charge() > 0.0) {
+            strike(level, pos, state);
         }
     }
 
+    /** Moss and vermin leave the stone they were in. */
     private static boolean clean(ServerLevel level, BlockPos pos, BlockState state) {
         Identifier id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         String path = id.getPath().replaceFirst("^infested_", "").replaceFirst("^mossy_", "");
@@ -115,10 +136,15 @@ final class SpellMatter {
         if (pure == null) {
             return false;
         }
-
         level.setBlockAndUpdate(pos, pure.withPropertiesOf(state));
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 4, 0.3, 0.1, 0.3, 0.0);
         return true;
+    }
+
+    /** What is left of tainted food once it is pure, or nothing if there is nothing to take away. */
+    /** Spoiled or useless things, that a spell can sort out. */
+    static boolean isWaste(ItemStack stack) {
+        return stack.is(WASTE) || !purified(stack).isEmpty();
     }
 
     static ItemStack purified(ItemStack stack) {
@@ -133,18 +159,18 @@ final class SpellMatter {
         }
     }
 
+    /** Crops, saplings and the like. Grass and moss are left alone: they would overrun everything. */
     private static void grow(ServerLevel level, BlockPos pos, BlockState state) {
-        if (state.getBlock() instanceof VegetationBlock
-            && !state.is(BlockTags.REPLACEABLE)
-            && state.getBlock() instanceof BonemealableBlock plant
-            && plant.isValidBonemealTarget(level, pos, state, BonemealSource.MOB)) {
+        if (state.getBlock() instanceof VegetationBlock && !state.is(BlockTags.REPLACEABLE) && state.getBlock() instanceof BonemealableBlock plant
+                && plant.isValidBonemealTarget(level, pos, state, BonemealSource.MOB)) {
             if (plant.isBonemealSuccess(level, level.getRandom(), pos, state, BonemealSource.MOB)) {
                 plant.performBonemeal(level, level.getRandom(), pos, state, BonemealSource.MOB);
             }
-
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 5, 0.3, 0.3, 0.3, 0.0);
         }
     }
+
+    // ------------------------------------------------------------------ fire
 
     private void heat(ServerLevel level, BlockPos pos, BlockState state, int ticks) {
         if (state.is(Blocks.SNOW)) {
@@ -152,29 +178,27 @@ final class SpellMatter {
         } else if (state.is(Blocks.ICE) || state.is(Blocks.FROSTED_ICE)) {
             level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
         }
-
-        if (this.influence.isHot(250)) {
+        if (this.influence.isHot(Influence.LIGHTS_FIRES)) {
             light(level, pos, state);
         }
-
-        if (!this.isSeal.test(pos) && isExposed(level, pos)) {
-            if (!this.influence.isHot(150) || !state.is(BlockTags.ICE) && !state.is(Blocks.SNOW_BLOCK) && !state.is(Blocks.POWDER_SNOW)) {
-                if (this.influence.isHot(600) && level.canSpreadFireAround(pos) && level.getRandom().nextInt(8) == 0) {
-                    this.setAblaze(level, pos, state);
-                }
-
-                if (this.influence.isHot(1000)) {
-                    this.melt(level, pos, state, ticks);
-                }
-            } else {
-                level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
-            }
+        if (this.isSeal.test(pos) || !isExposed(level, pos)) {
+            return;
+        }
+        if (this.influence.isHot(Influence.COOKS_FOOD) && (state.is(BlockTags.ICE) || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.POWDER_SNOW))) {
+            level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
+            return;
+        }
+        if (this.influence.isHot(Influence.SETS_ABLAZE) && level.canSpreadFireAround(pos) && level.getRandom().nextInt(RARELY) == 0) {
+            setAblaze(level, pos, state);
+        }
+        if (this.influence.isHot(Influence.SMELTS)) {
+            melt(level, pos, state, ticks);
         }
     }
 
     private static void light(ServerLevel level, BlockPos pos, BlockState state) {
         if (CampfireBlock.canLight(state) || CandleBlock.canLight(state) || CandleCakeBlock.canLight(state)) {
-            level.setBlock(pos, state.setValue(BlockStateProperties.LIT, true), 11);
+            level.setBlock(pos, state.setValue(BlockStateProperties.LIT, true), Block.UPDATE_ALL_IMMEDIATE);
             sound(level, pos, SoundEvents.FLINTANDSTEEL_USE);
         }
     }
@@ -184,42 +208,42 @@ final class SpellMatter {
             if (state.onCaughtFire(level, pos, null, this.caster, ItemStack.EMPTY)) {
                 level.removeBlock(pos, false);
             }
-        } else {
-            for (Direction side : Direction.values()) {
-                BlockPos next = pos.relative(side);
-                if (state.isFlammable(level, pos, side) && level.isEmptyBlock(next) && !this.isSeal.test(next.below())) {
-                    level.setBlockAndUpdate(next, BaseFireBlock.getState(level, next));
-                    return;
-                }
+            return;
+        }
+        for (Direction side : Direction.values()) {
+            BlockPos next = pos.relative(side);
+            if (state.isFlammable(level, pos, side) && level.isEmptyBlock(next) && !this.isSeal.test(next.below())) {
+                level.setBlockAndUpdate(next, BaseFireBlock.getState(level, next));
+                return;
             }
         }
     }
 
+    /** Turns a block into what a furnace would make of it, then into magma if that is not hot enough. */
     private void melt(ServerLevel level, BlockPos pos, BlockState state, int ticks) {
         Optional<Block> result = this.smelted.computeIfAbsent(state.getBlock(), block -> smeltedBlock(level, state));
-        boolean magma = result.isEmpty()
-            && this.influence.isHot(2500)
-            && (state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.BASE_STONE_NETHER) || state.is(Blocks.SMOOTH_STONE));
-        if (!result.isEmpty() || magma) {
-            int time = this.heated.merge(pos, ticks, Integer::sum);
-            if (!((double)time * this.influence.temperature() < 160.0 * (magma ? 2500 : 1000))) {
-                this.heated.remove(pos);
-                level.setBlockAndUpdate(pos, magma ? Blocks.MAGMA_BLOCK.defaultBlockState() : result.get().withPropertiesOf(state));
-                level.sendParticles(ParticleTypes.LAVA, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 3, 0.3, 0.1, 0.3, 0.0);
-                sound(level, pos, SoundEvents.LAVA_POP);
-            }
+        boolean magma = result.isEmpty() && this.influence.isHot(Influence.MELTS_STONE)
+                && (state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.BASE_STONE_NETHER) || state.is(Blocks.SMOOTH_STONE));
+        if (result.isEmpty() && !magma) {
+            return;
         }
+        int time = this.heated.merge(pos, ticks, Integer::sum);
+        if (time * (double) this.influence.temperature() < BLOCK_TICKS * (double) (magma ? Influence.MELTS_STONE : Influence.SMELTS)) {
+            return;
+        }
+        this.heated.remove(pos);
+        level.setBlockAndUpdate(pos, magma ? Blocks.MAGMA_BLOCK.defaultBlockState() : result.get().withPropertiesOf(state));
+        level.sendParticles(ParticleTypes.LAVA, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 3, 0.3, 0.1, 0.3, 0.0);
+        sound(level, pos, SoundEvents.LAVA_POP);
     }
 
     private static Optional<Block> smeltedBlock(ServerLevel level, BlockState state) {
-        if (!state.hasBlockEntity() && state.getBlock().asItem() != Items.AIR) {
-            ItemStack result = transformed(level, RecipeType.SMELTING, new ItemStack(state.getBlock()));
-            return result.getItem() instanceof BlockItem item && item.getBlock() != state.getBlock() && !item.getBlock().defaultBlockState().hasBlockEntity()
-                ? Optional.of(item.getBlock())
-                : Optional.empty();
-        } else {
+        if (state.hasBlockEntity() || state.getBlock().asItem() == Items.AIR) {
             return Optional.empty();
         }
+        ItemStack result = transformed(level, RecipeType.SMELTING, new ItemStack(state.getBlock()));
+        return result.getItem() instanceof BlockItem item && item.getBlock() != state.getBlock() && !item.getBlock().defaultBlockState().hasBlockEntity()
+                ? Optional.of(item.getBlock()) : Optional.empty();
     }
 
     private static <T extends SingleItemRecipe> ItemStack transformed(ServerLevel level, RecipeType<T> type, ItemStack stack) {
@@ -227,106 +251,112 @@ final class SpellMatter {
         return level.recipeAccess().getRecipeFor(type, input, level).map(recipe -> recipe.value().assemble(input)).orElse(ItemStack.EMPTY);
     }
 
+    /** Items lying or hanging in the flames: food cooks over any fire, the rest needs the heat of a furnace. The whole stack is done at once. */
     void cook(ServerLevel level, ItemEntity item, int ticks) {
-        if (this.influence.isHot(150)) {
-            ItemStack stack = item.getItem();
-            int time = this.cooking.merge(item.getUUID(), ticks, Integer::sum);
-            double speed = Math.clamp(this.influence.temperature() / 700.0, 0.5, 8.0);
-            if (!(time * speed < 100 + 10 * stack.getCount())) {
-                this.cooking.remove(item.getUUID());
-                ItemStack cooked = this.cooked(level, stack);
-                if (!cooked.isEmpty()) {
-                    item.setItem(cooked.copyWithCount(Math.min(cooked.getMaxStackSize(), cooked.getCount() * stack.getCount())));
-                    sound(level, item.blockPosition(), SoundEvents.FIRE_EXTINGUISH);
-                }
-            }
+        if (!this.influence.isHot(Influence.COOKS_FOOD)) {
+            return;
         }
+        ItemStack stack = item.getItem();
+        int time = this.cooking.merge(item.getUUID(), ticks, Integer::sum);
+        double speed = Math.clamp(this.influence.temperature() / 700.0, 0.5, 8.0);
+        if (time * speed < COOKING_TICKS + 10 * stack.getCount()) {
+            return;
+        }
+        this.cooking.remove(item.getUUID());
+        ItemStack cooked = cooked(level, stack);
+        if (cooked.isEmpty()) {
+            return;
+        }
+        item.setItem(cooked.copyWithCount(Math.min(cooked.getMaxStackSize(), cooked.getCount() * stack.getCount())));
+        sound(level, item.blockPosition(), SoundEvents.FIRE_EXTINGUISH);
     }
 
     private ItemStack cooked(ServerLevel level, ItemStack stack) {
-        ItemStack cooked = this.influence.isHot(150) ? transformed(level, RecipeType.CAMPFIRE_COOKING, stack) : ItemStack.EMPTY;
-        return cooked.isEmpty() && this.influence.isHot(1000) ? transformed(level, RecipeType.SMELTING, stack) : cooked;
+        ItemStack cooked = this.influence.isHot(Influence.COOKS_FOOD) ? transformed(level, RecipeType.CAMPFIRE_COOKING, stack) : ItemStack.EMPTY;
+        return cooked.isEmpty() && this.influence.isHot(Influence.SMELTS) ? transformed(level, RecipeType.SMELTING, stack) : cooked;
     }
 
+    /** Works on what is put away, one stack after the other. */
     void cookIn(ServerLevel level, Container container, Vec3 at, int ticks) {
         this.stored += ticks;
-
         for (int slot = 0; slot < container.getContainerSize(); slot++) {
             ItemStack stack = container.getItem(slot);
-            ItemStack made = stack.isEmpty() ? ItemStack.EMPTY : this.cooked(level, stack);
+            ItemStack made = stack.isEmpty() ? ItemStack.EMPTY : cooked(level, stack);
             made = made.isEmpty() && this.influence.purity() > 0.0 ? purified(stack) : made;
             if (made.isEmpty() && stack.getItem() instanceof BlockItem item) {
                 BlockState loose = item.getBlock().defaultBlockState();
-                BlockState set = this.influence.hardness() > 0.0
-                    ? hardened(loose)
-                    : (this.influence.isWet() && loose.getBlock() instanceof ConcretePowderBlock ? concrete(loose) : null);
+                BlockState set = this.influence.hardness() > 0.0 ? hardened(loose)
+                        : this.influence.isWet() && loose.getBlock() instanceof ConcretePowderBlock ? concrete(loose) : null;
                 made = set == null ? ItemStack.EMPTY : new ItemStack(set.getBlock());
             }
-
             int count = made.getCount() * stack.getCount();
-            if (!made.isEmpty() && count <= made.getMaxStackSize() && container.canPlaceItem(slot, made)) {
-                double speed = Math.clamp(this.influence.temperature() / 700.0, 0.5, 8.0);
-                if (this.stored * speed >= 100 + 10 * stack.getCount()) {
-                    this.stored = 0;
-                    container.setItem(slot, made.copyWithCount(count));
-                    container.setChanged();
-                    level.sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 4, 0.2, 0.2, 0.2, 0.01);
-                    sound(level, BlockPos.containing(at), SoundEvents.FIRE_EXTINGUISH);
-                }
-
-                return;
+            if (made.isEmpty() || count > made.getMaxStackSize() || !container.canPlaceItem(slot, made)) {
+                continue;
             }
+            double speed = Math.clamp(this.influence.temperature() / 700.0, 0.5, 8.0);
+            if (this.stored * speed >= COOKING_TICKS + 10 * stack.getCount()) {
+                this.stored = 0;
+                container.setItem(slot, made.copyWithCount(count));
+                container.setChanged();
+                level.sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 4, 0.2, 0.2, 0.2, 0.01);
+                sound(level, BlockPos.containing(at), SoundEvents.FIRE_EXTINGUISH);
+            }
+            return;
         }
-
         this.stored = 0;
     }
 
+    /** Packs items of one kind as a crafting table would: by nine, or by four for what is not a block. */
     static void pack(ServerLevel level, ItemEntity item) {
         ItemStack stack = item.getItem();
-
         for (int side = 3; side >= 2; side--) {
             int needed = side * side;
-            if (stack.getCount() >= needed && (side != 2 || !(stack.getItem() instanceof BlockItem))) {
-                CraftingInput input = CraftingInput.of(side, side, Collections.nCopies(needed, stack.copyWithCount(1)));
-                CraftingRecipe recipe = level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, level).map(RecipeHolder::value).orElse(null);
-                ItemStack packed = recipe == null ? ItemStack.EMPTY : recipe.assemble(input);
-                if (packed.getCount() == 1 && recipe.getRemainingItems(input).stream().allMatch(ItemStack::isEmpty)) {
-                    int made = stack.getCount() / needed;
-                    int left = stack.getCount() % needed;
-                    item.setItem(packed.copyWithCount(made));
-                    if (left > 0) {
-                        ItemEntity rest = new ItemEntity(level, item.getX(), item.getY(), item.getZ(), stack.copyWithCount(left));
-                        rest.setDefaultPickUpDelay();
-                        level.addFreshEntity(rest);
-                    }
-
-                    sound(level, item.blockPosition(), SoundEvents.SMITHING_TABLE_USE);
-                    return;
-                }
+            if (stack.getCount() < needed || side == 2 && stack.getItem() instanceof BlockItem) {
+                continue;
             }
+            CraftingInput input = CraftingInput.of(side, side, Collections.nCopies(needed, stack.copyWithCount(1)));
+            CraftingRecipe recipe = level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, level).map(RecipeHolder::value).orElse(null);
+            ItemStack packed = recipe == null ? ItemStack.EMPTY : recipe.assemble(input);
+            if (packed.getCount() != 1 || !recipe.getRemainingItems(input).stream().allMatch(ItemStack::isEmpty)) {
+                continue;
+            }
+            int made = stack.getCount() / needed;
+            int left = stack.getCount() % needed;
+            item.setItem(packed.copyWithCount(made));
+            if (left > 0) {
+                ItemEntity rest = new ItemEntity(level, item.getX(), item.getY(), item.getZ(), stack.copyWithCount(left));
+                rest.setDefaultPickUpDelay();
+                level.addFreshEntity(rest);
+            }
+            sound(level, item.blockPosition(), SoundEvents.SMITHING_TABLE_USE);
+            return;
         }
     }
 
+    /** Armor does not stop heat: it burns or melts on its wearer. */
     void meltArmor(LivingEntity entity) {
         for (EquipmentSlot slot : EquipmentSlot.VALUES) {
             int meltingPoint = slot.isArmor() ? meltingPoint(entity.getItemBySlot(slot)) : 0;
-            if (meltingPoint != 0) {
-                ItemStack armor = entity.getItemBySlot(slot);
-                double share = this.influence.melting(meltingPoint);
-                if (share > 0.0 && armor.isDamageableItem()) {
-                    armor.hurtAndBreak((int)Math.ceil(share * armor.getMaxDamage()), entity, slot);
-                }
+            if (meltingPoint == 0) {
+                continue;
+            }
+            ItemStack armor = entity.getItemBySlot(slot);
+            double share = this.influence.melting(meltingPoint);
+            if (share > 0.0 && armor.isDamageableItem()) {
+                armor.hurtAndBreak((int) Math.ceil(share * armor.getMaxDamage()), entity, slot);
             }
         }
     }
 
+    /** Hot or sharp enough for armor to be of no use, whatever it is made of. */
     boolean goesThroughArmor() {
-        return this.influence.pierces() || this.influence.temperature() >= Influence.meltingPoint("iron");
+        return this.influence.temperature() >= Influence.meltingPoint("iron");
     }
 
+    /** 0 for what is not armor. */
     private static int meltingPoint(ItemStack stack) {
         Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
-        return equippable != null && !equippable.assetId().isEmpty() ? Influence.meltingPoint(equippable.assetId().get().identifier().getPath()) : 0;
+        return equippable == null || equippable.assetId().isEmpty() ? 0 : Influence.meltingPoint(equippable.assetId().get().identifier().getPath());
     }
 
     static boolean wearsMetal(LivingEntity entity) {
@@ -335,9 +365,10 @@ final class SpellMatter {
                 return true;
             }
         }
-
         return false;
     }
+
+    // ------------------------------------------------------------------ water and frost
 
     private void wet(ServerLevel level, BlockPos pos, BlockState state) {
         if (state.is(Blocks.LAVA)) {
@@ -348,12 +379,12 @@ final class SpellMatter {
                 level.setBlockAndUpdate(pos, Blocks.ICE.defaultBlockState());
             }
         } else if (state.is(Blocks.FARMLAND)) {
-            if (state.getValue(FarmlandBlock.MOISTURE) < 7) {
-                level.setBlock(pos, state.setValue(FarmlandBlock.MOISTURE, 7), 2);
+            if (state.getValue(FarmlandBlock.MOISTURE) < FarmlandBlock.MAX_MOISTURE) {
+                level.setBlock(pos, state.setValue(FarmlandBlock.MOISTURE, FarmlandBlock.MAX_MOISTURE), Block.UPDATE_CLIENTS);
             }
         } else if (state.is(Blocks.CAULDRON)) {
             level.setBlockAndUpdate(pos, Blocks.WATER_CAULDRON.defaultBlockState());
-        } else if (state.is(Blocks.WATER_CAULDRON) && state.getValue(LayeredCauldronBlock.LEVEL) < 3) {
+        } else if (state.is(Blocks.WATER_CAULDRON) && state.getValue(LayeredCauldronBlock.LEVEL) < LayeredCauldronBlock.MAX_FILL_LEVEL) {
             level.setBlockAndUpdate(pos, state.cycle(LayeredCauldronBlock.LEVEL));
         } else if (state.getBlock() instanceof ConcretePowderBlock) {
             BlockState concrete = concrete(state);
@@ -368,77 +399,81 @@ final class SpellMatter {
             level.removeBlock(pos, false);
         } else if (CampfireBlock.isLitCampfire(state)) {
             level.setBlockAndUpdate(pos, state.setValue(BlockStateProperties.LIT, false));
-        } else {
-            if (!CandleBlock.isLit(state)) {
-                return;
-            }
-
+        } else if (CandleBlock.isLit(state)) {
             level.setBlockAndUpdate(pos, state.setValue(BlockStateProperties.LIT, false));
+        } else {
+            return;
         }
-
         sound(level, pos, SoundEvents.FIRE_EXTINGUISH);
     }
+
+    // ------------------------------------------------------------------ lightning
 
     private static void strike(ServerLevel level, BlockPos pos, BlockState state) {
         if (state.getBlock() instanceof LightningRodBlock rod) {
             if (!state.getValue(LightningRodBlock.POWERED)) {
                 rod.onLightningStrike(state, level, pos);
             }
-        } else {
-            light(level, pos, state);
-            if (level.getRandom().nextInt(8) == 0) {
-                WeatheringCopper.getPrevious(state).ifPresent(clean -> level.setBlockAndUpdate(pos, clean));
-            }
+            return;
+        }
+        light(level, pos, state);
+        if (level.getRandom().nextInt(RARELY) == 0) {
+            // As real lightning does, it takes the patina off copper
+            WeatheringCopper.getPrevious(state).ifPresent(clean -> level.setBlockAndUpdate(pos, clean));
         }
     }
 
+    // ------------------------------------------------------------------ blades and hardening
+
+    /** Leaves, grass and cobwebs fall, as well as crops once they are ripe. */
     private boolean cut(ServerLevel level, BlockPos pos, BlockState state) {
-        boolean soft = state.is(BlockTags.LEAVES)
-            || state.is(BlockTags.REPLACEABLE_BY_TREES)
-            || state.is(Blocks.COBWEB)
-            || state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state);
-        if (soft && state.getFluidState().isEmpty() && !this.isSeal.test(pos) && mayBreak(level, pos, state, this.caster)) {
-            level.destroyBlock(pos, true, this.caster);
-            SealManager.eraseInk(level, pos);
-            return true;
-        } else {
+        boolean soft = state.is(BlockTags.LEAVES) || state.is(BlockTags.REPLACEABLE_BY_TREES) || state.is(Blocks.COBWEB)
+                || state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state);
+        if (!soft || !state.getFluidState().isEmpty() || this.isSeal.test(pos) || !mayBreak(level, pos, state, this.caster)) {
             return false;
         }
+        level.destroyBlock(pos, true, this.caster);
+        SealManager.eraseInk(level, pos);
+        return true;
     }
 
+    /** Same rules as breaking the block by hand, so that protections and angry owners notice. */
     static boolean mayBreak(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer caster) {
-        return !caster.hasDisconnected() && !((BreakBlockEvent)NeoForge.EVENT_BUS.post(new BreakBlockEvent(level, pos, state, caster))).isCanceled();
+        return !caster.hasDisconnected() && !NeoForge.EVENT_BUS.post(new BreakBlockEvent(level, pos, state, caster)).isCanceled();
     }
 
     private boolean harden(ServerLevel level, BlockPos pos, BlockState state) {
         BlockState hard = hardened(state);
-        if (hard != null && !this.isSeal.test(pos) && (!state.is(Blocks.WATER) || this.influence.temperature() <= 20)) {
-            level.setBlockAndUpdate(pos, hard);
-            level.levelEvent(2014, pos, Block.getId(hard));
-            return true;
-        } else {
+        if (hard == null || this.isSeal.test(pos) || state.is(Blocks.WATER) && this.influence.temperature() > Influence.AMBIENT) {
             return false;
         }
+        level.setBlockAndUpdate(pos, hard);
+        level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(hard));
+        return true;
     }
 
     private static @Nullable BlockState hardened(BlockState loose) {
         if (loose.is(Blocks.WATER)) {
             return loose.getFluidState().isSource() ? Blocks.ICE.defaultBlockState() : null;
-        } else if (loose.is(Blocks.LAVA)) {
-            return loose.getFluidState().isSource() ? Blocks.OBSIDIAN.defaultBlockState() : null;
-        } else if (loose.is(Blocks.POWDER_SNOW)) {
-            return Blocks.SNOW_BLOCK.defaultBlockState();
-        } else if (loose.is(Blocks.MUD)) {
-            return Blocks.PACKED_MUD.defaultBlockState();
-        } else {
-            return loose.is(Blocks.COBBLESTONE) ? null : (loose.getBlock() instanceof ConcretePowderBlock ? concrete(loose) : EarthMatter.packed(loose));
         }
+        if (loose.is(Blocks.LAVA)) {
+            return loose.getFluidState().isSource() ? Blocks.OBSIDIAN.defaultBlockState() : null;
+        }
+        if (loose.is(Blocks.POWDER_SNOW)) {
+            return Blocks.SNOW_BLOCK.defaultBlockState();
+        }
+        if (loose.is(Blocks.MUD)) {
+            return Blocks.PACKED_MUD.defaultBlockState();
+        }
+        return loose.is(Blocks.COBBLESTONE) ? null : loose.getBlock() instanceof ConcretePowderBlock ? concrete(loose) : EarthMatter.packed(loose);
     }
 
     private static @Nullable BlockState concrete(BlockState powder) {
         Identifier id = BuiltInRegistries.BLOCK.getKey(powder.getBlock());
         return BuiltInRegistries.BLOCK.getOptional(id.withPath(path -> path.replace("_powder", ""))).map(Block::defaultBlockState).orElse(null);
     }
+
+    // ------------------------------------------------------------------ helpers
 
     private static boolean isExposed(Level level, BlockPos pos) {
         for (Direction side : Direction.values()) {
@@ -447,7 +482,6 @@ final class SpellMatter {
                 return true;
             }
         }
-
         return false;
     }
 
