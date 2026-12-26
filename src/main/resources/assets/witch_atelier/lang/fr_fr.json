@@ -261,7 +261,7 @@
   "codex.witch_atelier.effect.levitation": "L'élément flotte au-dessus du sceau, plus haut si les signes sont longs. Un signe seul, ou plus long que les autres, pousse où il pointe. Avec Columns et Eau, porte ce qui est dessus.",
   "codex.witch_atelier.effect.pulling": "Attire ce qui est de même nature que le sigil : tout pour le Vent, les objets pour la Terre. Dessiné de travers, il fait tourner.",
   "codex.witch_atelier.effect.convergence": "Rassemble l'élément au-dessus du sceau. Avec d'autres signes, il resserre le sort et le rend plus fort.",
-  "codex.witch_atelier.effect.crushing": "D'un coup, la Terre broie : pierre en gravier, gravier en sable. Un feu en fait du verre. L'Eau disparaît. Inversé, ce qu'il a broyé reprend sa forme, et sable et gravier se tassent.",
+  "codex.witch_atelier.effect.crushing": "D'un coup, la Terre broie : pierre en gravier, gravier en sable. L'Eau disparaît. Inversé, ce qu'il a broyé reprend sa forme, et un objet redevient ses matériaux.",
   "codex.witch_atelier.effect.repetition": "Autour du sceau, les blocs cassés reviennent sans rien donner, et les objets abîmés posés là se réparent.",
   "codex.witch_atelier.effect.repetition_sign": "Autour du sceau, les blocs cassés reviennent sans rien donner, et les objets abîmés posés là se réparent.",
   "spell.witch_atelier.element.freezing": "Gel",
@@ -767,5 +767,7 @@
   "codex.witch_atelier.demo.shapes_light.text": "La même, faite de lumière.",
   "reference.witch_atelier.spell.water_rose": "Rose d'eau",
   "reference.witch_atelier.spell.flowers_of_light": "Fleurs de lumière",
-  "reference.witch_atelier.check.shaped": "prend forme"
+  "reference.witch_atelier.check.shaped": "prend forme",
+  "codex.witch_atelier.demo.unmake": "Décrafter",
+  "codex.witch_atelier.demo.unmake.text": "À l'envers, un objet posé sur le sceau redevient ses matériaux."
 }

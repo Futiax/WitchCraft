@@ -2,7 +2,7 @@
 
 Document de référence regroupant la vision, les règles de magie adaptées à Minecraft, l'inventaire de la base d'inspiration (`inspiration/`), et la feuille de route par jalons.
 
-État au 26 décembre 2026 : version **0.2.23**. Une case cochée veut dire que le code est en place ; ce qui reste à regarder en jeu est listé dans « À vérifier en jeu ».
+État au 26 décembre 2026 : version **0.2.24**. Une case cochée veut dire que le code est en place ; ce qui reste à regarder en jeu est listé dans « À vérifier en jeu ».
 
 ---
 
@@ -130,6 +130,7 @@ Rien de ceci n'a pu être regardé par les tests automatiques, qui tournent côt
 - [x] **Crushing inversé** (0.2.21) : ce qu'un sort a broyé reprend sa forme d'origine, tant que le sort dure.
 - [x] **Concealment et sceaux sans sigil** (0.2.22) : Concealment marche au centre (Borrowshade) ; sans sigil, les signes agissent sur ce qui porte le sceau.
 - [x] **Silhouettes** (0.2.23) : une fleur dessinée avec un autre sigil donne sa forme à la matière (Rose d'eau, Fleurs de lumière).
+- [x] **Décrafter** (0.2.24) : posé sur un Crushing inversé, un objet redevient ses matériaux, selon son usure ; ce qui est enchanté, nommé ou rempli n'est pas touché.
 - [ ] **Écarts restants avec la bible** : limites de cible par silhouette (règle 13), qui demandent les sigils d'animaux retirés.
 - [x] **Skins des mages** (0.2.16) : chaque mage porte le skin d'un joueur, tiré d'une liste de 221 identifiants (`mage_skins.txt`).
 - [x] **Atelier en forêt** : une petite maison de sorcier isolée, avec son jardin d'Arbres d'Argent.

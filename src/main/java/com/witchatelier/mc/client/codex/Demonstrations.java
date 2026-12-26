@@ -125,6 +125,7 @@ public final class Demonstrations {
             case CRUSH -> List.of(
                     all(Stage.EMPTY, "crush", "earth", id, SMALL, Facing.INWARDS),
                     all(Stage.EMPTY.on(Blocks.SAND.defaultBlockState()), "rebuild", "earth", id, SMALL, Facing.OUTWARDS),
+                    all(moving(new Mover(Items.IRON_SWORD, Items.IRON_INGOT, Motion.SPARED)), "unmake", "earth", id, SMALL, Facing.OUTWARDS),
                     all(Stage.EMPTY, "longer", "earth", id, LARGE, Facing.INWARDS));
             case REFUSE -> List.of(
                     waste(Motion.STILL).show("without", bare("light", SMALL)),

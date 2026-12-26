@@ -24,6 +24,7 @@ import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -52,6 +53,7 @@ import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -139,6 +141,8 @@ public final class ActiveSeal {
     private boolean disturbed;
     /** Blocks conjured for as long as the spell lasts, with what they replaced. */
     private final Map<BlockPos, BlockState[]> conjured = new LinkedHashMap<>();
+    /** What it took things apart into. */
+    private final Set<UUID> parts = new HashSet<>();
     private final Influence influence;
     private final SpellMatter matter;
     private final SpellTricks tricks;
@@ -478,7 +482,12 @@ public final class ActiveSeal {
             case LEVITATION -> levitate(level, touching);
             case PULL -> pull(level, touching);
             case CONVERGENCE -> converge(level, touching);
-            case CRUSH -> particles(level, this.center, 1, this.radius * 0.6);
+            case CRUSH -> {
+                particles(level, this.center, 1, this.radius * 0.6);
+                if (touching && this.seal.reversed() && this.seal.element().kin() == SpellElement.EARTH && this.seal.count(SpellSign.DIAMOND) == 0) {
+                    takeApart(level);
+                }
+            }
             case RAIN -> rain(level, touching);
             case LAUNCH -> launch(level);
             case PROJECTION -> project(level, touching);
@@ -1442,6 +1451,35 @@ public final class ActiveSeal {
                     level.setBlockAndUpdate(pos, finer);
                 }
                 SealManager.eraseInk(level, pos);
+            }
+        }
+    }
+
+    /** Things lying on the seal become what they were crafted from, one step only. */
+    private void takeApart(ServerLevel level) {
+        for (Entity entity : entities(level, over(1.0), e -> e instanceof ItemEntity && !this.parts.contains(e.getUUID()))) {
+            if (!level.mayInteract(this.caster, entity.blockPosition())) {
+                continue;
+            }
+            ItemEntity item = (ItemEntity) entity;
+            ItemStack left = item.getItem().copy();
+            List<ItemStack> parts = Uncrafting.takeApart(level, left);
+            if (left.getCount() == item.getItem().getCount()) {
+                continue;
+            }
+            level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, item.getItem().getItem()), item.getX(), item.getY() + 0.2, item.getZ(), 10, 0.1, 0.1, 0.1, 0.05);
+            level.playSound(null, item.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.6F, 1.2F);
+            for (ItemStack part : parts) {
+                ItemEntity drop = new ItemEntity(level, item.getX(), item.getY(), item.getZ(), part);
+                drop.setDefaultPickUpDelay();
+                // Or a stick would go on to be planks, and planks a log
+                this.parts.add(drop.getUUID());
+                level.addFreshEntity(drop);
+            }
+            if (left.isEmpty()) {
+                item.discard();
+            } else {
+                item.setItem(left);
             }
         }
     }
