@@ -769,5 +769,5 @@
   "reference.witch_atelier.spell.flowers_of_light": "Fleurs de lumière",
   "reference.witch_atelier.check.shaped": "prend forme",
   "codex.witch_atelier.demo.unmake": "Décrafter",
-  "codex.witch_atelier.demo.unmake.text": "À l'envers, un objet posé sur le sceau redevient ses matériaux."
+  "codex.witch_atelier.demo.unmake.text": "À l'envers, l'objet ou le bloc posé sur le sceau redevient ses matériaux."
 }

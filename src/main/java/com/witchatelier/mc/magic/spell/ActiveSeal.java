@@ -486,6 +486,7 @@ public final class ActiveSeal {
                 particles(level, this.center, 1, this.radius * 0.6);
                 if (touching && this.seal.reversed() && this.seal.element().kin() == SpellElement.EARTH && this.seal.count(SpellSign.DIAMOND) == 0) {
                     takeApart(level);
+                    takeBlocksApart(level);
                 }
             }
             case RAIN -> rain(level, touching);
@@ -1411,21 +1412,9 @@ public final class ActiveSeal {
 
     /** Grinds the matter of the sigil behind the seal, each time one step finer; reversed, packs loose matter together until the spell ends. */
     private void crush(ServerLevel level) {
-        int depth = (int) Math.clamp(Math.round(1.5 * this.power), 1, 8);
         boolean rebuild = this.seal.reversed();
         this.done = !rebuild;
-        Set<BlockPos> blocks = new HashSet<>();
-        for (int d = 0; d < depth; d++) {
-            for (double u = -this.radius + 0.25; u <= this.radius - 0.25 + 1.0E-6; u += 0.5) {
-                for (double v = -this.radius + 0.25; v <= this.radius - 0.25 + 1.0E-6; v += 0.5) {
-                    if (Math.hypot(u, v) <= this.radius) {
-                        blocks.add(BlockPos.containing(this.center.subtract(this.normal.scale(0.5 + d))
-                                .add(this.uAxis.scale(u)).add(this.vAxis.scale(v))));
-                    }
-                }
-            }
-        }
-        for (BlockPos pos : blocks) {
+        for (BlockPos pos : crushed(0)) {
             if (!level.isLoaded(pos) || !level.mayInteract(this.caster, pos) || !covers(Vec3.atCenterOf(pos))) {
                 continue;
             }
@@ -1455,6 +1444,90 @@ public final class ActiveSeal {
         }
     }
 
+    /** The blocks behind the seal that its Crushing reaches, and as many layers in front of it. */
+    private Set<BlockPos> crushed(int front) {
+        int depth = (int) Math.clamp(Math.round(1.5 * this.power), 1, 8);
+        Set<BlockPos> blocks = new LinkedHashSet<>();
+        for (int d = -front; d < depth; d++) {
+            for (double u = -this.radius + 0.25; u <= this.radius - 0.25 + 1.0E-6; u += 0.5) {
+                for (double v = -this.radius + 0.25; v <= this.radius - 0.25 + 1.0E-6; v += 0.5) {
+                    if (Math.hypot(u, v) <= this.radius) {
+                        blocks.add(BlockPos.containing(this.center.subtract(this.normal.scale(0.5 + d))
+                                .add(this.uAxis.scale(u)).add(this.vAxis.scale(v))));
+                    }
+                }
+            }
+        }
+        return blocks;
+    }
+
+    /** Blocks on the seal and behind it that someone crafted come apart the same way. */
+    private void takeBlocksApart(ServerLevel level) {
+        List<ItemStack> kinds = new ArrayList<>();
+        List<List<BlockPos>> places = new ArrayList<>();
+        for (BlockPos pos : crushed(1)) {
+            if (!level.isLoaded(pos) || !level.mayInteract(this.caster, pos) || !covers(Vec3.atCenterOf(pos))) {
+                continue;
+            }
+            BlockState state = level.getBlockState(pos);
+            float hardness = state.getDestroySpeed(level, pos);
+            ItemStack placed = state.isAir() || hardness < 0.0F || hardness >= 25.0F || holds(pos) || ConjuredBlocks.isConjured(level, pos, state)
+                    ? ItemStack.EMPTY : Uncrafting.placed(level, pos, state);
+            if (placed.isEmpty()) {
+                continue;
+            }
+            int kind = 0;
+            while (kind < kinds.size() && !ItemStack.isSameItemSameComponents(kinds.get(kind), placed)) {
+                kind++;
+            }
+            if (kind == kinds.size()) {
+                kinds.add(placed.copyWithCount(1));
+                places.add(new ArrayList<>());
+            }
+            for (int i = 0; i < placed.getCount(); i++) {
+                places.get(kind).add(pos);
+            }
+        }
+        for (int kind = 0; kind < kinds.size(); kind++) {
+            // Four stairs are made at once: they come apart by four as well
+            int batch = Uncrafting.batch(level, kinds.get(kind));
+            List<BlockPos> all = places.get(kind);
+            for (int from = 0; from + batch <= all.size(); from += batch) {
+                takeApart(level, kinds.get(kind), all.subList(from, from + batch));
+            }
+        }
+    }
+
+    /** @param places one for each item; a block may stand for several */
+    private void takeApart(ServerLevel level, ItemStack kind, List<BlockPos> places) {
+        Set<BlockPos> blocks = new LinkedHashSet<>(places);
+        // Half of a double slab is not taken away: the whole block waits for a batch it fits in
+        if (blocks.stream().mapToInt(pos -> Uncrafting.placed(level, pos, level.getBlockState(pos)).getCount()).sum() != places.size()
+                || !blocks.stream().allMatch(pos -> SpellMatter.mayBreak(level, pos, level.getBlockState(pos), this.caster))) {
+            return;
+        }
+        List<ItemStack> parts = Uncrafting.takeApart(level, kind.copyWithCount(places.size()));
+        if (parts.isEmpty()) {
+            return;
+        }
+        for (BlockPos pos : blocks) {
+            level.destroyBlock(pos, false, this.caster);
+            SealManager.eraseInk(level, pos);
+            // What a chest held was not laid on the seal
+            near(level, new AABB(pos).inflate(1.0), e -> e instanceof ItemEntity && e.tickCount == 0).forEach(e -> this.parts.add(e.getUUID()));
+        }
+        Vec3 at = Vec3.atCenterOf(places.getFirst());
+        parts.forEach(part -> dropPart(level, at, part));
+    }
+
+    private void dropPart(ServerLevel level, Vec3 at, ItemStack part) {
+        ItemEntity drop = new ItemEntity(level, at.x, at.y, at.z, part);
+        drop.setDefaultPickUpDelay();
+        // Or a stick would go on to be planks
+        this.parts.add(drop.getUUID());
+        level.addFreshEntity(drop);
+    }
+
     /** Things lying on the seal become what they were crafted from, one step only. */
     private void takeApart(ServerLevel level) {
         for (Entity entity : entities(level, over(1.0), e -> e instanceof ItemEntity && !this.parts.contains(e.getUUID()))) {
@@ -1469,13 +1542,7 @@ public final class ActiveSeal {
             }
             level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, item.getItem().getItem()), item.getX(), item.getY() + 0.2, item.getZ(), 10, 0.1, 0.1, 0.1, 0.05);
             level.playSound(null, item.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.6F, 1.2F);
-            for (ItemStack part : parts) {
-                ItemEntity drop = new ItemEntity(level, item.getX(), item.getY(), item.getZ(), part);
-                drop.setDefaultPickUpDelay();
-                // Or a stick would go on to be planks, and planks a log
-                this.parts.add(drop.getUUID());
-                level.addFreshEntity(drop);
-            }
+            parts.forEach(part -> dropPart(level, item.position(), part));
             if (left.isEmpty()) {
                 item.discard();
             } else {

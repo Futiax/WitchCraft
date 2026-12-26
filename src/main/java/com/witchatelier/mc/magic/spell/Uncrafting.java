@@ -7,9 +7,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -21,6 +26,13 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import org.jspecify.annotations.Nullable;
 
 /** What things were crafted from. Never gives more than what was put in. */
@@ -33,10 +45,17 @@ final class Uncrafting {
     }
 
     private record Crafted(Item item, int made, List<Ingredient> ingredients) {
+        private boolean takes(Item other) {
+            return this.ingredients.stream().anyMatch(i -> i.items().anyMatch(h -> h.value() == other));
+        }
+
         private boolean isAllOf(Item other) {
             return this.ingredients.stream().allMatch(i -> i.items().anyMatch(h -> h.value() == other));
         }
     }
+
+    /** Crafted as well, but found in the wild: the spell must not eat the landscape. */
+    private static final TagKey<Block> NATURAL = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("witch_atelier", "natural"));
 
     private static @Nullable RecipeMap recipes;
     private static Map<Item, Undone> undone = Map.of();
@@ -75,6 +94,36 @@ final class Uncrafting {
             }
             return stacks.stream();
         }).toList();
+    }
+
+    /** The item that a block in the world was placed from, or empty for what grows, is part of the ground, or is no longer whole. */
+    static ItemStack placed(ServerLevel level, BlockPos pos, BlockState state) {
+        Item item = state.getBlock().asItem();
+        boolean whole = item instanceof BlockItem block && block.getBlock() == state.getBlock() && !state.is(NATURAL)
+                // Both halves are one item: only count the one that drops it
+                && state.getValueOrElse(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER) == DoubleBlockHalf.LOWER
+                && state.getValueOrElse(BlockStateProperties.BED_PART, BedPart.HEAD) == BedPart.HEAD
+                && state.getValueOrElse(BlockStateProperties.BITES, 0) == 0
+                && !state.getValueOrElse(BlockStateProperties.EXTENDED, false);
+        if (!whole || !recipes(level).containsKey(item)) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack stack = state.getCloneItemStack(level, pos, true);
+        if (!stack.is(item)) {
+            return ItemStack.EMPTY;
+        }
+        if (!(state.getBlock() instanceof ShulkerBoxBlock)) {
+            // It spills on the ground
+            stack.set(DataComponents.CONTAINER, stack.getPrototype().get(DataComponents.CONTAINER));
+        }
+        return stack.copyWithCount(state.getValueOrElse(BlockStateProperties.SLAB_TYPE, SlabType.BOTTOM) == SlabType.DOUBLE ? 2
+                : state.getValueOrElse(BlockStateProperties.CANDLES, 1));
+    }
+
+    /** How many of that item it takes to get something back. */
+    static int batch(ServerLevel level, ItemStack stack) {
+        Undone recipe = recipes(level).get(stack.getItem());
+        return recipe == null ? Integer.MAX_VALUE : recipe.made();
     }
 
     /** Read once, and again when the data packs change. */
@@ -135,8 +184,9 @@ final class Uncrafting {
     }
 
     private static @Nullable Undone undo(Crafted recipe, Map<Item, List<Crafted>> crafted) {
-        // Dyed again, or copied: it was there before
-        if (recipe.ingredients().stream().anyMatch(i -> i.items().anyMatch(h -> h.value() == recipe.item()))) {
+        // Copied, or a bed of another color dyed again: it was there before
+        if (recipe.ingredients().stream().anyMatch(i -> i.items().anyMatch(h -> h.value() == recipe.item()
+                || crafted.getOrDefault(h.value(), List.of()).stream().anyMatch(back -> back.takes(recipe.item()))))) {
             return null;
         }
         List<Item> parts = recipe.ingredients().stream().map(i -> i.items().findFirst().orElseThrow().value()).toList();
