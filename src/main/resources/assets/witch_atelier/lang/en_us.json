@@ -844,9 +844,7 @@
   "codex.witch_atelier.advanced.traces.title": "What stays behind",
   "codex.witch_atelier.advanced.traces": "A spell marks what it hits: scorched ground under ash, frost, cracks where lightning struck, puddles, grass that leans the way the wind blew.\n\nThe mark is dense near the seal, faint where the spell ends, and stops at walls. It tells much about who was there.",
   "codex.witch_atelier.advanced.traces.right": "Marks fade by themselves. Rain washes ash away, warmth melts frost and dries puddles; on frozen peaks, frost stays.\n\nChests are marked like the rest. Ender chests fear nothing, and neither does ink.\n\nA bitter enough frost also stands up in spikes.",
-  "testmap.witch_atelier.built": "Test map laid out: %s stands",
-  "testmap.witch_atelier.cast": "Cast",
-  "testmap.witch_atelier.clean": "Clean",
+  "testmap.witch_atelier.built": "Test map laid out: %s stands, %s automatic tests",
   "testmap.witch_atelier.element.look": "Look of the element. Are the cubes the right colour, dense enough, and do they stop on the ground?",
   "testmap.witch_atelier.spell.look": "Known spell. Does it do what its name says? Is it too strong, or too weak?",
   "testmap.witch_atelier.closed_box": "Closed box",
@@ -890,5 +888,10 @@
   "testmap.witch_atelier.traces_wall": "Traces and walls",
   "testmap.witch_atelier.traces_wall.look": "The wall is black on one side only, and the grass behind it is intact.",
   "testmap.witch_atelier.tests": "Automatic tests",
-  "testmap.witch_atelier.tests.look": "Collisions, reactions and mixtures, checked by vanilla test blocks. Green light: passed. Red light: failed, with the reason."
+  "testmap.witch_atelier.tests.look": "Collisions, reactions and mixtures, checked by vanilla test blocks. Green light: passed. Red light: failed, with the reason.",
+  "testmap.witch_atelier.run": "Run",
+  "testmap.witch_atelier.reset": "Reset",
+  "testmap.witch_atelier.right": "Looks right",
+  "testmap.witch_atelier.wrong": "Looks wrong",
+  "testmap.witch_atelier.tests.run": "Run all"
 }

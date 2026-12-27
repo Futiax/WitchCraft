@@ -6,7 +6,8 @@
     "CampfireBlockMixin",
     "LevelMixin",
     "LivingEntityMixin",
-    "PistonBaseBlockMixin"
+    "PistonBaseBlockMixin",
+    "StructureUtilsMixin"
   ],
   "client": [
     "CameraMixin",

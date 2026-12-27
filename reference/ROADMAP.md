@@ -2,7 +2,7 @@
 
 Reference document gathering the vision, the rules of magic adapted to Minecraft, the inventory of the inspiration base (`inspiration/`), and the roadmap by milestone.
 
-Status on 27 December 2026: version **0.2.35**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
+Status on 27 December 2026: version **0.2.36**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
 
 ---
 
@@ -143,6 +143,7 @@ None of this could be looked at by the automatic tests, which run on the server 
 - [x] **Spells that mix** (0.2.33): where the matters of two seals meet, fire and water make steam that hides and lifts, wind carries flames (and real fire) downwind, frost and water raise a wall of ice, and lightning runs through all the water it touches, ponds included.
 - [x] **Traces on the ground** (0.2.34): spells leave scorched ground and ash, frost, cracks, puddles or flattened grass where they hit, dense near the seal and stopped by walls. They fade with the climate; chests are marked, ender chests and ink are not; bitter frost raises spikes of ice. Game rule `witch_atelier:spell_traces` turns them off.
 - [x] **Tests and test map** (0.2.35): 40 automatic tests made of vanilla test blocks, command blocks and spell detectors (`/test run witch_atelier:*`, or `./gradlew runGameTestServer`), written by `tools/make_tests.py`; `/atelier testmap <pos>` lays out a stand with buttons for each thing that only eyes can judge.
+- [x] **Test map on vanilla test blocks** (0.2.36): every stand is a test of its own (`witch_atelier:stand/...`), run by its test instance block and judged by eye with a button on its accept block or its fail block. `/atelier testmap <pos>` lays them all out, with the 40 automatic tests beside them.
 - [ ] **Remaining gaps with the bible**: target limits by silhouette (rule 13), which need the removed animal sigils.
 - [x] **Mage skins** (0.2.16): each mage wears a player's skin, taken from a list of 221 identifiers (`mage_skins.txt`).
 - [x] **Atelier in the forest**: a small, isolated witch's house, with its garden of Silver Trees.

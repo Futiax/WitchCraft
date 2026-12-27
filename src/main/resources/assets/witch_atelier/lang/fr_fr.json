@@ -844,9 +844,7 @@
   "codex.witch_atelier.advanced.traces.title": "Ce qui reste après",
   "codex.witch_atelier.advanced.traces": "Un sort marque ce qu'il touche : sol brûlé sous la cendre, givre, fissures où la foudre a frappé, flaques, herbe couchée dans le sens du vent.\n\nLa marque est dense près du sceau, légère où finit le sort, et s'arrête aux murs. Elle en dit long sur qui est passé.",
   "codex.witch_atelier.advanced.traces.right": "Les marques s'effacent seules. La pluie lave la cendre, la chaleur fond le givre et sèche les flaques ; sur les pics gelés, le givre reste.\n\nLes coffres sont marqués comme le reste. Les coffres de l'Ender ne craignent rien, l'encre non plus.\n\nUn gel assez mordant se dresse aussi en pics.",
-  "testmap.witch_atelier.built": "Map de test posée : %s stands",
-  "testmap.witch_atelier.cast": "Lancer",
-  "testmap.witch_atelier.clean": "Nettoyer",
+  "testmap.witch_atelier.built": "Map de test posée : %s stands, %s tests automatiques",
   "testmap.witch_atelier.element.look": "Allure de l'élément. Les cubes ont-ils la bonne couleur, sont-ils assez denses, s'arrêtent-ils au sol ?",
   "testmap.witch_atelier.spell.look": "Sort connu. Fait-il ce que dit son nom ? Trop fort, trop faible ?",
   "testmap.witch_atelier.closed_box": "Boîte fermée",
@@ -890,5 +888,10 @@
   "testmap.witch_atelier.traces_wall": "Traces et murs",
   "testmap.witch_atelier.traces_wall.look": "Le mur n'est noir que d'un côté, et l'herbe derrière est intacte.",
   "testmap.witch_atelier.tests": "Tests automatiques",
-  "testmap.witch_atelier.tests.look": "Collisions, réactions et mélanges, vérifiés par les blocs de test vanilla. Lumière verte : réussi. Rouge : raté, avec la raison."
+  "testmap.witch_atelier.tests.look": "Collisions, réactions et mélanges, vérifiés par les blocs de test vanilla. Lumière verte : réussi. Rouge : raté, avec la raison.",
+  "testmap.witch_atelier.run": "Lancer",
+  "testmap.witch_atelier.reset": "Remettre à zéro",
+  "testmap.witch_atelier.right": "C'est bon",
+  "testmap.witch_atelier.wrong": "C'est raté",
+  "testmap.witch_atelier.tests.run": "Tout lancer"
 }

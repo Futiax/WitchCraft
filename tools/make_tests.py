@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Writes the block-based game tests of the mod: one structure and one test instance each.
 
+Two kinds: those that check themselves, and the stands under stand/, that wait for someone to look and press a button.
+
     python3 tools/make_tests.py
 
 In game, `/test run witch_atelier:*` lays them all out and runs them; `./gradlew runGameTestServer` does it without a client.
@@ -8,6 +10,8 @@ They are made of vanilla test blocks and command blocks, so any of them can be o
 
 Coordinates are those of the arena: x 0 to 8, z 2 to 12, and y 0 is the ground. The console stands behind the wall at z 0:
 START draws the seals and wakes the command blocks that watch, which set off ACCEPT or FAIL.
+
+`/atelier testmap <pos>` lays all of them out for good, each on its test instance block.
 """
 import gzip
 import json
@@ -16,7 +20,9 @@ import shutil
 import struct
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parent.parent / "src/main/resources/data/witch_atelier"
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "src/main/resources/data/witch_atelier"
+CORE = ROOT / "src/main/java/com/witchatelier/core/magic/spell"
 VERSION = 5141
 SIZE = (9, 10, 13)
 STONE = "minecraft:smooth_stone"
@@ -57,17 +63,11 @@ def state(text):
     return out
 
 
-class Arena:
-    def __init__(self, ground):
+class Structure:
+    def __init__(self, size, bottom):
+        self.size, self.bottom = size, bottom
         self.blocks = {}
-        for x in range(9):
-            for z in range(13):
-                self.set((x, -1, z), STONE)
-                self.set((x, 0, z), ground if z > 1 else STONE)
-            for y in range(1, 6):
-                self.set((x, y, 1), STONE)
-        for x in range(1, 9):
-            self.set((x, 2, 0), STONE)
+        self.entities = []
 
     def set(self, at, block, nbt=None):
         self.blocks[at] = (block, nbt)
@@ -91,12 +91,25 @@ class Arena:
         for (x, y, z), (block, nbt) in self.blocks.items():
             if block not in palette:
                 palette.append(block)
-            entry = {"pos": [x, y + 1, z], "state": palette.index(block)}
+            entry = {"pos": [x, y - self.bottom, z], "state": palette.index(block)}
             if nbt:
                 entry["nbt"] = nbt
             blocks.append(entry)
-        root = {"DataVersion": VERSION, "size": list(SIZE), "palette": [state(b) for b in palette], "blocks": blocks, "entities": []}
+        root = {"DataVersion": VERSION, "size": list(self.size), "palette": [state(b) for b in palette], "blocks": blocks, "entities": self.entities}
         path.write_bytes(gzip.compress(struct.pack(">bH", 10, 0) + payload(root)[1], mtime=0))
+
+
+class Arena(Structure):
+    def __init__(self, ground):
+        super().__init__(SIZE, -1)
+        for x in range(9):
+            for z in range(13):
+                self.set((x, -1, z), STONE)
+                self.set((x, 0, z), ground if z > 1 else STONE)
+            for y in range(1, 6):
+                self.set((x, y, 1), STONE)
+        for x in range(1, 9):
+            self.set((x, 2, 0), STONE)
 
 
 # ---------------------------------------------------------------- tests
@@ -194,12 +207,128 @@ def all_tests():
          blocks=pond, setup=[cow % "0.5,0,7.5", cow % "0.5,1,11.5"])
 
 
+# ---------------------------------------------------------------- stands
+GROUND = 17
+HEIGHT = 17
+CONSOLE = 3
+STANDS = []
+
+
+class Stand(Structure):
+    """A ground of 17 x 17 behind a console. Places are those of the ground: x and z 0 to 16, and y 0 is the ground itself."""
+
+    def __init__(self, name, ground, *seals):
+        super().__init__((GROUND, HEIGHT, GROUND + CONSOLE), 0)
+        for x in range(GROUND):
+            for z in range(-CONSOLE, GROUND):
+                self.block(x, 0, z, ground if z >= 0 else "minecraft:polished_andesite")
+        for x, mode in (6, "accept"), (12 - 8, "fail"):
+            self.test_block((x, 1, 1), mode, "It does not look right" if mode == "fail" else "")
+            self.set((x, 1, 0), "minecraft:stone_button[face=wall,facing=north,powered=false]")
+        self.test_block((1, 1, 1), "start")
+        # The game walls tests in with barriers: open them, and give the ground around back
+        commands = ["fill <-1,-1,-1> <%d,0,%d> minecraft:grass_block replace minecraft:barrier" % (GROUND, GROUND + CONSOLE),
+                    "fill <-1,1,-1> <%d,%d,%d> minecraft:air replace minecraft:barrier" % (GROUND, HEIGHT, GROUND + CONSOLE),
+                    # Way down to the test instance block
+                    "setblock <0,0,-1> minecraft:air"]
+        for (x, y, z), face, drawing in seals:
+            commands.append("atelier seal <%d,%d,%d> %s %s" % (x, y, z + CONSOLE, face, drawing))
+        for i, text in enumerate(commands):
+            self.command((1, 2 + i, 1), text, "chain_command_block" if i else "command_block", auto=i > 0)
+        STANDS.append((name, self))
+
+    def block(self, x, y, z, block):
+        self.set((x, y, z + CONSOLE), block)
+        return self
+
+    def fill(self, x, y, z, x2, y2, z2, block, hollow=False):
+        for at in ((a, b, c) for a in range(x, x2 + 1) for b in range(y, y2 + 1) for c in range(z, z2 + 1)):
+            if not hollow or at[0] in (x, x2) or at[1] in (y, y2) or at[2] in (z, z2):
+                self.block(*at, block)
+        return self
+
+    def entity(self, kind, x, y, z, **nbt):
+        at = [float(x), float(y), float(z + CONSOLE)]
+        self.entities.append({"pos": at, "blockPos": [int(v) for v in at], "nbt": {"id": "minecraft:" + kind} | nbt})
+        return self
+
+    def item(self, kind, count, x, y, z, **nbt):
+        return self.entity("item", x, y, z, Item={"id": "minecraft:" + kind, "count": count}, **nbt)
+
+
+def up(drawing, x=8):
+    return (x, 0, 8), "up", drawing
+
+
+def ids(file, pattern):
+    found = re.findall(pattern, (CORE / file).read_text())
+    assert found, file
+    return found
+
+
+def all_stands():
+    grass, still = "minecraft:grass_block", {"NoAI": Byte(1)}
+    for name in "closed_box", "open_box":
+        box = Stand(name, STONE, up("whorling_wind 40")).fill(5, 1, 5, 11, 5, 11, "minecraft:glass", hollow=True)
+        for x, z in [(x, z) for x in range(6, 11) for z in range(6, 11)]:
+            del box.blocks[x, 1, z + CONSOLE]
+        box.block(4, 1, 8, DETECTOR).block(12, 1, 8, DETECTOR).block(8, 1, 4, DETECTOR).block(8, 6, 8, DETECTOR)
+        if name == "open_box":
+            for y, z in [(y, z) for y in range(1, 4) for z in range(7, 10)]:
+                del box.blocks[5, y, z + CONSOLE]
+    Stand("detectors", STONE, up("fire 24 columns:inwards")).block(6, 1, 8, DETECTOR).block(10, 1, 8, DETECTOR).block(8, 3, 8, DETECTOR + "[open=true]").block(8, 5, 8, DETECTOR)
+    door = "minecraft:oak_door[facing=east,half=%s]"
+    (Stand("wind", grass, up("wind 40")).block(10, 1, 8, door % "lower").block(10, 2, 8, door % "upper").block(6, 1, 8, "minecraft:oak_fence_gate[facing=west]")
+     .block(8, 1, 6, "minecraft:bell[attachment=floor]").block(9, 1, 9, "minecraft:snow").block(7, 1, 9, "minecraft:leaf_litter[segment_amount=4]").block(8, 1, 10, "minecraft:iron_trapdoor"))
+    (Stand("smoke", grass, up("smoke 40")).block(9, 1, 8, "minecraft:beehive[honey_level=5]").entity("bee", 7, 2, 9).entity("bee", 9, 3, 7)
+     .item("salmon", 3, 7.5, 1.3, 8.5, NoGravity=Byte(1)))
+    Stand("mud", "minecraft:dirt", up("water rain:inwards")).block(10, 1, 8, "minecraft:sponge").block(6, 1, 8, "minecraft:dried_ghast")
+    Stand("cloud", grass, up("billow levitation:inwards"))
+    (Stand("undead", STONE, up("light 40")).fill(3, 7, 3, 13, 7, 13, STONE).entity("zombie", 10.5, 1, 8.5, **still).entity("skeleton", 6.5, 1, 8.5, **still)
+     .entity("zombie", 8.5, 1, 10.5, equipment={"head": {"id": "minecraft:iron_helmet", "count": 1}}, **still))
+    (Stand("lightning", STONE, up("lightning 60")).entity("pig", 10.5, 1, 8.5, **still).entity("villager", 6.5, 1, 8.5, **still).entity("creeper", 8.5, 1, 10.5, **still)
+     .item("iron_ingot", 5, 11.5, 1.2, 10.5).item("gold_ingot", 5, 5.5, 1.2, 10.5))
+    Stand("sand", "minecraft:sand", up("sand 40")).block(9, 1, 8, "minecraft:stone").block(7, 1, 8, "minecraft:stone_bricks").block(8, 1, 9, "minecraft:mossy_cobblestone")
+
+    Stand("steam", STONE, up("fire 40", 6), up("water 40", 10))
+    (Stand("blaze", grass, ((4, 2, 8), "east", "wind 24 columns:inwards"), up("fire 40", 7)).fill(4, 1, 7, 4, 3, 9, "minecraft:stone")
+     .fill(13, 1, 6, 13, 3, 10, "minecraft:hay_block"))
+    Stand("ice_wall", STONE, up("freezing 40", 6), up("water 40", 10))
+    (Stand("pond", STONE, up("lightning 15")).fill(2, 0, 6, 14, 0, 10, "minecraft:water").block(8, 0, 8, STONE).entity("cow", 3.5, 0.2, 8.5, **still)
+     .entity("cow", 3.5, 1, 13.5, **still))
+
+    for name, drawing in ("fire", "fire 24 dispersion:outwards"), ("frost", "freezing 60"), ("lightning", "lightning 60"), ("water", "water 60"), ("wind", "wind 60"):
+        stand = Stand("traces_" + name, grass, up(drawing))
+        if name != "wind":
+            (stand.fill(0, 0, 0, 8, 0, 8, "minecraft:stone").fill(9, 0, 0, 16, 0, 8, "minecraft:sand").fill(0, 0, 9, 8, 0, 16, "minecraft:dirt")
+             .block(10, 1, 8, "minecraft:chest").block(6, 1, 8, "minecraft:ender_chest").block(8, 1, 10, "minecraft:barrel"))
+    Stand("traces_wall", grass, up("fire 24 dispersion:outwards")).fill(11, 1, 2, 11, 5, 14, "minecraft:stone_bricks")
+    for element in ids("SpellElement.java", r'(?m)^    [A-Z_]+\((.+)\)[,;]'):
+        element = element.strip('"') if '"' in element else ids("../SymbolShapes.java", r'%s = "(\w+)"' % element.split(".")[1])[0]
+        if element == "bearer":
+            continue
+        Stand("element_" + element, grass, up(element + " 40"))
+    for spell in ids("ReferenceSpell.java", r'(?m)^            (?:exact|partial)\("(\w+)"'):
+        Stand("spell_" + spell, grass, up("spell:" + spell))
+
+
+def instance(name, ticks, **more):
+    path = DATA / "test_instance" / (name + ".json")
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps({"type": "minecraft:block_based", "environment": "minecraft:default", "structure": "witch_atelier:test/" + name, "max_ticks": ticks} | more, indent=2) + "\n")
+
+
 all_tests()
+all_stands()
 for folder in (DATA / "structure/test", DATA / "test_instance"):
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
+(DATA / "structure/test/stand").mkdir()
 for name, arena, ticks in TESTS:
     arena.save(DATA / "structure/test" / (name + ".nbt"))
-    (DATA / "test_instance" / (name + ".json")).write_text(json.dumps({
-        "type": "minecraft:block_based", "environment": "minecraft:default", "structure": "witch_atelier:test/" + name, "max_ticks": ticks, "padding": 2}, indent=2) + "\n")
-print(len(TESTS), "tests")
+    instance(name, ticks, padding=2)
+for name, stand in STANDS:
+    stand.save(DATA / "structure/test/stand" / (name + ".nbt"))
+    # An hour to make up one's mind. manual_only: neither the server nor /test run witch_atelier:* waits for them
+    instance("stand/" + name, 72000, manual_only=True, sky_access=True)
+print(len(TESTS), "tests,", len(STANDS), "stands")
