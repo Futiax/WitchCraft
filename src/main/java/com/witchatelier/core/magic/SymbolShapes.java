@@ -37,8 +37,7 @@ public final class SymbolShapes {
         }
     }
 
-    /** @param cells the ink of {@code stroke}, row by row */
-    private record Shape(BitSet stroke, int[] cells, List<Pixels> versions) {
+    private record Shape(BitSet stroke, List<Pixels> versions) {
     }
 
     private SymbolShapes() {
@@ -51,11 +50,6 @@ public final class SymbolShapes {
     public static boolean isSet(String id, int x, int y) {
         Shape shape = SHAPES.get(id);
         return shape != null && shape.stroke().get(y * SIZE + x);
-    }
-
-    /** Every {@code y * SIZE + x} that {@link #isSet} accepts. */
-    static int[] cells(String id) {
-        return SHAPES.get(id).cells();
     }
 
     /** Pixel art of a symbol, one per entry of {@link #SCALES}; empty if the symbol is unknown. */
@@ -74,7 +68,7 @@ public final class SymbolShapes {
             for (String line = reader.readLine(); line != null; line = reader.readLine()) {
                 String[] parts = line.split(" ");
                 if (parts.length == 2 + SCALES.size()) {
-                    shapes.put(parts[0], new Shape(bits(parts[1]), bits(parts[1]).stream().toArray(), Arrays.stream(parts).skip(2).map(SymbolShapes::pixelArt).toList()));
+                    shapes.put(parts[0], new Shape(bits(parts[1]), Arrays.stream(parts).skip(2).map(SymbolShapes::pixelArt).toList()));
                 }
             }
         } catch (IOException e) {
@@ -82,7 +76,7 @@ public final class SymbolShapes {
         }
         Shape expansion = shapes.get("expansion");
         BitSet stroke = shrunk(mirrored(new Pixels(SIZE, SIZE, expansion.stroke())));
-        shapes.put(MIRRORED_EXPANSION, new Shape(stroke, stroke.stream().toArray(), expansion.versions().stream().map(SymbolShapes::mirrored).toList()));
+        shapes.put(MIRRORED_EXPANSION, new Shape(stroke, expansion.versions().stream().map(SymbolShapes::mirrored).toList()));
         shapes.put(FLIPPED_RAIN, flippedRain(shapes.get("rain")));
         return shapes;
     }
@@ -99,7 +93,7 @@ public final class SymbolShapes {
     /** In the same sizes as Rain. */
     private static Shape flippedRain(Shape rain) {
         BitSet stroke = flippedRain(SIZE).ink();
-        return new Shape(stroke, stroke.stream().toArray(), rain.versions().stream().map(art -> flippedRain(Math.max(art.width(), art.height()))).toList());
+        return new Shape(stroke, rain.versions().stream().map(art -> flippedRain(Math.max(art.width(), art.height()))).toList());
     }
 
     /** Four sides that sag between their corners, each with three strokes to the middle. */

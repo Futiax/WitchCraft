@@ -1,7 +1,7 @@
 package com.witchatelier.mc.magic;
 
 import com.witchatelier.core.magic.InkFaceGrid;
-import com.witchatelier.core.magic.SymbolMatcher;
+import com.witchatelier.core.magic.reading.SymbolReader;
 import com.witchatelier.mc.registry.ModAttachments;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -62,6 +62,6 @@ public final class FocusDrawing {
                 }
             }
         }
-        return SymbolMatcher.score(ink, side, symbolId, face.getAxis() == Direction.Axis.Y);
+        return SymbolReader.score(ink, side, symbolId, face.getAxis() == Direction.Axis.Y);
     }
 }

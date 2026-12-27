@@ -1,9 +1,8 @@
 package com.witchatelier.core.magic.spell;
 
-import com.witchatelier.core.magic.SymbolCatalog;
-import com.witchatelier.core.magic.SymbolMatcher;
 import com.witchatelier.core.magic.SymbolShapes;
 import com.witchatelier.core.magic.Turn;
+import com.witchatelier.core.magic.reading.SymbolReader;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -12,11 +11,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -28,28 +23,20 @@ public final class SealReader {
     private static final int MIN_RING = 12;
     /** Share of its bounding box a ring must enclose: about 0.78 for a circle, 0.5 for a triangle. */
     private static final double MIN_ENCLOSED = 0.6;
-    /** Below this, a drawing is not taken for the symbol. */
-    private static final double MIN_SCORE = 55.0;
-    /** From this score on, there is no doubt about which symbol it is. */
-    private static final double SURE_SCORE = 88.0;
-    /** No need to look any further. */
-    private static final double CERTAIN_SCORE = 97.0;
-    /** Same for a copy of the pixel art turned askew. */
-    private static final double CERTAIN_COPY = 92.0;
+    /** From this score on, a closed line is a sign with the sigil in it. */
+    private static final double MIN_WORN = 75.0;
+    /** To the closest direction that means something: a hand is never exact. */
+    private static final int SNAP = Turn.FULL / 45;
     /** Precision to which a sign is taken to face the center: five degrees. */
     private static final int FACINGS = 72;
-    private static final int MIN_ASKEW = Turn.FULL / 36;
-    /** Symbols of the codex that do nothing in a seal: they must not be taken for others. */
-    private static final List<String> POWERLESS = SymbolCatalog.allIds().stream()
-            .filter(id -> SpellElement.DRAWN.stream().noneMatch(e -> e.symbolId().equals(id)))
-            .filter(id -> Arrays.stream(SpellSign.values()).noneMatch(s -> s.symbolId().equals(id)))
-            .toList();
     /** Distance to the center, relative to the ring: sigils are drawn within the first one, signs beyond the second. */
     private static final double SIGIL_ZONE = 0.16;
     private static final double SIGN_ZONE = 0.14;
-    /** Largest gap between two parts of a symbol, and largest symbol, relative to the ring. */
-    private static final double MAX_GAP = 0.16;
-    private static final double MAX_SYMBOL = 0.7;
+    /** How much longer than wide a sign is once its stem was drawn longer, and how clear it must be then. */
+    private static final double LENGTHENED = 1.25;
+    private static final double MIN_LENGTHENED = 80.0;
+    /** Share of the ink that is clearly some sign, from which on a missing sigil was left out on purpose. */
+    private static final double CLEAR = 0.8;
     /** More separate parts than any real seal: a scribble. */
     private static final int MAX_PARTS = 160;
     /** Smallest bit of ink against the ring that may be part of a symbol. */
@@ -60,7 +47,6 @@ public final class SealReader {
     private static final int DIRECTIONS = 64;
     private static final double MIN_ARC = 0.12;
     private static final double MIN_SURROUNDED = 0.6;
-    private static final double SIGN_ADVANTAGE = 5.0;
     private static final int OUTSIDE = 0;
     private static final int INSIDE = -1;
 
@@ -88,53 +74,6 @@ public final class SealReader {
 
     /** What a group of parts was read as: an element, a sign, or neither for a symbol that does nothing. */
     private record Reading(double score, @Nullable SpellElement element, Seal.@Nullable Sign sign, Part ink) {
-    }
-
-    /** Something a drawing may be. A sigil may be turned any way; it matters for a sign. */
-    private record Candidate(@Nullable SpellElement element, @Nullable SpellSign sign, int angle, boolean mirrored) {
-        private Candidate(@Nullable SpellElement element, @Nullable SpellSign sign, int angle) {
-            this(element, sign, angle, false);
-        }
-
-        private String symbolId() {
-            return this.mirrored ? SymbolShapes.MIRRORED_EXPANSION : this.sign == null ? this.element.symbolId() : this.sign.symbolId();
-        }
-
-        private Reading read(Part ink, double score, int width) {
-            if (this.sign == null) {
-                return new Reading(score, this.element, null, ink);
-            }
-            // Expansion looks the same however it is turned: what matters is where its corners are
-            int way = this.sign == SpellSign.EXPANSION ? this.mirrored ? 2 * Turn.QUARTER : 0 : this.sign.pointsDown() ? this.angle + 2 * Turn.QUARTER : this.angle;
-            double dirU = Turn.u(way);
-            double dirV = Turn.v(way);
-            return new Reading(score, null, new Seal.Sign(this.sign, ink.centerU(), ink.centerV(), dirU, dirV,
-                    dirU == 0.0 ? ink.height() : dirV == 0.0 ? ink.width() : length(ink, dirU, dirV, width), score), ink);
-        }
-
-        private static double length(Part ink, double dirU, double dirV, int width) {
-            double[] along = Arrays.stream(ink.pixels()).mapToDouble(p -> p % width * dirU + p / width * dirV).toArray();
-            return Arrays.stream(along).max().orElse(0.0) - Arrays.stream(along).min().orElse(0.0) + 1.0;
-        }
-    }
-
-    private static final List<Candidate> CANDIDATES = Stream.of(
-            SpellElement.DRAWN.stream().flatMap(e -> IntStream.range(0, 4).mapToObj(turns -> new Candidate(e, null, turns * Turn.QUARTER))),
-            Arrays.stream(SpellSign.values()).flatMap(s -> IntStream.range(0, 4).mapToObj(turns -> new Candidate(null, s, turns * Turn.QUARTER))),
-            Stream.of(new Candidate(null, SpellSign.EXPANSION, 0, true))).flatMap(c -> c).toList();
-
-    /** Signs that may be drawn around the sigil itself. */
-    private static final List<Candidate> AROUND = CANDIDATES.stream().filter(c -> c.sign() != null && c.sign().surrounds()).toList();
-    /** Parts that a sigil and a sign around it are made of, at most. */
-    private static final int MAX_WORN = 13;
-    /** Share of the ink that is clearly some symbol, from which on there is nothing left to look for. */
-    private static final double CLEAR = 0.8;
-    private static final double CLEAR_SCORE = 80.0;
-    /** Same as {@link #MIN_SCORE}, for a sign around the sigil: several signs side by side go around it as well. */
-    private static final double MIN_WORN = 75.0;
-
-    /** Best way to split a group of parts into symbols; {@code worth} is the ink read, weighted by its score. */
-    private record Split(double worth, List<Reading> readings) {
     }
 
     /**
@@ -353,7 +292,7 @@ public final class SealReader {
         Seal seal = readContent(part, ring.thickness(), ring.depth(), symbols, inside.stream().mapToInt(Integer::intValue).toArray(), width, !nested.isEmpty());
         List<Found> all = new ArrayList<>();
         // Some symbols are closed shapes too: alone on a wall, they are practice, not a seal
-        if (seal.hasSigil() || nested.isEmpty() && !isPractice(ring, seal, content, ink, width)) {
+        if (seal.hasSigil() || nested.isEmpty() && !isPractice(ring, seal, ink, width)) {
             all.add(new Found(seal, new int[0], false));
         }
         for (Found found : nested) {
@@ -402,8 +341,7 @@ public final class SealReader {
     private static boolean figures(boolean[] content, Part ring, int width) {
         List<Part> parts = parts(content, ring.width(), ring.height());
         Part frame = new Part(ring.pixels(), 0, 0, ring.width() - 1, ring.height() - 1);
-        Worn worn = parts.size() > MAX_PARTS ? null : worn(outwards(parts, frame, ring.width()), frame, (ring.width() + ring.height()) / 2.0, ring.width());
-        return worn != null && worn.sign().sign().type().figure() != null;
+        return parts.size() <= MAX_PARTS && readAll(parts, frame, false).stream().anyMatch(r -> r.sign() != null && r.sign().type().figure() != null);
     }
 
     /** Whether a closed line is a sign with the sigil in it, rather than a ring. */
@@ -413,54 +351,23 @@ public final class SealReader {
         if (line.pixels().length < 1.4 * Math.PI * side) {
             return false;
         }
-        SymbolMatcher.Drawing drawing = new SymbolMatcher.Drawing(crop(line, width, side), side);
-        return AROUND.stream().anyMatch(c -> drawing.copyScore(c.symbolId(), c.angle() / Turn.QUARTER) >= CERTAIN_COPY
-                || drawing.scoreAt(c.symbolId(), c.angle(), MIN_WORN) > MIN_WORN);
+        SymbolReader.Read read = SymbolReader.alone(line.pixels(), width);
+        SpellSign sign = read == null || read.score() < MIN_WORN ? null : sign(read.symbolId());
+        return sign != null && sign.surrounds();
     }
 
     /** How much a ring and its content look like a single symbol. */
     private static double symbolScore(Ring ring, boolean[] ink, int width) {
         Part part = ring.part();
-        int side = Math.max(part.width(), part.height());
-        boolean[] mask = crop(part, width, side);
-        for (int i = 0; i < ring.inner().length; i++) {
-            mask[i / part.width() * side + i % part.width()] |= ring.inner()[i] && ink[(part.minV() + i / part.width()) * width + part.minU() + i % part.width()];
-        }
-        SymbolMatcher.Drawing drawing = new SymbolMatcher.Drawing(mask, side);
-        SymbolMatcher.Copy copy = drawing.turnedCopy(SymbolCatalog.allIds(), 0);
-        if (copy != null && copy.score() >= CERTAIN_COPY) {
-            return copy.score();
-        }
-        drawing.prepare();
-        return SymbolCatalog.allIds().parallelStream()
-                .mapToDouble(id -> IntStream.range(0, 4).mapToDouble(turns -> drawing.scoreTurned(id, turns)).max().orElse(0.0)).max().orElse(0.0);
+        IntStream inside = IntStream.range(0, ring.inner().length).filter(i -> ring.inner()[i]).map(i -> toDrawing(i, part, width)).filter(i -> ink[i]);
+        SymbolReader.Read read = SymbolReader.alone(IntStream.concat(Arrays.stream(part.pixels()), inside).distinct().toArray(), width);
+        return read == null ? 0.0 : read.score();
     }
 
     /** Whether a ring without a sigil is only the outline of a symbol, rather than a ring of clear signs. */
-    private static boolean isPractice(Ring ring, Seal seal, boolean[] content, boolean[] ink, int width) {
-        if (!looksLikeSymbol(ring.part(), content, width)) {
-            return false;
-        }
-        double clear = seal.element() == null ? 0.0 : seal.signs().stream().mapToDouble(Seal.Sign::score).average().orElse(0.0);
-        return symbolScore(ring, ink, width) >= clear;
-    }
-
-    private static boolean looksLikeSymbol(Part ring, boolean[] content, int width) {
-        int side = Math.max(ring.width(), ring.height());
-        boolean[] mask = crop(ring, width, side);
-        for (int i = 0; i < content.length; i++) {
-            if (content[i]) {
-                mask[i / ring.width() * side + i % ring.width()] = true;
-            }
-        }
-        SymbolMatcher.Drawing drawing = new SymbolMatcher.Drawing(mask, side);
-        for (SpellElement element : SpellElement.DRAWN) {
-            if (drawing.score(element.symbolId()) >= MIN_SCORE) {
-                return true;
-            }
-        }
-        SymbolMatcher.Copy copy = drawing.turnedCopy(SymbolCatalog.allIds(), 0);
-        return copy != null && copy.score() >= CERTAIN_COPY;
+    private static boolean isPractice(Ring ring, Seal seal, boolean[] ink, int width) {
+        double score = symbolScore(ring, ink, width);
+        return score > 0.0 && score >= (seal.element() == null ? 0.0 : seal.signs().stream().mapToDouble(Seal.Sign::score).average().orElse(0.0));
     }
 
     /**
@@ -471,7 +378,7 @@ public final class SealReader {
     private static Seal readContent(Part ring, int thickness, int[] depth, List<Part> content, int[] inside, int width, boolean holds) {
         double side = (ring.width() + ring.height()) / 2.0;
         Part frame = new Part(ring.pixels(), 0, 0, ring.width() - 1, ring.height() - 1);
-        List<Reading> readings = content.isEmpty() || content.size() > MAX_PARTS ? List.of() : readAll(content, frame, side, ring.width(), holds);
+        List<Reading> readings = content.isEmpty() || content.size() > MAX_PARTS ? List.of() : readAll(content, frame, holds);
         Reading sigil = readings.stream().filter(r -> r.element() != null).max(Comparator.comparingDouble(Reading::score)).orElse(null);
         List<Seal.Sign> signs = new ArrayList<>();
         for (Reading reading : readings) {
@@ -513,238 +420,100 @@ public final class SealReader {
         return Math.clamp(100.0 - 500.0 * off - 100.0 * flattened, 0.0, 100.0);
     }
 
-    /** Reads what is in a ring, or in the sign that a sigil wears, whichever way more of the ink makes sense. */
-    private static List<Reading> readAll(List<Part> parts, Part ring, double side, int width, boolean holds) {
-        List<Reading> apart = split(parts, ring, side, width, holds);
-        int certain = apart.stream().filter(r -> (r.element() != null || r.sign() != null) && r.score() >= CLEAR_SCORE).mapToInt(r -> r.ink().pixels().length).sum();
-        // A flower looks much the same with another sigil in it
-        boolean filled = apart.stream().anyMatch(r -> r.element() != null && r.element().isFigure() && r.score() < CERTAIN_COPY);
-        if (!filled && certain >= CLEAR * parts.stream().mapToInt(p -> p.pixels().length).sum()) {
-            return apart;
-        }
-        List<Part> outwards = outwards(parts, ring, width);
-        Worn worn = worn(outwards, ring, side, width);
-        if (worn == null) {
-            return apart;
-        }
-        List<Part> rest = new ArrayList<>(outwards.subList(0, worn.first()));
-        rest.addAll(outwards.subList(worn.last(), outwards.size()));
-        List<Reading> all = new ArrayList<>(split(rest, ring, side, width, holds));
-        all.add(worn.sign());
-        return worth(all) > worth(apart) ? all : apart;
-    }
-
-    private static List<Part> outwards(List<Part> parts, Part ring, int width) {
-        List<Part> outwards = new ArrayList<>(parts);
-        outwards.sort(Comparator.comparingInt((Part p) -> fromCenter(p, ring, width)).thenComparingInt(p -> -p.pixels().length));
-        return outwards;
-    }
-
-    /** A sign around the sigil, and which of the parts it is made of. */
-    private record Worn(Reading sign, int first, int last) {
-    }
-
-    private static @Nullable Worn worn(List<Part> outwards, Part ring, double side, int width) {
-        Reading worn = null;
-        int first = 0;
-        int last = 0;
-        // Comparing strokes takes much longer: only for what is no copy of the pixel art
-        for (int i = 0; i < 2 * MAX_WORN && (i < MAX_WORN || worn == null); i++) {
-            int from = i % MAX_WORN + 1;
-            if (from >= outwards.size()) {
-                continue;
-            }
-            Part sigil = join(outwards.subList(0, from));
-            for (int to = from + 1; to <= Math.min(outwards.size(), from + MAX_WORN - 1); to++) {
-                Reading sign = readAround(join(outwards.subList(from, to)), sigil, ring, side, width, i < MAX_WORN);
-                // A clean symbol, rather than a larger one with bits of others
-                if (sign != null && (worn == null || sign.score() * worth(List.of(sign)) > worn.score() * worth(List.of(worn)))) {
-                    worn = sign;
-                    first = from;
-                    last = to;
-                }
+    /** Reads what is in a ring. Everything is relative to the box around it. */
+    private static List<Reading> readAll(List<Part> parts, Part ring, boolean holds) {
+        int width = ring.width();
+        List<Reading> readings = new ArrayList<>();
+        List<Part> rest = new ArrayList<>();
+        for (Part part : parts) {
+            Reading lengthened = readLengthened(part, ring, width);
+            if (lengthened == null) {
+                rest.add(part);
+            } else {
+                readings.add(lengthened);
             }
         }
-        return worn == null ? null : new Worn(worn, first, last);
-    }
-
-    /** What stands where it has no power counts for nothing. */
-    private static double worth(List<Reading> readings) {
-        return readings.stream().filter(r -> r.element() != null || r.sign() != null).mapToDouble(r -> r.score() * r.ink().pixels().length).sum();
-    }
-
-    private static int fromCenter(Part part, Part ring, int width) {
-        return Arrays.stream(part.pixels()).map(p -> (int) Math.max(Math.abs(p % width + 0.5 - ring.centerU()), Math.abs(p / width + 0.5 - ring.centerV()))).min().orElse(0);
-    }
-
-    /** A sign that goes around the sigil, or null if this ink is none. */
-    private static @Nullable Reading readAround(Part ink, Part sigil, Part ring, double ringSide, int width, boolean copies) {
-        int side = Math.max(ink.width(), ink.height());
-        if (ink.minU() >= sigil.minU() || ink.minV() > sigil.minV() || ink.maxU() <= sigil.maxU() || side > ringSide || Math.min(ink.width(), ink.height()) < 0.7 * side
-                || Math.hypot(ink.centerU() - ring.centerU(), ink.centerV() - ring.centerV()) > SIGIL_ZONE * ringSide) {
-            return null;
-        }
-        SymbolMatcher.Drawing drawing = new SymbolMatcher.Drawing(crop(ink, width, side), side);
-        Candidate best = null;
-        double bestScore = copies ? CERTAIN_COPY : MIN_WORN;
-        for (Candidate candidate : AROUND) {
-            double score = copies ? drawing.copyScore(candidate.symbolId(), candidate.angle() / Turn.QUARTER) : drawing.scoreAt(candidate.symbolId(), candidate.angle(), bestScore);
-            if (score > bestScore) {
-                best = candidate;
-                bestScore = score;
+        int[] pixels = rest.stream().flatMapToInt(p -> Arrays.stream(p.pixels())).toArray();
+        List<SymbolReader.Read> all = SymbolReader.inRing(pixels, width, ring.height(), ring.centerU(), ring.centerV(), (ring.width() + ring.height()) / 4.0);
+        for (SymbolReader.Read read : all) {
+            Part ink = bounded(read.pixels(), width);
+            double distance = fromCenter(ink, ring);
+            SpellElement element = SpellElement.DRAWN.stream().filter(e -> e.symbolId().equals(read.symbolId())).findFirst().orElse(null);
+            SpellSign sign = sign(read.symbolId());
+            boolean worn = distance <= SIGIL_ZONE && sign != null && sign.surrounds() && all.stream().anyMatch(r -> r != read && isInside(bounded(r.pixels(), width), ink));
+            if (sign != null && (distance < SIGN_ZONE && !worn || holds && sign.isSigil() && !worn)) {
+                sign = null;
             }
-        }
-        return best == null ? null : best.read(ink, bestScore, width);
-    }
-
-    /**
-     * Symbols may be made of several parts, and the gaps depend on the scale. So the closest parts are grouped
-     * first, then farther and farther ones, and at each step a group is kept whole if it reads better than its pieces.
-     */
-    private static List<Reading> split(List<Part> parts, Part ring, double side, int width, boolean holds) {
-        int n = parts.size();
-        TreeMap<Integer, List<int[]>> gaps = new TreeMap<>();
-        int maxGap = (int) Math.ceil(MAX_GAP * side);
-        for (int a = 0; a < n; a++) {
-            for (int b = a + 1; b < n; b++) {
-                int gap = gap(parts.get(a), parts.get(b), width, maxGap);
-                if (gap <= maxGap) {
-                    gaps.computeIfAbsent(gap, k -> new ArrayList<>()).add(new int[]{a, b});
-                }
-            }
-        }
-        int[] group = new int[n];
-        Part[] inks = new Part[n];
-        Split[] best = new Split[n];
-        for (int i = 0; i < n; i++) {
-            group[i] = i;
-            inks[i] = parts.get(i);
-            best[i] = better(read(inks[i], ring, side, width, holds), new Split(0.0, List.of()));
-        }
-        for (List<int[]> pairs : gaps.values()) {
-            int[] before = group.clone();
-            for (int[] pair : pairs) {
-                int from = group[pair[1]];
-                int to = group[pair[0]];
-                for (int i = 0; i < n && from != to; i++) {
-                    if (group[i] == from) {
-                        group[i] = to;
-                    }
-                }
-            }
-            for (int g = 0; g < n; g++) {
-                List<Integer> members = new ArrayList<>();
-                for (int old = 0; old < n; old++) {
-                    if (before[old] == old && group[old] == g) {
-                        members.add(old);
-                    }
-                }
-                if (members.size() < 2) {
-                    continue;
-                }
-                Part ink = join(members.stream().map(m -> inks[m]).toList());
-                double worth = 0.0;
-                List<Reading> pieces = new ArrayList<>();
-                for (int m : members) {
-                    worth += best[m].worth();
-                    pieces.addAll(best[m].readings());
-                }
-                inks[g] = ink;
-                best[g] = better(read(ink, ring, side, width, holds), new Split(worth, pieces));
-            }
-        }
-        List<Reading> all = new ArrayList<>();
-        for (int g = 0; g < n; g++) {
-            if (group[g] == g) {
-                all.addAll(best[g].readings());
-            }
-        }
-        return all;
-    }
-
-    private static Split better(@Nullable Reading whole, Split pieces) {
-        if (whole == null) {
-            return pieces;
-        }
-        double worth = whole.score() * whole.ink().pixels().length;
-        return worth >= pieces.worth() ? new Split(worth, List.of(whole)) : pieces;
-    }
-
-    private static @Nullable Reading read(Part ink, Part ring, double ringSide, int width, boolean holds) {
-        int side = Math.max(ink.width(), ink.height());
-        if (side < 3 || side > MAX_SYMBOL * ringSide) {
-            return null;
-        }
-        double distance = Math.hypot(ink.centerU() - ring.centerU(), ink.centerV() - ring.centerV()) / ringSide;
-        SymbolMatcher.Drawing drawing = new SymbolMatcher.Drawing(crop(ink, width, side), side);
-        List<Candidate> candidates = CANDIDATES.stream().filter(c -> c.sign() == null ? holds || distance <= SIGIL_ZONE
-                : distance >= SIGN_ZONE && !(holds && c.sign().isSigil())).toList();
-        // Most seals are traced from the codex: then there is no need to compare strokes
-        double[] scores = candidates.stream().mapToDouble(c -> drawing.copyScore(c.symbolId(), c.angle() / Turn.QUARTER)).toArray();
-        if (Arrays.stream(scores).max().orElse(0.0) < CERTAIN_SCORE) {
-            SymbolMatcher.Copy copy = drawing.turnedCopy(candidates.stream().map(Candidate::symbolId).distinct().toList(), awayFromCenter(ink, ring));
-            Candidate copied = copy == null ? null : candidates.stream().filter(c -> c.symbolId().equals(copy.symbolId())).findFirst()
-                    .map(c -> new Candidate(c.element(), c.sign(), copy.angle(), c.mirrored())).orElseThrow();
-            if (copied != null && copy.score() >= CERTAIN_COPY) {
-                return copied.read(ink, copy.score(), width);
-            }
-            Set<String> expected = candidates.stream().map(Candidate::symbolId).collect(Collectors.toSet());
-            if (SymbolCatalog.allIds().stream().filter(id -> !expected.contains(id))
-                    .anyMatch(id -> IntStream.range(0, 4).anyMatch(turns -> drawing.copyScore(id, turns) >= CERTAIN_SCORE))) {
+            // What may be either is a sigil in the middle, and a sign anywhere else
+            if (element != null && !worn && (distance <= SIGIL_ZONE || holds && sign == null)) {
+                readings.add(new Reading(read.score(), element, null, ink));
+            } else if (sign != null) {
+                int angle = snapped((int) Math.round(read.angle() / (2.0 * Math.PI) * Turn.FULL), ink, ring);
+                // Expansion looks the same however it is turned: what matters is where its corners are
+                angle = sign != SpellSign.EXPANSION ? angle : read.symbolId().equals(SymbolShapes.MIRRORED_EXPANSION) ? 2 * Turn.QUARTER : 0;
+                readings.add(reading(sign, angle, read.score(), ink, width));
+            } else {
                 // A sigil among the signs, or a sign in the middle: it has no power there, but it is nothing else either
-                return new Reading(CERTAIN_SCORE, null, null, ink);
-            }
-            drawing.prepare();
-            candidates = Stream.of(candidates.stream(), facingCenter(ink, ring, ringSide), Stream.ofNullable(copied)).flatMap(c -> c).toList();
-            scores = candidates.parallelStream().mapToDouble(c -> {
-                double score = c == copied ? copy.score() : drawing.scoreAt(c.symbolId(), c.angle(), MIN_SCORE);
-                return c.sign() != null && c.sign().stretches() && score < 90.0 && Turn.isQuarter(c.angle())
-                        ? Math.max(score, scoreShortened(ink, width, c.sign(), c.angle() / Turn.QUARTER)) : score;
-            }).toArray();
-        }
-        int best = -1;
-        double bestScore = MIN_SCORE;
-        for (int i = 0; i < scores.length; i++) {
-            // In doubt, what stands off the middle is a sign
-            double score = candidates.get(i).sign() == null && distance > SIGIL_ZONE ? scores[i] - SIGN_ADVANTAGE : scores[i];
-            if (score > bestScore) {
-                bestScore = score;
-                best = i;
+                readings.add(new Reading(read.score(), null, null, ink));
             }
         }
-        double limit = bestScore;
-        double other = limit >= SURE_SCORE ? 0.0 : POWERLESS.stream().mapToDouble(drawing::score).max().orElse(0.0);
-        if (other > limit) {
-            return new Reading(other, null, null, ink);
+        return readings;
+    }
+
+    private static @Nullable SpellSign sign(String symbolId) {
+        // Drawn exactly like its sigil
+        String id = symbolId.equals(SpellElement.REPETITION.symbolId()) ? SpellSign.REPETITION.symbolId() : symbolId.equals(SymbolShapes.MIRRORED_EXPANSION) ? SpellSign.EXPANSION.symbolId() : symbolId;
+        return Arrays.stream(SpellSign.values()).filter(s -> s.symbolId().equals(id)).findFirst().orElse(null);
+    }
+
+    private static boolean isInside(Part inner, Part outer) {
+        return inner.minU() > outer.minU() && inner.minV() > outer.minV() && inner.maxU() < outer.maxU() && inner.maxV() < outer.maxV();
+    }
+
+    /** Distance between the middle of some ink and that of the ring, relative to the latter's side. */
+    private static double fromCenter(Part ink, Part ring) {
+        return Math.hypot(ink.centerU() - ring.centerU(), ink.centerV() - ring.centerV()) / ((ring.width() + ring.height()) / 2.0);
+    }
+
+    private static Reading reading(SpellSign sign, int angle, double score, Part ink, int width) {
+        int way = Turn.wrap(sign.pointsDown() ? angle + 2 * Turn.QUARTER : angle);
+        double dirU = Turn.u(way);
+        double dirV = Turn.v(way);
+        double length = dirU == 0.0 ? ink.height() : dirV == 0.0 ? ink.width() : length(ink, dirU, dirV, width);
+        return new Reading(score, null, new Seal.Sign(sign, ink.centerU(), ink.centerV(), dirU, dirV, length, score), ink);
+    }
+
+    private static double length(Part ink, double dirU, double dirV, int width) {
+        double[] along = Arrays.stream(ink.pixels()).mapToDouble(p -> p % width * dirU + p / width * dirV).toArray();
+        return Arrays.stream(along).max().orElse(0.0) - Arrays.stream(along).min().orElse(0.0) + 1.0;
+    }
+
+    /** Signs are mostly drawn upright, or turned with the ring: towards the center, away from it, or along the ring. */
+    private static int snapped(int angle, Part ink, Part ring) {
+        double away = Math.atan2(ink.centerU() - ring.centerU(), ring.centerV() - ink.centerV());
+        int facing = Turn.wrap((int) Math.round(away / (2.0 * Math.PI) * FACINGS) * (Turn.FULL / FACINGS));
+        int closest = SNAP + 1;
+        int best = Turn.wrap(angle);
+        for (int first : new int[]{0, facing}) {
+            for (int quarter = 0; quarter < 4; quarter++) {
+                int candidate = Turn.wrap(first + quarter * Turn.QUARTER);
+                int off = Turn.wrap(candidate - angle);
+                if (Math.min(off, Turn.FULL - off) < closest) {
+                    closest = Math.min(off, Turn.FULL - off);
+                    best = candidate;
+                }
+            }
         }
-        return best < 0 ? null : candidates.get(best).read(ink, limit, width);
+        return best;
     }
 
-    /** To the closest five degrees. */
-    private static int awayFromCenter(Part ink, Part ring) {
-        double angle = Math.atan2(ink.centerU() - ring.centerU(), ring.centerV() - ink.centerV());
-        return Turn.wrap((int) Math.round(angle / (2.0 * Math.PI) * FACINGS) * (Turn.FULL / FACINGS));
-    }
-
-    /** Signs that stand askew are mostly turned with the ring: towards the center, away from it, or along the ring. */
-    private static Stream<Candidate> facingCenter(Part ink, Part ring, double ringSide) {
-        double du = ink.centerU() - ring.centerU();
-        double dv = ink.centerV() - ring.centerV();
-        int angle = awayFromCenter(ink, ring);
-        int askew = angle % Turn.QUARTER;
-        if (Math.hypot(du, dv) < SIGN_ZONE * ringSide || Math.min(askew, Turn.QUARTER - askew) < MIN_ASKEW) {
-            return Stream.empty();
-        }
-        return Arrays.stream(SpellSign.values()).filter(s -> !s.isSigil()).flatMap(s -> IntStream.range(0, 4).mapToObj(q -> new Candidate(null, s, Turn.wrap(angle + q * Turn.QUARTER))));
-    }
-
-    /** Score of a sign whose stem was lengthened, once the repeated rows (or columns) of the stem are removed. */
-    private static double scoreShortened(Part ink, int width, SpellSign sign, int turns) {
-        boolean vertical = turns % 2 == 0;
+    /** A sign whose stem was drawn longer, once the repeated rows (or columns) of the stem are removed; null if this is none. */
+    private static @Nullable Reading readLengthened(Part ink, Part ring, int width) {
+        boolean vertical = ink.height() >= ink.width();
         int length = vertical ? ink.height() : ink.width();
         int across = vertical ? ink.width() : ink.height();
-        if (length <= across) {
-            return 0.0;
+        if (length < LENGTHENED * across || across < 4 || fromCenter(ink, ring) < SIGN_ZONE) {
+            return null;
         }
         List<boolean[]> lines = new ArrayList<>();
         for (int i = 0; i < length; i++) {
@@ -755,53 +524,25 @@ public final class SealReader {
             int v = pixel / width - ink.minV();
             lines.get(vertical ? v : u)[vertical ? u : v] = true;
         }
-        // Same height for its width as the reference drawing
-        int target = sign == SpellSign.DISPERSION ? Math.round(across * 8.0F / 7.0F) : across;
-        for (int i = lines.size() - 1; i > 0 && lines.size() > target; i--) {
+        for (int i = length - 1; i > 0 && lines.size() > across; i--) {
             if (Arrays.equals(lines.get(i), lines.get(i - 1))) {
                 lines.remove(i);
             }
         }
+        if (lines.size() == length) {
+            return null;
+        }
         int side = Math.max(lines.size(), across);
-        boolean[] mask = new boolean[side * side];
-        for (int i = 0; i < lines.size(); i++) {
-            for (int j = 0; j < across; j++) {
-                if (lines.get(i)[j]) {
-                    mask[vertical ? i * side + j : j * side + i] = true;
-                }
-            }
+        int[] shortened = IntStream.range(0, lines.size() * across).filter(i -> lines.get(i / across)[i % across])
+                .map(i -> vertical ? i / across * side + i % across : i % across * side + i / across).toArray();
+        SymbolReader.Read read = SymbolReader.alone(shortened, side);
+        SpellSign sign = read == null || read.score() < MIN_LENGTHENED ? null : sign(read.symbolId());
+        if (sign == null || !sign.stretches()) {
+            return null;
         }
-        return new SymbolMatcher.Drawing(mask, side).scoreTurned(sign.symbolId(), turns);
-    }
-
-    private static boolean[] crop(Part ink, int width, int side) {
-        boolean[] mask = new boolean[side * side];
-        for (int pixel : ink.pixels()) {
-            mask[(pixel / width - ink.minV()) * side + pixel % width - ink.minU()] = true;
-        }
-        return mask;
-    }
-
-    private static Part join(List<Part> parts) {
-        int[] pixels = parts.stream().flatMapToInt(p -> Arrays.stream(p.pixels())).toArray();
-        return new Part(pixels,
-                parts.stream().mapToInt(Part::minU).min().orElseThrow(), parts.stream().mapToInt(Part::minV).min().orElseThrow(),
-                parts.stream().mapToInt(Part::maxU).max().orElseThrow(), parts.stream().mapToInt(Part::maxV).max().orElseThrow());
-    }
-
-    /** Smallest distance between two parts, along the farther axis; anything above {@code limit} may be overestimated. */
-    private static int gap(Part a, Part b, int width, int limit) {
-        int boxGap = Math.max(Math.max(a.minU() - b.maxU(), b.minU() - a.maxU()), Math.max(a.minV() - b.maxV(), b.minV() - a.maxV()));
-        if (boxGap > limit) {
-            return boxGap;
-        }
-        int best = Integer.MAX_VALUE;
-        for (int p : a.pixels()) {
-            for (int q : b.pixels()) {
-                best = Math.min(best, Math.max(Math.abs(p % width - q % width), Math.abs(p / width - q / width)));
-            }
-        }
-        return best;
+        SymbolReader.Read whole = SymbolReader.alone(ink.pixels(), width);
+        int angle = Turn.wrap((int) Math.round(read.angle() / (2.0 * Math.PI) * 4.0) * Turn.QUARTER);
+        return whole != null && whole.score() >= read.score() ? null : reading(sign, angle, read.score(), ink, width);
     }
 
     /** Ink pixels touching each other, corners included. */

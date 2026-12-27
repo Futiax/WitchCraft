@@ -1,7 +1,7 @@
 package com.witchatelier.mc;
 
 import com.mojang.logging.LogUtils;
-import com.witchatelier.core.magic.SymbolMatcher;
+import com.witchatelier.core.magic.reading.SymbolReader;
 import com.witchatelier.mc.command.AtelierMasteryCommand;
 import com.witchatelier.mc.command.ReferenceSpellCommand;
 import com.witchatelier.mc.magic.AutoTracer;
@@ -99,8 +99,8 @@ public final class WitchAtelierMod {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ConjuredBlocks::onExplosion);
         NeoForge.EVENT_BUS.addListener(AtelierMasteryCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(ReferenceSpellCommand::onRegisterCommands);
-        // Otherwise the first symbol drawn askew would make the game wait
-        NeoForge.EVENT_BUS.addListener(ServerStartingEvent.class, event -> CompletableFuture.runAsync(SymbolMatcher::prepare, Util.backgroundExecutor()));
+        // Otherwise the first seal would make the game wait
+        NeoForge.EVENT_BUS.addListener(ServerStartingEvent.class, event -> CompletableFuture.runAsync(SymbolReader::prepare, Util.backgroundExecutor()));
 
         LOGGER.info("Initialized Witch Atelier (NeoForge 26.4.1)");
     }
