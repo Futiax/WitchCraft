@@ -156,6 +156,24 @@ Each spell is already summed up in a few quantities (`core/magic/spell/Influence
 - [ ] Only track what has been touched, and forget it once it is back to ambient (computing cost).
 - [ ] Express the force of spells independently of the target, so that `PhysicsForceBridge` can pass it on to a ship as is.
 
+### Rubble: one loose matter for everything that is ground *(planned, nothing coded yet)*
+Today Crushing turns any stone into vanilla gravel, then sand: what it was made of is lost, and dirt simply vanishes. Idea: a single loose block that keeps track of what is in it and flows like a real heap.
+- [ ] **Layers**: 1 to 8 per block, like snow. What is ground keeps its volume.
+- [ ] **Gravity**: it falls when nothing holds it, and settles on the layers already there.
+- [ ] **Flow**: a heap compares its height with that of its neighbours. If one is low enough, a layer slides over to that side, and so on from block to block.
+- [ ] **Slope of equilibrium**: below a minimum difference in height, the flow stops. It may depend on the matter (sand spreads more than gravel, gravel more than dirt).
+- [ ] **Composition**: shares of granite, dirt, sand and so on (in %). Layers that meet mix, and the total is always kept.
+- [ ] **Look**: colour mixed from the composition, over one grey texture per grain size (coarse, fine), to be drawn.
+- [ ] **Crushing**: Earth makes rubble instead of gravel and sand, in two grain sizes. Reversed, it rebuilds blocks from the composition.
+- [ ] **Other spells**: heat melts it (sand to glass), wind carries layers away, water makes it hold better.
+- [ ] **Cost**: only heaps that were disturbed are computed, with a limit per tick; a heap at rest costs nothing.
+
+To be decided:
+- whether vanilla sand and gravel stay as they are, or turn into rubble once a spell or a flow touches them;
+- what digging it gives: layers that keep their composition, or plain gravel and sand;
+- what a mixed heap turns back into: its main matter, or each matter in its share;
+- how it lives with the memory of crushed blocks (0.2.21), which is tied to a place while rubble moves.
+
 ### To do later (Final Milestone) — Create: Aeronautics & Forbidden Magic
 #### Create & Create: Aeronautics integration
 *Prerequisite: Milestone 5 (simplified physics).*
