@@ -2,7 +2,7 @@
 
 Reference document gathering the vision, the rules of magic adapted to Minecraft, the inventory of the inspiration base (`inspiration/`), and the roadmap by milestone.
 
-Status on 27 December 2026: version **0.2.32**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
+Status on 27 December 2026: version **0.2.33**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
 
 ---
 
@@ -140,6 +140,7 @@ None of this could be looked at by the automatic tests, which run on the server 
 - [x] **Grains** (0.2.31): a spell throws grains of its element, which stop at walls or slide along them, and it only acts where they go. The server and the clients work out the same paths by themselves. A closed box protects what is inside.
 - [x] **The world answers** (0.2.32): wind opens doors and trapdoors, rings bells, sweeps leaf litter and snow; smoke calms bees, smokes food and hides from monsters; water makes mud, fills sponges and brings a dried ghast back; frost lays snow and, under boots, a path of ice; sand wears stone; a lifted cloud can be walked and bounced on; light burns the undead; lightning draws iron and transforms creatures.
 - [x] **Spell detector** (0.2.32): a block that lights up in the color of the element that reaches it and gives a redstone signal, to test spells; `/atelier seal` draws any seal from a command block.
+- [x] **Spells that mix** (0.2.33): where the matters of two seals meet, fire and water make steam that hides and lifts, wind carries flames (and real fire) downwind, frost and water raise a wall of ice, and lightning runs through all the water it touches, ponds included.
 - [ ] **Remaining gaps with the bible**: target limits by silhouette (rule 13), which need the removed animal sigils.
 - [x] **Mage skins** (0.2.16): each mage wears a player's skin, taken from a list of 221 identifiers (`mage_skins.txt`).
 - [x] **Atelier in the forest**: a small, isolated witch's house, with its garden of Silver Trees.
@@ -172,11 +173,7 @@ Done in 0.2.31, see "Grains" above. Left for later:
 - [ ] **Far from any player**, spells could throw fewer grains.
 
 #### 2. Spells that mix
-Goes with "Combined spells" in milestone 5.
-- [ ] **Fire + Water**: steam, which hides and lifts.
-- [ ] **Water + Lightning**: the whole puddle is electrified.
-- [ ] **Wind + Fire**: flames spread downwind.
-- [ ] **Freezing + Water**: a wall of ice that grows.
+Done in 0.2.33, see "Spells that mix" above. Goes on with "Combined spells" in milestone 5.
 
 #### 3. Traces left on the ground
 In the spirit of the dragons of the *Ice and Fire* mod, whose breath turns the ground they hit into scorched, frozen or crackled ground. Idea only: blocks, textures and code are our own.

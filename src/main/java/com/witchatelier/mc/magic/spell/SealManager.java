@@ -191,6 +191,7 @@ public final class SealManager {
                 seals.remove(seal);
             }
         }
+        Mixture.act(level);
         readPending(level, seals);
     }
 

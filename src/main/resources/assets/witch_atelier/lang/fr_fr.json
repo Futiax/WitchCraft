@@ -835,5 +835,8 @@
   "block.witch_atelier.cloud": "Nuage",
   "codex.witch_atelier.advanced.answers.title": "Ce que le monde répond",
   "codex.witch_atelier.advanced.answers": "La magie pousse le monde, et le monde cède comme à tout le reste.\n\nVent : ouvre les portes, sonne les cloches, balaie feuilles et neige.\nFumée : calme les abeilles, fume la viande, et te cache de ce qui te chasse.\nEau : fait de la boue, et réveille ce qui a séché.\nGel : pose de la neige, et un chemin sur l'eau sous tes bottes.",
-  "codex.witch_atelier.advanced.answers.right": "Sable : use la pierre, fend les briques.\nNuages : soulevés, ils te portent. Saute, ils te renvoient ; accroupis-toi, tu t'enfonces.\nLumière : brûle les morts-vivants comme le soleil.\nFoudre : attire le fer, et change les créatures. Loin des cochons, et surtout des villageois."
+  "codex.witch_atelier.advanced.answers.right": "Sable : use la pierre, fend les briques.\nNuages : soulevés, ils te portent. Saute, ils te renvoient ; accroupis-toi, tu t'enfonces.\nLumière : brûle les morts-vivants comme le soleil.\nFoudre : attire le fer, et change les créatures. Loin des cochons, et surtout des villageois.",
+  "codex.witch_atelier.advanced.mixtures.title": "Les sorts qui se croisent",
+  "codex.witch_atelier.advanced.mixtures": "Deux sceaux côte à côte, et ce qu'ils lancent se rencontre à mi-chemin.\n\nFeu et eau : de la vapeur. Elle ne brûle personne, cache qui s'y trouve et le soulève.\nVent et feu : les flammes vont où souffle le vent, bien plus loin que seules.",
+  "codex.witch_atelier.advanced.mixtures.right": "Gel et eau : l'eau prend en tombant, et un mur de glace monte tant que dure le gel.\nFoudre et eau : l'éclair court dans toute l'eau qu'il touche. Une mare suffit. Vérifie que tu as les pieds au sec."
 }

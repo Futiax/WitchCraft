@@ -143,6 +143,7 @@ public final class ActiveSeal {
     /** Half width of what comes out of it, when it is aimed. */
     private final double beam;
     private int age;
+    private final Set<BlockPos> steam = new HashSet<>();
     /** Creatures that its lightning turned into something else. */
     private final Set<UUID> transformed = new HashSet<>();
     /** What a spell of Earth or Sand has to work with, see {@link EarthMatter}. */
@@ -875,6 +876,12 @@ public final class ActiveSeal {
             BlockPos.betweenClosedStream(middle.offset(-r, -r, -r), middle.offset(r, r, r)).filter(pos -> pos.distSqr(middle) <= reach * reach).map(BlockPos::immutable).forEach(reached::add);
         }
         reached.forEach(pos -> soak(level, pos));
+        if (this.influence.charge() > 0.0) {
+            Set<BlockPos> puddle = Mixture.puddle(level, reached.stream().filter(this::concerns).toList());
+            if (!puddle.isEmpty()) {
+                Mixture.electrify(level, this, puddle);
+            }
+        }
     }
 
     /** @return whether the spell runs: someone is there, or was a moment ago */
@@ -1673,6 +1680,9 @@ public final class ActiveSeal {
 
     /** What the spell does to someone, or something, standing in it. */
     void touch(ServerLevel level, Entity entity) {
+        if (!this.steam.isEmpty() && this.steam.contains(BlockPos.containing(middle(entity)))) {
+            return;
+        }
         if (!this.touched.add(entity.getUUID())) {
             return; // the link was faster
         }
@@ -1788,12 +1798,50 @@ public final class ActiveSeal {
     }
 
     void soak(ServerLevel level, BlockPos pos) {
-        if (concerns(pos)) {
+        if (concerns(pos) && !this.steam.contains(pos)) {
             if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof SpellDetectorBlockEntity detector) {
                 detector.feel(this.seal.element());
             }
+            if (BlockReactions.blows(this.influence) && level.isLoaded(pos) && level.getBlockState(pos).is(BlockTags.FIRE)
+                    && Mixture.fan(level, pos, flow(Vec3.atCenterOf(pos)), this.caster)) {
+                return;
+            }
             this.matter.soak(level, pos, TOUCH_INTERVAL);
         }
+    }
+
+    /** Which way what it throws goes by there. */
+    Vec3 flow(Vec3 at) {
+        Vec3 away = at.subtract(this.center);
+        return this.seal.form() == Seal.Form.COLUMN || this.seal.form() == Seal.Form.PROJECTION || away.length() < 0.1 ? this.aim
+                : away.normalize().scale(this.seal.form() == Seal.Form.PULL ? -1.0 : 1.0);
+    }
+
+    /** Whether it runs, and throws grains. */
+    boolean throwsMatter() {
+        return !isInert() && !this.barren && !this.undone && !this.asleep && SpellGrains.throwsAny(shape());
+    }
+
+    /** Every block that its grains fly through or hit right now. */
+    List<BlockPos> cells() {
+        List<BlockPos> cells = new ArrayList<>();
+        this.grains.forEach(this.age, (x, y, z) -> cells.add(new BlockPos(x, y, z)));
+        return cells;
+    }
+
+    /** Where it has turned to steam with another spell, and does nothing else. */
+    Set<BlockPos> steam() {
+        return this.steam;
+    }
+
+    /** How many blocks like that one it holds. */
+    int conjured(BlockState state) {
+        return (int) this.conjured.values().stream().filter(change -> change[0] == state).count();
+    }
+
+    /** How far its grains go at most. */
+    double farthest() {
+        return Math.min(MAX_RANGE, shape().size() + this.radius + SpellVisual.RAIN_HEIGHT);
     }
 
     private boolean concerns(BlockPos pos) {

@@ -835,5 +835,8 @@
   "block.witch_atelier.cloud": "Cloud",
   "codex.witch_atelier.advanced.answers.title": "What the world answers",
   "codex.witch_atelier.advanced.answers": "Magic pushes the world, and the world gives way like it does to anything else.\n\nWind: opens doors, rings bells, sweeps leaves and snow.\nSmoke: calms bees, cures food, and hides you from what hunts you.\nWater: makes mud of dirt, and wakes what has dried up.\nFrost: lays snow, and a path over water under your boots.",
-  "codex.witch_atelier.advanced.answers.right": "Sand: wears stone down, cracks bricks.\nClouds: lifted, they carry you. Jump, they give it back; sneak, you sink in.\nLight: burns the undead like the sun.\nLightning: draws iron, and changes creatures. Keep it away from pigs, and from villagers above all."
+  "codex.witch_atelier.advanced.answers.right": "Sand: wears stone down, cracks bricks.\nClouds: lifted, they carry you. Jump, they give it back; sneak, you sink in.\nLight: burns the undead like the sun.\nLightning: draws iron, and changes creatures. Keep it away from pigs, and from villagers above all.",
+  "codex.witch_atelier.advanced.mixtures.title": "Spells that meet",
+  "codex.witch_atelier.advanced.mixtures": "Two seals side by side, and what they throw meets halfway.\n\nFire and water: steam. It burns nobody, hides whoever stands in it, and lifts them.\nWind and fire: the flames go where the wind blows, much farther than alone.",
+  "codex.witch_atelier.advanced.mixtures.right": "Frost and water: the water sets as it falls, and a wall of ice rises for as long as the frost lasts.\nLightning and water: the bolt runs through all the water it touches. A pond will do. Check that your own feet are dry."
 }
