@@ -156,6 +156,38 @@ Each spell is already summed up in a few quantities (`core/magic/spell/Influence
 - [ ] Only track what has been touched, and forget it once it is back to ambient (computing cost).
 - [ ] Express the force of spells independently of the target, so that `PhysicsForceBridge` can pass it on to a ship as is.
 
+### Spells that change the world *(planned, nothing coded yet)*
+Fire, water, frost and earth already change blocks. Wind, smoke, clouds, waves and thrown sand hardly do: they push or hinder creatures, and the rest is only particles.
+
+#### 1. Reacting with what Minecraft already has
+- [ ] **Wind**: opens doors and trapdoors, rings bells, scatters leaf litter, blows snow layers away.
+- [ ] **Smoke**: calms the bees of a hive, smokes food, hides from the monsters that were after you.
+- [ ] **Water**: turns dirt into mud, fills sponges, brings a dried ghast back.
+- [ ] **Freezing**: lays snow, crusts over lava, makes a path of ice under the feet.
+- [ ] **Sand**: piles up in layers, buries, wears stone down (see Rubble below).
+- [ ] **Clouds**: become something soft to walk and bounce on.
+- [ ] **Light**: burns the undead, on top of keeping monsters from spawning.
+- [ ] **Lightning**: draws iron things in, and transforms creatures as a real bolt does (creepers are already charged).
+
+#### 2. Spells that mix
+Goes with "Combined spells" in milestone 5.
+- [ ] **Fire + Water**: steam, which hides and lifts.
+- [ ] **Water + Lightning**: the whole puddle is electrified.
+- [ ] **Wind + Fire**: flames spread downwind.
+- [ ] **Freezing + Water**: a wall of ice that grows.
+
+#### 3. Traces left on the ground
+In the spirit of the dragons of the *Ice and Fire* mod, whose breath turns the ground they hit into scorched, frozen or crackled ground. Idea only: blocks, textures and code are our own.
+- [ ] **Fire**: scorched grass, dirt, stone and sand, with ash on top; the hottest spells leave glass and magma.
+- [ ] **Freezing**: frosted grass, dirt and stone, and spikes of ice around the strongest seals.
+- [ ] **Lightning**: crackled ground, with branching marks from where it struck.
+- [ ] **Wind**: flattened grass, all leaning the way it blew.
+- [ ] **Water**: puddles, which dry up faster in hot or dry places.
+- [ ] **Shape**: traces follow that of the spell (disc, jet, line), denser near the seal and scattered at the edges; power sets how far they go.
+- [ ] **Healing**: the ground slowly goes back to what it was. The climate counts: frost melts sooner in a desert, and lasts on frozen peaks.
+- [ ] **Safety**: never on a block that holds something, on the drawing itself or where the caster may not build; a server setting turns traces off.
+- [ ] **Textures to draw**, once the list of blocks is settled.
+
 ### Rubble: one loose matter for everything that is ground *(planned, nothing coded yet)*
 Today Crushing turns any stone into vanilla gravel, then sand: what it was made of is lost, and dirt simply vanishes. Idea: a single loose block that keeps track of what is in it and flows like a real heap.
 - [ ] **Layers**: 1 to 8 per block, like snow. What is ground keeps its volume.
