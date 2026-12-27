@@ -1,6 +1,7 @@
 package com.witchatelier.core.magic.spell;
 
 import com.witchatelier.core.magic.SymbolShapes;
+import java.util.List;
 import java.util.Random;
 import org.jspecify.annotations.Nullable;
 
@@ -25,6 +26,11 @@ public final class SpellVisual {
     public interface Canvas {
         /** @param glow adds light to what is behind it, instead of covering it */
         void quad(Point a, int colorA, Point b, int colorB, Point c, int colorC, Point d, int colorD, boolean glow);
+
+        /** Whether the spell gets there: what is behind a wall is not drawn. */
+        default boolean reaches(Point at) {
+            return true;
+        }
     }
 
     public record Point(double x, double y, double z) {
@@ -45,6 +51,10 @@ public final class SpellVisual {
 
         Point times(double k) {
             return new Point(this.x * k, this.y * k, this.z * k);
+        }
+
+        double dot(Point o) {
+            return this.x * o.x + this.y * o.y + this.z * o.z;
         }
 
         Point cross(Point o) {
@@ -276,6 +286,17 @@ public final class SpellVisual {
         }
         if (shape.spin() != 0.0 && shape.kind() != Kind.STREAM && shape.kind() != Kind.BURST) {
             visual.eddies();
+        }
+    }
+
+    /** The grains that do the work, see {@link SpellGrains}, at some places of their way: {@code ages} go from 0 to 1. */
+    public static void grains(Shape shape, List<Point> places, double[] ages, double time, double strength, int ground, Point camera, Canvas canvas) {
+        if (strength <= 0.0) {
+            return;
+        }
+        SpellVisual visual = new SpellVisual(shape, time, Math.min(1.0, strength), ground, camera, canvas);
+        for (int i = 0; i < places.size(); i++) {
+            visual.cube(places.get(i), 0.09 - 0.05 * ages[i], visual.palette.step(0.15 + 0.6 * ages[i]), 0.9 * fade(ages[i], 0.05, 0.2));
         }
     }
 
@@ -1152,7 +1173,7 @@ public final class SpellVisual {
     /** Snapped to the pixel grid; only the faces turned to the camera are needed. */
     private void cube(Point at, double half, int color, double alpha) {
         double side = Math.round(2.0 * half / PIXEL) * PIXEL;
-        if (side <= 0.0 || alpha < 0.06) {
+        if (side <= 0.0 || alpha < 0.06 || !this.canvas.reaches(at)) {
             return;
         }
         double h = side / 2.0;
@@ -1224,6 +1245,9 @@ public final class SpellVisual {
 
     /** Soft halo facing the camera. */
     private void glow(Point at, double radius, int color, double alpha) {
+        if (!this.canvas.reaches(at)) {
+            return;
+        }
         Point toCamera = this.camera.minus(at).unit();
         Point right = sideOf(toCamera);
         Point up = toCamera.cross(right);
@@ -1348,7 +1372,7 @@ public final class SpellVisual {
     }
 
     /** Some unit vector at right angles. */
-    private static Point sideOf(Point way) {
+    static Point sideOf(Point way) {
         return way.cross(Math.abs(way.y()) < 0.9 ? Point.UP : new Point(1.0, 0.0, 0.0)).unit();
     }
 

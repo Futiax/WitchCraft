@@ -4,6 +4,7 @@ import com.witchatelier.core.magic.spell.Influence;
 import com.witchatelier.core.magic.spell.Seal;
 import com.witchatelier.core.magic.spell.SpellElement;
 import com.witchatelier.core.magic.spell.SpellGeometry;
+import com.witchatelier.core.magic.spell.SpellGrains;
 import com.witchatelier.core.magic.spell.SpellSign;
 import com.witchatelier.core.magic.spell.SpellVisual;
 import com.witchatelier.mc.magic.FaceProjection;
@@ -154,6 +155,8 @@ public final class ActiveSeal {
     private final Renewal renewal;
     private final Resizing resizing;
     private final Ribbon ribbon;
+    /** What the spell throws: it only acts where they go. */
+    private final SpellGrains grains = new SpellGrains(false);
     /** Those who already felt the spell this time round. */
     private final Set<UUID> touched = new HashSet<>();
     /** An opposite spell nearby undoes this one. */
@@ -487,6 +490,7 @@ public final class ActiveSeal {
         if (this.seal.follows() && !this.seal.element().isSolid()) {
             follow(level);
         }
+        throwGrains(level);
         Vec3 exhaust = exhaust();
         if (this.seal.count(SpellSign.DIAMOND) > 0) {
             // Nothing of it comes out of the container
@@ -560,6 +564,7 @@ public final class ActiveSeal {
     }
 
     private void withdraw(ServerLevel level) {
+        this.grains.clear();
         this.renewal.finish(level);
         this.resizing.release();
         this.ribbon.release();
@@ -582,7 +587,7 @@ public final class ActiveSeal {
         level.gameEvent(this.caster, ModGameEvents.SPELL, this.center);
         Deeds.done(this.caster, Deeds.BURST);
         level.sendParticles(ParticleTypes.POOF, this.center.x, this.center.y, this.center.z, 10, this.radius * 0.5, this.radius * 0.5, this.radius * 0.5, 0.15);
-        for (Entity entity : near(level, AABB.ofSize(this.center, reach * 2, reach * 2, reach * 2), e -> true)) {
+        for (Entity entity : near(level, AABB.ofSize(this.center, reach * 2, reach * 2, reach * 2), e -> sees(level, e))) {
             Vec3 away = middle(entity).subtract(this.center);
             if (away.length() < reach) {
                 push(entity, away.normalize().add(this.normal.scale(0.5)).scale(0.8 * (1.0 - away.length() / reach) + 0.2), 1.0);
@@ -814,6 +819,47 @@ public final class ActiveSeal {
                 && !(e instanceof Player player && player.getAbilities().flying) && filter.test(e));
     }
 
+    /** Twice as many as in one tick: this happens every other one. */
+    private void throwGrains(ServerLevel level) {
+        SpellVisual.Shape shape = shape();
+        if (!SpellGrains.throwsAny(shape)) {
+            return;
+        }
+        // Neither what it made itself nor something small standing right on the seal is in its way
+        BlockPos source = BlockPos.containing(this.center.add(this.normal.scale(0.15)));
+        SpellSpace space = new SpellSpace(level, pos -> pos.equals(source) || holds(pos));
+        SpellGrains.Frame frame = SpellSpace.frame(this.center, this.side, this.wearer != null, this.geometry.levitationHeight(), this.geometry.focusHeight());
+        double share = SealManager.grainShare(level);
+        int thrown = this.grains.tick(shape, frame, this.age - 1, share, space) + this.grains.tick(shape, frame, this.age, share, space);
+        SealManager.countGrains(level, thrown);
+    }
+
+    /** Whether the matter of the spell gets to someone, or something. */
+    private boolean gets(ServerLevel level, Entity entity) {
+        return !SpellGrains.throwsAny(shape()) || SpellSpace.meets(this.grains, level, entity, this.age);
+    }
+
+    /** Whether a spell without matter of its own gets there: straight, from just over the seal. */
+    private boolean sees(ServerLevel level, Entity entity) {
+        return SpellSpace.sees(level, this.center.add(this.normal.scale(0.3)), entity);
+    }
+
+    /** Works on every block that the matter of the spell goes through or hits, or that is close enough if it has none. */
+    private void soakReached(ServerLevel level, Vec3 around, double reach) {
+        if (!this.influence.changesBlocks()) {
+            return;
+        }
+        List<BlockPos> reached = new ArrayList<>();
+        if (SpellGrains.throwsAny(shape())) {
+            this.grains.forEach(this.age, (x, y, z) -> reached.add(new BlockPos(x, y, z)));
+        } else {
+            BlockPos middle = BlockPos.containing(around);
+            int r = (int) Math.ceil(reach);
+            BlockPos.betweenClosedStream(middle.offset(-r, -r, -r), middle.offset(r, r, r)).filter(pos -> pos.distSqr(middle) <= reach * reach).map(BlockPos::immutable).forEach(reached::add);
+        }
+        reached.forEach(pos -> soak(level, pos));
+    }
+
     /** @return whether the spell runs: someone is there, or was a moment ago */
     private boolean watch(ServerLevel level) {
         if (this.age % TOUCH_INTERVAL == 0) {
@@ -981,7 +1027,7 @@ public final class ActiveSeal {
         double[] drift = this.seal.drift();
         Vec3 only = this.uAxis.scale(drift[0]).add(this.vAxis.scale(drift[1])).normalize();
         double reach = Math.max(Math.hypot(half, far), height) + 1.0;
-        for (Entity entity : entities(level, around(reach), e -> !isCaster(e))) {
+        for (Entity entity : entities(level, around(reach), e -> !isCaster(e) && gets(level, e))) {
             Vec3 offset = middle(entity).subtract(this.center);
             double up = offset.dot(this.normal);
             Vec3 flat = offset.subtract(this.normal.scale(up));
@@ -1005,7 +1051,7 @@ public final class ActiveSeal {
             touch(level, entity);
         }
         if (touching) {
-            wallBlocks().forEach(pos -> soak(level, pos));
+            soakReached(level, this.center, 1.0);
         }
     }
 
@@ -1029,7 +1075,7 @@ public final class ActiveSeal {
         for (double d = 0.3; d < beamLength; d += 1.5) {
             particles(level, this.center.add(aim.scale(d)), 1, beam * 0.3);
         }
-        for (Entity entity : entities(level, new AABB(this.center, end).inflate(beam + 0.5), e -> true)) {
+        for (Entity entity : entities(level, new AABB(this.center, end).inflate(beam + 0.5), e -> gets(level, e))) {
             Vec3 to = middle(entity).subtract(this.center);
             double along = Math.clamp(to.dot(aim), 0.0, beamLength);
             if (to.distanceTo(aim.scale(along)) <= this.geometry.beamAt(beam, along / Math.max(1.0E-6, length)) + entity.getBbWidth() / 2.0 + entity.getBbHeight() / 2.0) {
@@ -1040,22 +1086,7 @@ public final class ActiveSeal {
             }
         }
         if (touching) {
-            Set<BlockPos> reached = new HashSet<>();
-            for (double d = 0.5; d < beamLength; d += 1.0) {
-                reached.add(BlockPos.containing(this.center.add(aim.scale(d))));
-            }
-            // It splashes over whatever stops it
-            Vec3 tip = aim.scale(beamLength + 0.6);
-            BlockPos hitPos = BlockPos.containing(this.center.add(tip));
-            int r = (int) Math.ceil(beam);
-            for (BlockPos pos : BlockPos.betweenClosed(hitPos.offset(-r, -r, -r), hitPos.offset(r, r, r))) {
-                Vec3 to = Vec3.atCenterOf(pos).subtract(this.center);
-                double along = to.dot(aim);
-                if (Math.abs(along - beamLength) <= 1.0 && to.distanceTo(aim.scale(along)) <= Math.max(0.75, beam)) {
-                    reached.add(pos.immutable());
-                }
-            }
-            reached.forEach(pos -> soak(level, pos));
+            soakReached(level, this.center, 1.0);
         }
     }
 
@@ -1070,7 +1101,7 @@ public final class ActiveSeal {
             Vec3 out = onSurface(random.nextDouble() * Math.PI * 2.0);
             particles(level, this.center.add(out.scale(random.nextDouble() * reach)), 1, 0.1);
         }
-        for (Entity entity : entities(level, AABB.ofSize(this.center, reach * 2, reach * 2, reach * 2), e -> true)) {
+        for (Entity entity : entities(level, AABB.ofSize(this.center, reach * 2, reach * 2, reach * 2), e -> gets(level, e))) {
             Vec3 away = middle(entity).subtract(this.center);
             if (away.length() <= reach + 0.5) {
                 carry(entity, away.normalize().add(lean).normalize().add(this.normal.scale(0.2)).scale((0.2 + 0.2 * this.power) * this.influence.force()), 0.3, this.center, reach);
@@ -1080,7 +1111,7 @@ public final class ActiveSeal {
             }
         }
         if (touching) {
-            soakAround(level, this.center, reach);
+            soakReached(level, this.center, reach);
         }
     }
 
@@ -1092,7 +1123,7 @@ public final class ActiveSeal {
         }
         Vec3 middle = this.center.add(this.normal.scale(height / 2.0));
         double wide = this.radius + 0.3;
-        for (Entity entity : entities(level, new AABB(this.center, this.center.add(this.normal.scale(height + 0.5))).inflate(wide), e -> true)) {
+        for (Entity entity : entities(level, new AABB(this.center, this.center.add(this.normal.scale(height + 0.5))).inflate(wide), e -> gets(level, e))) {
             Vec3 offset = entity.position().subtract(this.center);
             double lifted = offset.dot(this.normal);
             if (lifted < -0.5 || offset.subtract(this.normal.scale(lifted)).length() > wide) {
@@ -1107,9 +1138,7 @@ public final class ActiveSeal {
             }
         }
         if (touching) {
-            for (double d = 0.5; d < height; d++) {
-                soak(level, BlockPos.containing(this.center.add(this.normal.scale(d))));
-            }
+            soakReached(level, this.center, 1.0);
         }
     }
 
@@ -1143,7 +1172,7 @@ public final class ActiveSeal {
             return;
         }
         particles(level, this.center, 1, this.radius * 0.4);
-        for (Entity entity : entities(level, AABB.ofSize(this.center, reach * 2, reach * 2, reach * 2), LivingEntity.class::isInstance)) {
+        for (Entity entity : entities(level, AABB.ofSize(this.center, reach * 2, reach * 2, reach * 2), e -> e instanceof LivingEntity && gets(level, e))) {
             if (this.influence.temperature() > Influence.AMBIENT) {
                 entity.setTicksFrozen(0);
             }
@@ -1160,7 +1189,7 @@ public final class ActiveSeal {
                 touch(level, entity);
             }
         }
-        soakAround(level, this.center, reach);
+        soakReached(level, this.center, reach);
     }
 
     /**
@@ -1182,7 +1211,7 @@ public final class ActiveSeal {
             particles(level, focus, 3, 0.15 + 0.15 * this.power);
         }
         AABB zone = new AABB(this.center, this.center.add(this.normal.scale(height))).minmax(new AABB(focus, focus)).inflate(this.radius + 0.3);
-        for (Entity entity : entities(level, zone, e -> true)) {
+        for (Entity entity : entities(level, zone, e -> gets(level, e))) {
             double lifted = entity.position().subtract(this.center).dot(this.normal);
             if (entity instanceof ItemEntity item && (element == SpellElement.FIRE || element == SpellElement.WATER)) {
                 // Light things hang in the middle of the element
@@ -1226,7 +1255,7 @@ public final class ActiveSeal {
             level.sendParticles(particle(), this.center.x + at.x, this.center.y + at.y, this.center.z + at.z, 0, speed.x, speed.y, speed.z, 1.0);
         }
         Vec3 middle = this.center.add(this.normal.scale(reach * 0.5));
-        for (Entity entity : entities(level, AABB.ofSize(middle, reach * 2, reach * 2, reach * 2), this::isSameNature)) {
+        for (Entity entity : entities(level, AABB.ofSize(middle, reach * 2, reach * 2, reach * 2), e -> isSameNature(e) && gets(level, e))) {
             Vec3 to = this.center.subtract(middle(entity));
             double distance = to.length();
             if (distance > reach || distance < 0.6 && inwards > 0.0 && along == null) {
@@ -1247,7 +1276,7 @@ public final class ActiveSeal {
         Vec3 point = this.center.add(this.normal.scale(this.geometry.pointHeight()));
         double reach = 1.0 + this.power;
         particles(level, point, 3, 0.05);
-        for (Entity entity : entities(level, AABB.ofSize(point, reach * 2, reach * 2, reach * 2), e -> true)) {
+        for (Entity entity : entities(level, AABB.ofSize(point, reach * 2, reach * 2, reach * 2), e -> gets(level, e))) {
             Vec3 to = point.subtract(middle(entity));
             if (to.length() > reach) {
                 continue;
@@ -1258,7 +1287,10 @@ public final class ActiveSeal {
             }
         }
         if (touching) {
-            soak(level, BlockPos.containing(point));
+            BlockPos dense = BlockPos.containing(point);
+            if (!SpellGrains.throwsAny(shape()) || this.grains.passes(dense.getX(), dense.getY(), dense.getZ(), this.age) || this.grains.strikes(dense.getX(), dense.getY(), dense.getZ(), this.age)) {
+                soak(level, dense);
+            }
         }
     }
 
@@ -1272,31 +1304,9 @@ public final class ActiveSeal {
         SpellVisual.Point local = SpellVisual.rainTop(down, reach);
         Vec3 top = this.center.add(this.uAxis.scale(local.x())).add(this.normal.scale(local.y())).add(this.vAxis.scale(local.z()));
         int fall = (int) Math.ceil(SpellVisual.rainFall(down)) + 1;
-        int r = (int) Math.ceil(reach);
-        Map<Long, Integer> ground = new HashMap<>();
-        BlockPos start = BlockPos.containing(top);
-        for (int x = -r; x <= r; x++) {
-            for (int z = -r; z <= r; z++) {
-                if (x * x + z * z > reach * reach) {
-                    continue;
-                }
-                BlockPos.MutableBlockPos pos = start.offset(x, 0, z).mutable();
-                for (int i = 0; i <= fall && level.isLoaded(pos); i++) {
-                    soak(level, pos);
-                    ground.put(BlockPos.asLong(pos.getX(), 0, pos.getZ()), pos.getY());
-                    if (!level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
-                        break;
-                    }
-                    pos.move(Direction.DOWN);
-                }
-            }
-        }
-        for (Entity entity : entities(level, new AABB(top, top.add(0.0, -fall, 0.0)).inflate(reach, 0.5, reach), e -> true)) {
-            // Only those under the open sky of the spell get wet
-            Integer lowest = ground.get(BlockPos.asLong(entity.getBlockX(), 0, entity.getBlockZ()));
-            if (lowest != null && entity.getBoundingBox().maxY >= lowest) {
-                touch(level, entity);
-            }
+        soakReached(level, this.center, reach);
+        for (Entity entity : entities(level, new AABB(top, top.add(0.0, -fall, 0.0)).inflate(reach, 0.5, reach), e -> gets(level, e))) {
+            touch(level, entity);
         }
     }
 
@@ -1310,7 +1320,7 @@ public final class ActiveSeal {
             default -> 0.3;
         }));
         Container container = collects ? container(level) : null;
-        for (Entity entity : entities(level, AABB.ofSize(goal, reach * 2, reach * 2, reach * 2), e -> e instanceof ItemEntity || collects && e instanceof ExperienceOrb)) {
+        for (Entity entity : entities(level, AABB.ofSize(goal, reach * 2, reach * 2, reach * 2), e -> (e instanceof ItemEntity || collects && e instanceof ExperienceOrb) && sees(level, e))) {
             Vec3 to = goal.subtract(middle(entity));
             if (container != null && entity instanceof ItemEntity item && to.length() < 1.5) {
                 HopperBlockEntity.addItem(container, item);
@@ -1340,7 +1350,7 @@ public final class ActiveSeal {
         double[] way = this.seal.wasteWay();
         Vec3 aside = this.uAxis.scale(way[0]).add(this.vAxis.scale(way[1]));
         Container container = way[2] > 0.0 ? container(level) : null;
-        for (Entity entity : entities(level, around(reach), e -> e instanceof ItemEntity item && SpellMatter.isWaste(item.getItem()))) {
+        for (Entity entity : entities(level, around(reach), e -> e instanceof ItemEntity item && SpellMatter.isWaste(item.getItem()) && sees(level, e))) {
             Vec3 to = this.center.add(this.normal.scale(0.3)).subtract(middle(entity));
             if (to.length() > reach) {
                 continue;
@@ -1356,7 +1366,7 @@ public final class ActiveSeal {
     /** Falls end softly, and what is not alive bounces. */
     private void cushion(ServerLevel level) {
         double reach = reach();
-        for (Entity entity : entities(level, around(reach).expandTowards(this.normal.scale(3.0)), e -> e.fallDistance > 0.0)) {
+        for (Entity entity : entities(level, around(reach).expandTowards(this.normal.scale(3.0)), e -> e.fallDistance > 0.0 && sees(level, e))) {
             entity.resetFallDistance();
             Vec3 speed = entity.getDeltaMovement();
             if (speed.y < -0.25 && !level.noCollision(entity, entity.getBoundingBox().expandTowards(0.0, 2.0 * speed.y, 0.0))) {
@@ -1425,7 +1435,7 @@ public final class ActiveSeal {
     /** The element fills a ball, and stays in it if it is contained. */
     private void fill(ServerLevel level, Vec3 middle, double reach, boolean touching, boolean contained) {
         particles(level, middle, 3, reach * 0.4);
-        for (Entity entity : entities(level, AABB.ofSize(middle, reach * 2, reach * 2, reach * 2), e -> true)) {
+        for (Entity entity : entities(level, AABB.ofSize(middle, reach * 2, reach * 2, reach * 2), e -> gets(level, e))) {
             Vec3 away = middle(entity).subtract(middle);
             if (away.length() > reach + entity.getBbHeight() / 2.0) {
                 continue;
@@ -1437,7 +1447,7 @@ public final class ActiveSeal {
             }
         }
         if (touching) {
-            soakAround(level, middle, reach);
+            soakReached(level, middle, reach);
         }
     }
 
@@ -1709,19 +1719,6 @@ public final class ActiveSeal {
         boolean concerned = !this.seal.keepsToBearer() || this.wearer == null && isOn(pos, this.side);
         if (concerned && this.seal.count(SpellSign.DIAMOND) == 0 && covers(Vec3.atCenterOf(pos))) {
             this.matter.soak(level, pos, TOUCH_INTERVAL);
-        }
-    }
-
-    private void soakAround(ServerLevel level, Vec3 around, double reach) {
-        if (!this.influence.changesBlocks()) {
-            return;
-        }
-        BlockPos middle = BlockPos.containing(around);
-        int r = (int) Math.ceil(reach);
-        for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-r, -r, -r), middle.offset(r, r, r))) {
-            if (pos.distSqr(middle) <= reach * reach) {
-                soak(level, pos);
-            }
         }
     }
 

@@ -1,12 +1,14 @@
 package com.witchatelier.mc.client.magic;
 
 import com.witchatelier.core.magic.spell.SpellElement;
+import com.witchatelier.core.magic.spell.SpellGrains;
 import com.witchatelier.core.magic.spell.SpellVisual;
 import com.witchatelier.mc.WitchAtelierMod;
 import com.witchatelier.mc.magic.InkNetwork;
 import com.witchatelier.mc.magic.spell.EarthMatter;
 import com.witchatelier.mc.magic.spell.RainShelter;
 import com.witchatelier.mc.magic.spell.SpellPath;
+import com.witchatelier.mc.magic.spell.SpellSpace;
 import com.witchatelier.mc.magic.spell.ActiveSeal;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,6 +41,11 @@ public final class SpellRenderer {
     private static final int ORDER = 1;
     /** Of a seal under boots, over the ground. */
     private static final double SOLE_HEIGHT = 0.05;
+
+    /** How long what is in sight stays so, in ticks. */
+    private static final int SIGHT_LASTS = 40;
+    /** One grain in so many is drawn. */
+    private static final int DRAWN_GRAINS = 3;
 
     private static final Map<Integer, Spell> SPELLS = new HashMap<>();
     private static ClientLevel level = null;
@@ -73,6 +80,9 @@ public final class SpellRenderer {
         double previousSize;
         boolean blocked;
         int lastNews;
+        final SpellGrains grains = new SpellGrains(true);
+        /** Blocks of space already looked at, and whether the middle of the seal is in sight from there. */
+        final Map<Long, Boolean> inSight = new HashMap<>();
         int end = Integer.MAX_VALUE;
 
         Spell(InkNetwork.SpellVisualPayload payload) {
@@ -108,13 +118,46 @@ public final class SpellRenderer {
             this.blocked = this.size < this.shape.size() - 0.05;
         }
 
+        void throwGrains() {
+            if (ticks > this.end || !SpellGrains.throwsAny(this.shape)) {
+                return;
+            }
+            if (ticks % SIGHT_LASTS == 0 || this.wearer >= 0) {
+                this.inSight.clear();
+            }
+            this.grains.tick(this.shape, SpellSpace.frame(this.center, this.face, this.wearer >= 0, this.shape.size(), this.shape.size()), ticks, 0.5, new SpellSpace(level, source()::equals));
+        }
+
+        /** Whether the spell gets there: grains do, or nothing stands in the way. */
+        boolean reaches(Vec3 at) {
+            if (!SpellGrains.throwsAny(this.shape)) {
+                return true;
+            }
+            BlockPos pos = BlockPos.containing(at);
+            if (this.grains.passes(pos.getX(), pos.getY(), pos.getZ(), ticks) || this.grains.strikes(pos.getX(), pos.getY(), pos.getZ(), ticks)) {
+                return true;
+            }
+            // It may have made a block right on the seal
+            return this.inSight.computeIfAbsent(pos.asLong(), k -> level != null && (!level.getBlockState(source()).getCollisionShape(level, source()).isEmpty()
+                    || SpellSpace.sees(level, from(), Vec3.atCenterOf(pos))));
+        }
+
+        /** Where its grains leave. */
+        private Vec3 from() {
+            return this.center.add(SpellMesh.toWorld(this.face, new SpellVisual.Point(0.0, 0.15, 0.0)));
+        }
+
+        private BlockPos source() {
+            return BlockPos.containing(from());
+        }
+
         boolean over() {
             double lasting = this.shape.kind() == SpellVisual.Kind.BURST ? SpellVisual.BURST_TICKS : 0.0;
             return ticks > this.end + SpellVisual.CLOSING_TICKS && ticks > this.start + lasting;
         }
     }
 
-    private record Frame(Vec3 center, Direction face, SpellVisual.Shape shape, double time, double strength, int ground) {
+    private record Frame(Vec3 center, Direction face, SpellVisual.Shape shape, double time, double strength, int ground, Spell spell, double now) {
     }
 
     private SpellRenderer() {
@@ -160,6 +203,7 @@ public final class SpellRenderer {
             return spell.over();
         });
         SPELLS.values().forEach(Spell::measure);
+        SPELLS.values().forEach(Spell::throwGrains);
     }
 
     @SubscribeEvent
@@ -179,7 +223,7 @@ public final class SpellRenderer {
             double closing = (ticks + partial - end) / SpellVisual.CLOSING_TICKS;
             double size = spell.previousSize + (spell.size - spell.previousSize) * partial;
             next.add(new Frame(spell.centerAt((float) partial), spell.face, new SpellVisual.Shape(shape.kind(), shape.element(), shape.ring(), size, shape.power(),
-                    shape.spin(), shape.inwards(), shape.aim(), spell.blocked, shape.figure()), ticks + partial - spell.start, visible * (1.0 - Math.clamp(closing, 0.0, 1.0)), spell.ground));
+                    shape.spin(), shape.inwards(), shape.aim(), spell.blocked, shape.figure()), ticks + partial - spell.start, visible * (1.0 - Math.clamp(closing, 0.0, 1.0)), spell.ground, spell, ticks + partial));
         }
         frames = List.copyOf(next);
     }
@@ -192,7 +236,18 @@ public final class SpellRenderer {
         Vec3 camera = event.getLevelRenderState().cameraRenderState.pos;
         SpellMesh mesh = new SpellMesh();
         for (Frame frame : frames) {
-            mesh.add(frame.shape(), frame.time(), frame.strength(), frame.ground(), frame.center().subtract(camera), frame.face(), Vec3.ZERO);
+            mesh.add(frame.shape(), frame.time(), frame.strength(), frame.ground(), frame.center().subtract(camera), frame.face(), Vec3.ZERO,
+                    at -> frame.spell().reaches(at.add(camera)));
+            List<Vec3> places = new ArrayList<>();
+            List<Double> ages = new ArrayList<>();
+            for (SpellGrains.Grain grain : frame.spell().grains.flying()) {
+                SpellVisual.Point at = grain.number() % DRAWN_GRAINS == 0 ? grain.at(frame.now()) : null;
+                if (at != null) {
+                    places.add(new Vec3(at.x(), at.y(), at.z()).subtract(camera));
+                    ages.add(grain.age(frame.now()));
+                }
+            }
+            mesh.addGrains(frame.shape(), places, ages, frame.time(), frame.strength(), frame.ground(), frame.center().subtract(camera), frame.face(), Vec3.ZERO);
         }
         mesh.submit(event.getPoseStack(), event.getSubmitNodeCollector().order(ORDER));
         if (!Minecraft.getInstance().gameRenderer.useImprovedTransparency()) {

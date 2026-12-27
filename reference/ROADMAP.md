@@ -2,7 +2,7 @@
 
 Reference document gathering the vision, the rules of magic adapted to Minecraft, the inventory of the inspiration base (`inspiration/`), and the roadmap by milestone.
 
-Status on 27 December 2026: version **0.2.30**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
+Status on 27 December 2026: version **0.2.31**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
 
 ---
 
@@ -137,6 +137,7 @@ None of this could be looked at by the automatic tests, which run on the server 
 - [x] **Sculk hears spells** (0.2.27): a spell that starts emits a vibration of frequency 14, like a teleportation, for sculk sensors, calibrated ones and the Warden.
 - [x] **Climate** (0.2.28): biome, height, dimension and weather change the heat, humidity, charge and wind of spells. A mild place changes nothing, so the bench keeps its meaning.
 - [x] **Advancements** (0.2.29): a tab of 22, from the first codex to a mastered symbol, by way of flight, doorways and a mage who catches a thief.
+- [x] **Grains** (0.2.31): a spell throws grains of its element, which stop at walls or slide along them, and it only acts where they go. The server and the clients work out the same paths by themselves. A closed box protects what is inside.
 - [ ] **Remaining gaps with the bible**: target limits by silhouette (rule 13), which need the removed animal sigils.
 - [x] **Mage skins** (0.2.16): each mage wears a player's skin, taken from a list of 221 identifiers (`mage_skins.txt`).
 - [x] **Atelier in the forest**: a small, isolated witch's house, with its garden of Silver Trees.
@@ -170,18 +171,10 @@ Fire, water, frost and earth already change blocks. Wind, smoke, clouds, waves a
 - [ ] **Lightning**: draws iron things in, and transforms creatures as a real bolt does (creepers are already charged).
 
 #### What you see is what acts
-Today the cubes of a spell are only drawn, by the client, and the server applies the effects to a whole zone (a box, a sphere, a disc). So whirlwinds, dispersion, pulling, levitation, convergence and warmth go through walls, even into a closed box; only jets and aimed shots stop. Idea: the cubes themselves collide, and what they hit is what feels the spell.
-- [ ] **Grains**: a spell throws grains of its element. Each one flies, meets blocks and creatures, and acts on what it meets. They replace the zones.
-- [ ] **One law of motion for both sides**: where a cube is already depends only on the spell, the time and a seed, in `core`. The server follows the grains to apply the effects, the client draws the same ones; nothing is sent for each grain.
-- [ ] **Fewer grains than cubes**: the server follows a few dozen per spell, each worth several cubes on screen, which stay close to it.
-- [ ] **No tunnelling**: a grain is checked along the whole way it went since the last tick, not only where it is.
-- [ ] **On contact**, by element: fire clings and burns, water splashes and runs down, wind slides along walls and goes round, earth and ice stop dead, lightning jumps to what conducts, light stops at what is opaque.
-- [ ] **A closed box protects** by itself: no grain gets in, so nothing inside is touched. Through an open door, some do.
-- [ ] **Same power as before**: the effect of a grain is its share of that of the spell. Standing in the thick of it hurts more than at the edge, and `/atelier bench` must still agree.
-- [ ] **Exceptions**: what is not matter keeps its zone (Calling, Guidance, Doorways, Selection, Concealment).
-- [ ] **Cost**: a limit of grains per spell and per tick for the whole server; far from any player, spells use fewer of them.
-
-Best done before the traces and the mixed spells: a trace is where a grain lands, and two spells mix where their grains meet.
+Done in 0.2.31, see "Grains" above. Left for later:
+- [ ] **Creatures in the way**: grains go through them, so nobody can shelter behind someone else.
+- [ ] **Share of power**: a place is either reached or not; standing at the edge should hurt less than in the thick of it.
+- [ ] **Far from any player**, spells could throw fewer grains.
 
 #### 2. Spells that mix
 Goes with "Combined spells" in milestone 5.

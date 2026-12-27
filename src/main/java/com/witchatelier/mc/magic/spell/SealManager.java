@@ -67,6 +67,11 @@ public final class SealManager {
     }
 
     private static final Map<ServerLevel, Map<Face, Stroke>> PENDING = new HashMap<>();
+    /** Grains that all the spells of a level may throw in one tick. */
+    private static final int MOST_GRAINS = 1500;
+    private static final int[] NO_GRAINS = new int[2];
+    /** For each level, how many the last ticks called for, and how many were thrown in this one. */
+    private static final Map<ServerLevel, int[]> GRAINS = new HashMap<>();
     private static final Map<ServerLevel, List<ActiveSeal>> SEALS = new HashMap<>();
 
     private SealManager() {
@@ -138,9 +143,26 @@ public final class SealManager {
                         && s.center().distanceTo(seal.center()) <= s.radius() + seal.radius() + 1.0);
     }
 
+    /** Share of its grains that each spell may throw, so that a crowd of them does not slow the game down. */
+    static double grainShare(ServerLevel level) {
+        int[] grains = GRAINS.getOrDefault(level, NO_GRAINS);
+        return grains[0] <= MOST_GRAINS ? 1.0 : (double) MOST_GRAINS / grains[0];
+    }
+
+    static void countGrains(ServerLevel level, int thrown) {
+        GRAINS.computeIfAbsent(level, k -> new int[2])[1] += thrown;
+    }
+
     public static void onLevelTick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
+        }
+        int[] grains = GRAINS.get(level);
+        if (grains != null) {
+            // The usual number is worked out again from what was thrown and the share it was
+            double share = grainShare(level);
+            grains[0] = (int) (0.5 * grains[0] + 0.5 * grains[1] / share);
+            grains[1] = 0;
         }
         ConjuredBlocks.takeOrphansBack(level);
         List<ActiveSeal> seals = SEALS.computeIfAbsent(level, k -> new ArrayList<>());
@@ -174,6 +196,7 @@ public final class SealManager {
         }
         SEALS.clear();
         PENDING.clear();
+        GRAINS.clear();
         ConjuredBlocks.clear();
     }
 

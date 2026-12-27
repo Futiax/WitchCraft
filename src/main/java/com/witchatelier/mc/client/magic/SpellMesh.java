@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.witchatelier.core.magic.spell.SpellVisual;
 import com.witchatelier.mc.magic.FaceProjection;
 import java.util.Arrays;
+import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
@@ -56,21 +58,56 @@ public final class SpellMesh {
      * @param eye    where it is looked at from
      */
     public void add(SpellVisual.Shape shape, double time, double strength, int ground, Vec3 center, Direction face, Vec3 eye) {
-        Vec3 toEye = eye.subtract(center);
-        SpellVisual.Point local = new SpellVisual.Point(toEye.dot(FaceProjection.uAxis(face)), toEye.dot(FaceProjection.normal(face)), toEye.dot(FaceProjection.vAxis(face)));
-        SpellVisual.draw(shape, time, strength, ground, local, (a, colorA, b, colorB, c, colorC, d, colorD, glow) -> {
-            Vertices vertices = glow ? this.glowing : this.covering;
-            Vec3 pa = center.add(toWorld(face, a));
-            Vec3 pb = center.add(toWorld(face, b));
-            Vec3 pc = center.add(toWorld(face, c));
-            Vec3 pd = center.add(toWorld(face, d));
+        add(shape, time, strength, ground, center, face, eye, at -> true);
+    }
+
+    /** @param reached whether the spell gets to a place, in the coordinates the mesh is drawn in */
+    public void add(SpellVisual.Shape shape, double time, double strength, int ground, Vec3 center, Direction face, Vec3 eye, Predicate<Vec3> reached) {
+        SpellVisual.draw(shape, time, strength, ground, toLocal(face, eye.subtract(center)), new Sheet(center, face, eye, reached));
+    }
+
+    /** @param ages how far each grain is on its way, 0 to 1 */
+    void addGrains(SpellVisual.Shape shape, List<Vec3> places, List<Double> ages, double time, double strength, int ground, Vec3 center, Direction face, Vec3 eye) {
+        SpellVisual.grains(shape, places.stream().map(at -> toLocal(face, at.subtract(center))).toList(), ages.stream().mapToDouble(Double::doubleValue).toArray(),
+                time, strength, ground, toLocal(face, eye.subtract(center)), new Sheet(center, face, eye, at -> true));
+    }
+
+    private static SpellVisual.Point toLocal(Direction face, Vec3 at) {
+        return new SpellVisual.Point(at.dot(FaceProjection.uAxis(face)), at.dot(FaceProjection.normal(face)), at.dot(FaceProjection.vAxis(face)));
+    }
+
+    private final class Sheet implements SpellVisual.Canvas {
+        private final Vec3 center;
+        private final Direction face;
+        private final Vec3 eye;
+        private final Predicate<Vec3> reached;
+
+        private Sheet(Vec3 center, Direction face, Vec3 eye, Predicate<Vec3> reached) {
+            this.center = center;
+            this.face = face;
+            this.eye = eye;
+            this.reached = reached;
+        }
+
+        @Override
+        public boolean reaches(SpellVisual.Point at) {
+            return this.reached.test(this.center.add(toWorld(this.face, at)));
+        }
+
+        @Override
+        public void quad(SpellVisual.Point a, int colorA, SpellVisual.Point b, int colorB, SpellVisual.Point c, int colorC, SpellVisual.Point d, int colorD, boolean glow) {
+            Vertices vertices = glow ? SpellMesh.this.glowing : SpellMesh.this.covering;
+            Vec3 pa = this.center.add(toWorld(this.face, a));
+            Vec3 pb = this.center.add(toWorld(this.face, b));
+            Vec3 pc = this.center.add(toWorld(this.face, c));
+            Vec3 pd = this.center.add(toWorld(this.face, d));
             // Only one side of a quad is drawn: turn it to the eye
-            boolean front = pc.subtract(pa).cross(pd.subtract(pb)).dot(pa.subtract(eye)) < 0.0;
+            boolean front = pc.subtract(pa).cross(pd.subtract(pb)).dot(pa.subtract(this.eye)) < 0.0;
             vertices.add(pa, colorA);
             vertices.add(front ? pb : pd, front ? colorB : colorD);
             vertices.add(pc, colorC);
             vertices.add(front ? pd : pb, front ? colorD : colorB);
-        });
+        }
     }
 
     public void submit(PoseStack poseStack, OrderedSubmitNodeCollector collector) {

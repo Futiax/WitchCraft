@@ -819,5 +819,8 @@
   "advancement.witch_atelier.mage_town.title": "Quartier des mages",
   "advancement.witch_atelier.mage_town.description": "Trouve l'île où vivent les mages",
   "advancement.witch_atelier.caught.title": "La main dans le sac",
-  "advancement.witch_atelier.caught.description": "Fais-toi prendre à voler un mage"
+  "advancement.witch_atelier.caught.description": "Fais-toi prendre à voler un mage",
+  "codex.witch_atelier.advanced.walls.title": "Ce qui barre la route",
+  "codex.witch_atelier.advanced.walls": "Un sort lance des grains de son élément, et ne fait rien d'autre que ce qu'ils font. Là où aucun n'arrive, rien ne se passe.\n\nFerme la porte, et la tempête reste dehors.",
+  "codex.witch_atelier.advanced.walls.right": "Le vent, la fumée et les nuages glissent le long des murs et contournent les angles. L'eau court un peu, le feu lèche ce qu'il rencontre. La terre, la glace et la lumière s'arrêtent net.\n\nUn trou suffit pour en laisser passer. Regarde les grains : ils montrent où va vraiment le sort."
 }
