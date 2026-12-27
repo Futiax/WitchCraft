@@ -185,7 +185,12 @@ In the spirit of the dragons of the *Ice and Fire* mod, whose breath turns the g
 - [ ] **Water**: puddles, which dry up faster in hot or dry places.
 - [ ] **Shape**: traces follow that of the spell (disc, jet, line), denser near the seal and scattered at the edges; power sets how far they go.
 - [ ] **Healing**: the ground slowly goes back to what it was. The climate counts: frost melts sooner in a desert, and lasts on frozen peaks.
-- [ ] **Safety**: never on a block that holds something, on the drawing itself or where the caster may not build; a server setting turns traces off.
+- [ ] **Chests are not spared**: chests, barrels and the like are marked as any other block. To be decided: whether the strongest spells also break them open, and whether what they hold then falls out or burns.
+- [ ] **Sooty ink**: drawings are not spared either. Ink that stays in contact with fire for long enough turns to soot, a new state next to fresh and spent ink, with a colour of its own.
+  - It comes little by little, pixel by pixel, from where the fire touches; a brief flame does nothing.
+  - A seal does not soot itself with its own flames, or no fire seal would last. Fire from elsewhere does: another spell, lava, a burning block.
+  - To be decided: what soot does to a spell (weaker, or cut as if the line were broken), and whether it can be cleaned (water, Purification) or has to be drawn again.
+- [ ] **Limits**: nothing where the caster may not build; a server setting turns traces off.
 - [ ] **Textures to draw**, once the list of blocks is settled.
 
 ### Rubble: one loose matter for everything that is ground *(planned, nothing coded yet)*
