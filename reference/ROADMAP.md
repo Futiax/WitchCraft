@@ -169,6 +169,13 @@ Fire, water, frost and earth already change blocks. Wind, smoke, clouds, waves a
 - [ ] **Light**: burns the undead, on top of keeping monsters from spawning.
 - [ ] **Lightning**: draws iron things in, and transforms creatures as a real bolt does (creepers are already charged).
 
+#### Walls stop spells
+Today only jets and aimed shots stop at walls. Whirlwinds, dispersion, pulling, levitation, convergence and warmth reach whatever is within range, even inside a closed box.
+- [ ] **A closed box protects**: a whirlwind does not act on what is shut in, whether creatures, items or blocks.
+- [ ] **Air finds its way**: wind, smoke, clouds and water spread from the seal through what is open, so they go round corners and through an open door, but not through a wall or a closed one.
+- [ ] **Particles** stop at the same place as the effect.
+- [ ] **Cost**: the space reached is worked out when the spell starts, then again only when a block changes there or from time to time.
+
 #### 2. Spells that mix
 Goes with "Combined spells" in milestone 5.
 - [ ] **Fire + Water**: steam, which hides and lifts.
@@ -185,11 +192,8 @@ In the spirit of the dragons of the *Ice and Fire* mod, whose breath turns the g
 - [ ] **Water**: puddles, which dry up faster in hot or dry places.
 - [ ] **Shape**: traces follow that of the spell (disc, jet, line), denser near the seal and scattered at the edges; power sets how far they go.
 - [ ] **Healing**: the ground slowly goes back to what it was. The climate counts: frost melts sooner in a desert, and lasts on frozen peaks.
-- [ ] **Chests are not spared**: chests, barrels and the like are marked as any other block. To be decided: whether the strongest spells also break them open, and whether what they hold then falls out or burns.
-- [ ] **Sooty ink**: drawings are not spared either. Ink that stays in contact with fire for long enough turns to soot, a new state next to fresh and spent ink, with a colour of its own.
-  - It comes little by little, pixel by pixel, from where the fire touches; a brief flame does nothing.
-  - A seal does not soot itself with its own flames, or no fire seal would last. Fire from elsewhere does: another spell, lava, a burning block.
-  - To be decided: what soot does to a spell (weaker, or cut as if the line were broken), and whether it can be cleaned (water, Purification) or has to be drawn again.
+- [ ] **Chests are not spared**: chests, barrels and the like are marked as any other block. Ender chests fear nothing: neither marked nor opened. To be decided: whether the strongest spells also break them open, and whether what they hold then falls out or burns.
+- [ ] **Ink is fireproof**: fire, traces and heat leave drawings as they are.
 - [ ] **Limits**: nothing where the caster may not build; a server setting turns traces off.
 - [ ] **Textures to draw**, once the list of blocks is settled.
 
