@@ -78,7 +78,7 @@ final class SpellMatter {
     /** Same for a plant that grows a little. */
     private static final int GROWTH = 24;
 
-    private final Influence influence;
+    private Influence influence;
     /** They may come back as another entity. */
     private final Supplier<ServerPlayer> caster;
     private final Predicate<BlockPos> isSeal;
@@ -93,6 +93,10 @@ final class SpellMatter {
         this.influence = influence;
         this.caster = caster;
         this.isSeal = isSeal;
+    }
+
+    void setInfluence(Influence influence) {
+        this.influence = influence;
     }
 
     /** @param ticks how long the spell has been on that block since the last call */

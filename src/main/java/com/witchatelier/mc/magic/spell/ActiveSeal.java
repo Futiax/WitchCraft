@@ -78,6 +78,8 @@ import org.jspecify.annotations.Nullable;
 public final class ActiveSeal {
     /** Blocks and entities are affected twice a second, movement and particles every other tick. */
     private static final int TOUCH_INTERVAL = 10;
+    /** Time before a spell notices that the weather has turned. */
+    private static final int CLIMATE_INTERVAL = 100;
     private static final double MAX_RANGE = 24.0;
     /** Vanilla particles only add a touch to the drawn effects, see {@link SpellVisual}. */
     private static final int PARTICLE_INTERVAL = 10;
@@ -144,7 +146,8 @@ public final class ActiveSeal {
     private final Map<BlockPos, BlockState[]> conjured = new LinkedHashMap<>();
     /** What it took things apart into. */
     private final Set<UUID> parts = new HashSet<>();
-    private final Influence influence;
+    /** Depends on the place and the weather, see {@link #feel}. */
+    private Influence influence;
     private final SpellMatter matter;
     private final SpellTricks tricks;
     private final Renewal renewal;
@@ -307,10 +310,20 @@ public final class ActiveSeal {
     // ------------------------------------------------------------------ life
 
     void start(ServerLevel level) {
+        feel(level);
         if (this.seal.count(SpellSign.DETECTION) > 0) {
             this.asleep = true;
         } else {
             wake(level);
+        }
+    }
+
+    /** The weather may turn, and whoever wears the seal may go elsewhere. */
+    private void feel(ServerLevel level) {
+        Influence now = Influence.of(this.seal, LocalClimate.at(level, BlockPos.containing(this.center.add(this.normal.scale(0.3)))));
+        if (!now.equals(this.influence)) {
+            this.influence = now;
+            this.matter.setInfluence(now);
         }
     }
 
@@ -406,6 +419,9 @@ public final class ActiveSeal {
         this.age++;
         if (this.caster.isRemoved() && level.getServer().getPlayerList().getPlayer(this.caster.getUUID()) instanceof ServerPlayer back) {
             this.caster = back;
+        }
+        if (this.age % CLIMATE_INTERVAL == 0 && !isInert()) {
+            feel(level);
         }
         if (this.seal.count(SpellSign.DETECTION) > 0 && !watch(level)) {
             return true;

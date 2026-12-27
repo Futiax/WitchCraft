@@ -2,7 +2,7 @@
 
 Reference document gathering the vision, the rules of magic adapted to Minecraft, the inventory of the inspiration base (`inspiration/`), and the roadmap by milestone.
 
-Status on 27 December 2026: version **0.2.27**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
+Status on 27 December 2026: version **0.2.28**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
 
 ---
 
@@ -133,6 +133,7 @@ None of this could be looked at by the automatic tests, which run on the server 
 - [x] **Uncrafting blocks** (0.2.25): the same for crafted blocks, on the seal and behind it; those of the terrain (tag `witch_atelier:natural`) are spared.
 - [x] **New recognition** (0.2.26): symbols are placed on the ink as a whole and judged by their angles and ratios, at any size and angle, for seals and practice alike. It replaces the comparison stroke by stroke. Explained in the [README](../README.md); any change goes through [recognition-bench](../recognition-bench/README.md) first.
 - [x] **Sculk hears spells** (0.2.27): a spell that starts emits a vibration of frequency 14, like a teleportation, for sculk sensors, calibrated ones and the Warden.
+- [x] **Climate** (0.2.28): biome, height, dimension and weather change the heat, humidity, charge and wind of spells. A mild place changes nothing, so the bench keeps its meaning.
 - [ ] **Remaining gaps with the bible**: target limits by silhouette (rule 13), which need the removed animal sigils.
 - [x] **Mage skins** (0.2.16): each mage wears a player's skin, taken from a list of 221 identifiers (`mage_skins.txt`).
 - [x] **Atelier in the forest**: a small, isolated witch's house, with its garden of Silver Trees.

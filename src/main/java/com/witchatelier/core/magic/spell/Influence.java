@@ -78,7 +78,12 @@ public record Influence(double force, int temperature, double humidity, double c
         private double growth;
     }
 
+    /** In a mild place. */
     public static Influence of(Seal seal) {
+        return of(seal, Climate.MILD);
+    }
+
+    public static Influence of(Seal seal, Climate climate) {
         // Larger seals are stronger; gathering the element concentrates it, spreading it dilutes it
         double strength = seal.intensity() * (1.0 + 0.1 * seal.sights()) * seal.thinning() * switch (seal.form()) {
             case CONVERGENCE -> 1.6;
@@ -102,6 +107,12 @@ public record Influence(double force, int temperature, double humidity, double c
         mix.heat += WARMTH * seal.count(SpellSign.FIRE);
         if (seal.count(SpellSign.WATER) > 0) {
             mix.humidity = Math.max(mix.humidity, 1.0);
+        }
+        mix.heat = climate.heat(mix.heat, mix.humidity > 0.0);
+        mix.humidity = climate.humidity(mix.humidity);
+        mix.charge = climate.charge(mix.charge);
+        if (seal.element() != null && seal.element() != SpellElement.BEARER && seal.element().kin() == SpellElement.WIND) {
+            mix.force = climate.wind(mix.force);
         }
         if (seal.form() != Seal.Form.PULL && seal.form() != Seal.Form.LEVITATION) {
             // Slanted signs twist what they push; pulling has a whirl of its own
