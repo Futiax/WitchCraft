@@ -169,12 +169,19 @@ Fire, water, frost and earth already change blocks. Wind, smoke, clouds, waves a
 - [ ] **Light**: burns the undead, on top of keeping monsters from spawning.
 - [ ] **Lightning**: draws iron things in, and transforms creatures as a real bolt does (creepers are already charged).
 
-#### Walls stop spells
-Today only jets and aimed shots stop at walls. Whirlwinds, dispersion, pulling, levitation, convergence and warmth reach whatever is within range, even inside a closed box.
-- [ ] **A closed box protects**: a whirlwind does not act on what is shut in, whether creatures, items or blocks.
-- [ ] **Air finds its way**: wind, smoke, clouds and water spread from the seal through what is open, so they go round corners and through an open door, but not through a wall or a closed one.
-- [ ] **Particles** stop at the same place as the effect.
-- [ ] **Cost**: the space reached is worked out when the spell starts, then again only when a block changes there or from time to time.
+#### What you see is what acts
+Today the cubes of a spell are only drawn, by the client, and the server applies the effects to a whole zone (a box, a sphere, a disc). So whirlwinds, dispersion, pulling, levitation, convergence and warmth go through walls, even into a closed box; only jets and aimed shots stop. Idea: the cubes themselves collide, and what they hit is what feels the spell.
+- [ ] **Grains**: a spell throws grains of its element. Each one flies, meets blocks and creatures, and acts on what it meets. They replace the zones.
+- [ ] **One law of motion for both sides**: where a cube is already depends only on the spell, the time and a seed, in `core`. The server follows the grains to apply the effects, the client draws the same ones; nothing is sent for each grain.
+- [ ] **Fewer grains than cubes**: the server follows a few dozen per spell, each worth several cubes on screen, which stay close to it.
+- [ ] **No tunnelling**: a grain is checked along the whole way it went since the last tick, not only where it is.
+- [ ] **On contact**, by element: fire clings and burns, water splashes and runs down, wind slides along walls and goes round, earth and ice stop dead, lightning jumps to what conducts, light stops at what is opaque.
+- [ ] **A closed box protects** by itself: no grain gets in, so nothing inside is touched. Through an open door, some do.
+- [ ] **Same power as before**: the effect of a grain is its share of that of the spell. Standing in the thick of it hurts more than at the edge, and `/atelier bench` must still agree.
+- [ ] **Exceptions**: what is not matter keeps its zone (Calling, Guidance, Doorways, Selection, Concealment).
+- [ ] **Cost**: a limit of grains per spell and per tick for the whole server; far from any player, spells use fewer of them.
+
+Best done before the traces and the mixed spells: a trace is where a grain lands, and two spells mix where their grains meet.
 
 #### 2. Spells that mix
 Goes with "Combined spells" in milestone 5.
