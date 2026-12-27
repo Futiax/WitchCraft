@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.witchatelier.core.magic.reading.SymbolReader;
 import com.witchatelier.mc.command.AtelierMasteryCommand;
 import com.witchatelier.mc.command.ReferenceSpellCommand;
+import com.witchatelier.mc.command.SealCommand;
 import com.witchatelier.mc.magic.AutoTracer;
 import com.witchatelier.mc.magic.SealBook;
 import com.witchatelier.mc.magic.InkNetwork;
@@ -19,6 +20,7 @@ import com.witchatelier.mc.magic.spell.CrushedBlocks;
 import com.witchatelier.mc.magic.spell.JoinedFeet;
 import com.witchatelier.mc.magic.spell.Renewal;
 import com.witchatelier.mc.magic.spell.SealManager;
+import com.witchatelier.mc.magic.spell.Smoke;
 import com.witchatelier.mc.world.entity.IslandResidents;
 import com.witchatelier.mc.world.entity.TheftEvents;
 import com.witchatelier.mc.registry.ModCreativeTabs;
@@ -92,6 +94,7 @@ public final class WitchAtelierMod {
         NeoForge.EVENT_BUS.addListener(SealManager::onLevelTick);
         NeoForge.EVENT_BUS.addListener(SealManager::onServerStopping);
         NeoForge.EVENT_BUS.addListener(SealManager::onChunkLoad);
+        NeoForge.EVENT_BUS.addListener(Smoke::onVisibility);
         NeoForge.EVENT_BUS.addListener(ConjuredBlocks::onBlockDrops);
         NeoForge.EVENT_BUS.addListener(ConjuredBlocks::onPistonPre);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ConjuredBlocks::onBlockPlaced);
@@ -103,6 +106,7 @@ public final class WitchAtelierMod {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ConjuredBlocks::onExplosion);
         NeoForge.EVENT_BUS.addListener(AtelierMasteryCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(ReferenceSpellCommand::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(SealCommand::onRegisterCommands);
         // Otherwise the first seal would make the game wait
         NeoForge.EVENT_BUS.addListener(ServerStartingEvent.class, event -> CompletableFuture.runAsync(SymbolReader::prepare, Util.backgroundExecutor()));
 

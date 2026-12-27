@@ -6,6 +6,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import com.witchatelier.core.magic.spell.Influence;
+import com.witchatelier.core.magic.spell.SpellElement;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -82,6 +83,10 @@ final class SpellMatter {
     /** They may come back as another entity. */
     private final Supplier<ServerPlayer> caster;
     private final Predicate<BlockPos> isSeal;
+    private final SpellElement element;
+    private final BlockReactions reactions;
+    /** Whether the ice it makes on water melts by itself: whoever wears the spell does not freeze a lake for good. */
+    private boolean passing;
     private final Map<UUID, Integer> cooking = new HashMap<>();
     private final Map<BlockPos, Integer> heated = new HashMap<>();
     /** Time spent on the next stack of a container. */
@@ -89,7 +94,9 @@ final class SpellMatter {
     private final Map<Block, Optional<Block>> smelted = new HashMap<>();
 
     /** @param isSeal the blocks the seal is drawn on, which its own flames spare */
-    SpellMatter(Influence influence, Supplier<ServerPlayer> caster, Predicate<BlockPos> isSeal) {
+    SpellMatter(SpellElement element, Influence influence, Supplier<ServerPlayer> caster, Predicate<BlockPos> isSeal) {
+        this.element = element;
+        this.reactions = new BlockReactions(isSeal);
         this.influence = influence;
         this.caster = caster;
         this.isSeal = isSeal;
@@ -97,6 +104,15 @@ final class SpellMatter {
 
     void setInfluence(Influence influence) {
         this.influence = influence;
+    }
+
+    void setPassing(boolean passing) {
+        this.passing = passing;
+    }
+
+    /** Whether blocks can feel it at all. */
+    boolean changesBlocks() {
+        return this.influence.changesBlocks() || BlockReactions.concerns(this.element, this.influence);
     }
 
     /** @param ticks how long the spell has been on that block since the last call */
@@ -133,6 +149,10 @@ final class SpellMatter {
         if (this.influence.charge() > 0.0) {
             strike(level, pos, state);
         }
+        BlockState now = level.getBlockState(pos);
+        if (!now.isAir()) {
+            this.reactions.soak(level, pos, now, this.element, this.influence, ticks);
+        }
     }
 
     /** Moss and vermin leave the stone they were in. */
@@ -148,12 +168,12 @@ final class SpellMatter {
         return true;
     }
 
-    /** What is left of tainted food once it is pure, or nothing if there is nothing to take away. */
     /** Spoiled or useless things, that a spell can sort out. */
     static boolean isWaste(ItemStack stack) {
         return stack.is(WASTE) || !purified(stack).isEmpty();
     }
 
+    /** What is left of tainted food once it is pure, or nothing if there is nothing to take away. */
     static ItemStack purified(ItemStack stack) {
         return stack.is(Items.POISONOUS_POTATO) ? new ItemStack(Items.POTATO) : ItemStack.EMPTY;
     }
@@ -276,6 +296,23 @@ final class SpellMatter {
         }
         item.setItem(cooked.copyWithCount(Math.min(cooked.getMaxStackSize(), cooked.getCount() * stack.getCount())));
         sound(level, item.blockPosition(), SoundEvents.FIRE_EXTINGUISH);
+    }
+
+    /** Food keeps better, and tastes better, for hanging in smoke. It takes twice as long as over a fire. */
+    void smoke(ServerLevel level, ItemEntity item, int ticks) {
+        if (this.element != SpellElement.SMOKE) {
+            return;
+        }
+        ItemStack stack = item.getItem();
+        if (this.cooking.merge(item.getUUID(), ticks, Integer::sum) < 2 * COOKING_TICKS + 10 * stack.getCount()) {
+            return;
+        }
+        this.cooking.remove(item.getUUID());
+        ItemStack smoked = transformed(level, RecipeType.SMOKING, stack);
+        if (!smoked.isEmpty()) {
+            item.setItem(smoked.copyWithCount(Math.min(smoked.getMaxStackSize(), smoked.getCount() * stack.getCount())));
+            sound(level, item.blockPosition(), SoundEvents.FIRE_EXTINGUISH);
+        }
     }
 
     private ItemStack cooked(ServerLevel level, ItemStack stack) {
@@ -403,7 +440,10 @@ final class SpellMatter {
             sound(level, pos, SoundEvents.LAVA_EXTINGUISH);
         } else if (this.influence.isFreezing()) {
             if (state.is(Blocks.WATER) && state.getFluidState().isSource()) {
-                level.setBlockAndUpdate(pos, Blocks.ICE.defaultBlockState());
+                level.setBlockAndUpdate(pos, (this.passing ? Blocks.FROSTED_ICE : Blocks.ICE).defaultBlockState());
+                if (this.passing) {
+                    level.scheduleTick(pos, Blocks.FROSTED_ICE, 60 + level.getRandom().nextInt(60));
+                }
             }
         } else if (state.is(Blocks.FARMLAND)) {
             if (state.getValue(FarmlandBlock.MOISTURE) < FarmlandBlock.MAX_MOISTURE) {

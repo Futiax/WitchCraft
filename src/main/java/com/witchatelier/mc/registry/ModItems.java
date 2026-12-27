@@ -40,6 +40,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> SILVERWOOD_BRANCH_MATURE = ITEMS.registerSimpleBlockItem(ModBlocks.SILVERWOOD_BRANCH_MATURE);
     public static final DeferredItem<BlockItem> EVAPORATION_FLASK = ITEMS.registerSimpleBlockItem(ModBlocks.EVAPORATION_FLASK);
     public static final DeferredItem<BlockItem> INKWELL = ITEMS.registerSimpleBlockItem(ModBlocks.INKWELL);
+    public static final DeferredItem<BlockItem> SPELL_DETECTOR = ITEMS.registerSimpleBlockItem(ModBlocks.SPELL_DETECTOR);
 
     // Rare Witch Hat Atelier Plants (placeable; culinary & medicinal varieties are also edible!)
     public static final DeferredItem<BlockItem> AZUREMOON_FLOWER = ITEMS.registerSimpleBlockItem(ModBlocks.AZUREMOON_FLOWER);

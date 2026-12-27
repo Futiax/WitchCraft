@@ -2,6 +2,7 @@ package com.witchatelier.mc.registry;
 
 import com.witchatelier.mc.WitchAtelierMod;
 import com.witchatelier.mc.block.AtelierPlantBlock;
+import com.witchatelier.mc.block.CloudBlock;
 import com.witchatelier.mc.block.EvaporationFlaskBlock;
 import com.witchatelier.mc.block.InkwellBlock;
 import com.witchatelier.mc.block.SilverwoodBranchMatureBlock;
@@ -9,6 +10,7 @@ import com.witchatelier.mc.block.SilverwoodBranchYoungBlock;
 import com.witchatelier.mc.block.SilverwoodLeavesBlock;
 import com.witchatelier.mc.block.SilverwoodLogBlock;
 import com.witchatelier.mc.block.SilverwoodSaplingBlock;
+import com.witchatelier.mc.block.SpellDetectorBlock;
 import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
@@ -130,6 +132,39 @@ public final class ModBlocks {
                     .strength(0.6F)
                     .sound(BlockSoundSets.GLASS)
                     .noOcclusion()
+    );
+
+    /** Only spells make it, for as long as they last. */
+    public static final DeferredBlock<CloudBlock> CLOUD = BLOCKS.registerBlock(
+            "cloud",
+            CloudBlock::new,
+            props -> props
+                    .mapColor(MapColor.SNOW)
+                    .strength(0.2F)
+                    .sound(BlockSoundSets.WOOL)
+                    .noOcclusion()
+                    .bounceRestitution(0.8F)
+                    .fallDistanceReduction(1.0F)
+                    .isValidSpawn((state, level, pos, entityType) -> false)
+                    .isRedstoneConductor((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos, aabb) -> false)
+                    .pushReaction(PushReaction.POPPED)
+    );
+
+    /** Tells which spells reach a place. Only a tool: it cannot be crafted. */
+    public static final DeferredBlock<SpellDetectorBlock> SPELL_DETECTOR = BLOCKS.registerBlock(
+            "spell_detector",
+            SpellDetectorBlock::new,
+            props -> props
+                    .mapColor(MapColor.STONE)
+                    .strength(0.5F)
+                    .sound(BlockSoundSets.GLASS)
+                    .noOcclusion()
+                    .isRedstoneConductor((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos, aabb) -> false)
+                    .lightLevel(state -> state.getValue(SpellDetectorBlock.POWERED) ? 7 : 0)
     );
 
     // Canon Witch Hat Atelier Plants (Category:Plants — very rare in the wild, also traded by Atelier Merchants)

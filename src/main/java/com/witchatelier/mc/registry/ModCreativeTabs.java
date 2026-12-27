@@ -41,6 +41,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.AMBER_HONEY_INK.get());
                         output.accept(ModItems.CREATIVE_INK.get());
                         output.accept(ModItems.MAGE_SPAWN_EGG.get());
+                        output.accept(ModItems.SPELL_DETECTOR.get());
 
                         // Silverwood Materials & Tree Blocks
                         output.accept(ModItems.SILVERWOOD_SEED.get());

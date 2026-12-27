@@ -7,6 +7,8 @@ import com.witchatelier.core.magic.spell.SpellGeometry;
 import com.witchatelier.core.magic.spell.SpellGrains;
 import com.witchatelier.core.magic.spell.SpellSign;
 import com.witchatelier.core.magic.spell.SpellVisual;
+import com.witchatelier.mc.WitchAtelierMod;
+import com.witchatelier.mc.block.entity.SpellDetectorBlockEntity;
 import com.witchatelier.mc.magic.FaceProjection;
 import com.witchatelier.mc.magic.InkNetwork;
 import java.util.ArrayList;
@@ -23,6 +25,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import com.witchatelier.mc.magic.Deeds;
+import com.witchatelier.mc.registry.ModBlocks;
 import com.witchatelier.mc.registry.ModGameEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,13 +33,17 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -44,18 +51,24 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.bee.Bee;
+import net.minecraft.world.entity.animal.cow.MushroomCow;
 import net.minecraft.world.entity.animal.fish.WaterAnimal;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.ClipContext;
@@ -80,6 +93,8 @@ import org.jspecify.annotations.Nullable;
 public final class ActiveSeal {
     /** Blocks and entities are affected twice a second, movement and particles every other tick. */
     private static final int TOUCH_INTERVAL = 10;
+    /** What lightning draws in. */
+    private static final TagKey<Item> MAGNETIC = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(WitchAtelierMod.MOD_ID, "magnetic"));
     /** Time before a spell notices that the weather has turned. */
     private static final int CLIMATE_INTERVAL = 100;
     private static final double MAX_RANGE = 24.0;
@@ -128,6 +143,8 @@ public final class ActiveSeal {
     /** Half width of what comes out of it, when it is aimed. */
     private final double beam;
     private int age;
+    /** Creatures that its lightning turned into something else. */
+    private final Set<UUID> transformed = new HashSet<>();
     /** What a spell of Earth or Sand has to work with, see {@link EarthMatter}. */
     private @Nullable BlockState matterBehind;
     /** There is none of it here. */
@@ -186,7 +203,7 @@ public final class ActiveSeal {
         this.radius = this.geometry.radius();
         this.beam = this.geometry.beam();
         this.influence = Influence.of(seal);
-        this.matter = new SpellMatter(this.influence, this::caster, pos -> !seal.keepsToBearer() && isOn(pos, side));
+        this.matter = new SpellMatter(seal.element() == null ? SpellElement.BEARER : seal.element(), this.influence, this::caster, pos -> !seal.keepsToBearer() && isOn(pos, side));
         this.tricks = new SpellTricks(this);
         this.renewal = new Renewal(this);
         this.resizing = new Resizing(this);
@@ -372,7 +389,7 @@ public final class ActiveSeal {
                 }
             }
             case LEVITATION -> {
-                if (this.seal.element().isSolid()) {
+                if (this.seal.element().isSolid() || this.seal.element() == SpellElement.CLOUD) {
                     raisePlatform(level);
                 }
             }
@@ -846,7 +863,7 @@ public final class ActiveSeal {
 
     /** Works on every block that the matter of the spell goes through or hits, or that is close enough if it has none. */
     private void soakReached(ServerLevel level, Vec3 around, double reach) {
-        if (!this.influence.changesBlocks()) {
+        if (!this.matter.changesBlocks()) {
             return;
         }
         List<BlockPos> reached = new ArrayList<>();
@@ -918,6 +935,17 @@ public final class ActiveSeal {
 
     // ------------------------------------------------------------------ signs
 
+    /** Iron flies to lightning, even through the air around it. */
+    private void attract(ServerLevel level) {
+        double reach = Math.min(8.0, 3.0 + 2.0 * this.power);
+        for (Entity entity : entities(level, around(reach), e -> e instanceof ItemEntity item && item.getItem().is(MAGNETIC) && sees(level, e))) {
+            Vec3 to = this.center.add(this.normal.scale(0.5)).subtract(middle(entity));
+            if (to.length() <= reach && to.length() > 0.5) {
+                push(entity, to.normalize().scale(0.25 + 0.1 * this.power).add(this.normal.scale(entity.onGround() ? 0.12 : 0.0)), 0.5);
+            }
+        }
+    }
+
     /** What is neither a movement nor an effect on someone. */
     private void work(ServerLevel level) {
         if (this.seal.count(SpellSign.DIAMOND) > 0) {
@@ -929,6 +957,13 @@ public final class ActiveSeal {
                 }
             }
             return;
+        }
+        this.matter.setPassing(this.wearer != null);
+        if (this.wearer != null && this.influence.isFreezing() && this.wearer.onGround()) {
+            freezePath(level);
+        }
+        if (this.seal.element() == SpellElement.LIGHTNING) {
+            attract(level);
         }
         if (this.seal.count(SpellSign.AIR) > 0 || this.seal.element() == SpellElement.AIR) {
             pushWaterBack(level);
@@ -942,6 +977,17 @@ public final class ActiveSeal {
                     // These build something else
                 }
                 default -> growBridge(level);
+            }
+        }
+    }
+
+    /** Water freezes ahead of whoever wears the seal, long enough to walk on. */
+    private void freezePath(ServerLevel level) {
+        int r = (int) Math.min(4.0, 2.0 + this.power);
+        BlockPos under = BlockPos.containing(this.center).below();
+        for (BlockPos pos : BlockPos.betweenClosed(under.offset(-r, 0, -r), under.offset(r, 0, r))) {
+            if (pos.distSqr(under) <= r * r && level.isLoaded(pos) && level.getBlockState(pos).is(Blocks.WATER) && level.isEmptyBlock(pos.above())) {
+                this.matter.soak(level, pos.immutable(), TOUCH_INTERVAL);
             }
         }
     }
@@ -1646,6 +1692,7 @@ public final class ActiveSeal {
         if (entity instanceof ItemEntity item) {
             this.matter.purify(level, item);
             this.matter.cook(level, item, TOUCH_INTERVAL);
+            this.matter.smoke(level, item, TOUCH_INTERVAL);
             if (this.seal.count(SpellSign.BINDING) > 0) {
                 SpellMatter.pack(level, item);
             }
@@ -1671,6 +1718,15 @@ public final class ActiveSeal {
         }
         if (this.influence.charge() > 0.0) {
             shock(level, living);
+        }
+        if (this.influence.light() >= 1.0 && living.typeHolder().is(EntityTypeTags.BURN_IN_DAYLIGHT)) {
+            sunburn(living);
+        }
+        if (this.seal.element() == SpellElement.SMOKE) {
+            Smoke.hide(level, living);
+            if (living instanceof Bee bee) {
+                bee.stopBeingAngry();
+            }
         }
         if (this.influence.slows()) {
             living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, this.influence.pinsDown() ? 15 : 40, this.influence.pinsDown() ? 6 : 0, true, false));
@@ -1703,11 +1759,27 @@ public final class ActiveSeal {
         }
     }
 
+    /** As the sun does: a helmet takes it instead. */
+    private static void sunburn(LivingEntity living) {
+        ItemStack helmet = living.getItemBySlot(EquipmentSlot.HEAD);
+        if (helmet.isEmpty()) {
+            living.igniteForSeconds(4.0F);
+        } else if (helmet.isDamageableItem()) {
+            helmet.hurtAndBreak(1, living, EquipmentSlot.HEAD);
+        }
+    }
+
+    /** Whether a real bolt would turn it into something else. A creature only changes once by the same spell. */
+    private boolean transforms(LivingEntity living) {
+        return living instanceof Creeper creeper ? !creeper.isPowered()
+                : (living instanceof Pig || living instanceof Villager || living instanceof MushroomCow) && this.transformed.add(living.getUUID());
+    }
+
     private void shock(ServerLevel level, LivingEntity living) {
-        if (living instanceof Creeper creeper && !creeper.isPowered()) {
+        if (transforms(living)) {
             LightningBolt bolt = EntityTypes.LIGHTNING_BOLT.create(level, EntitySpawnReason.TRIGGERED);
             if (bolt != null) {
-                creeper.thunderHit(level, bolt);
+                living.thunderHit(level, bolt);
             }
         } else {
             living.hurtServer(level, level.damageSources().lightningBolt(),
@@ -1716,10 +1788,22 @@ public final class ActiveSeal {
     }
 
     void soak(ServerLevel level, BlockPos pos) {
-        boolean concerned = !this.seal.keepsToBearer() || this.wearer == null && isOn(pos, this.side);
-        if (concerned && this.seal.count(SpellSign.DIAMOND) == 0 && covers(Vec3.atCenterOf(pos))) {
+        if (concerns(pos)) {
+            if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof SpellDetectorBlockEntity detector) {
+                detector.feel(this.seal.element());
+            }
             this.matter.soak(level, pos, TOUCH_INTERVAL);
         }
+    }
+
+    private boolean concerns(BlockPos pos) {
+        return (!this.seal.keepsToBearer() || this.wearer == null && isOn(pos, this.side)) && this.seal.count(SpellSign.DIAMOND) == 0 && covers(Vec3.atCenterOf(pos));
+    }
+
+    /** Whether the matter it throws goes through that block, or hits it, right now. */
+    boolean reaches(BlockPos pos) {
+        return !isInert() && !this.undone && !this.asleep && concerns(pos)
+                && (this.grains.passes(pos.getX(), pos.getY(), pos.getZ(), this.age) || this.grains.strikes(pos.getX(), pos.getY(), pos.getZ(), this.age));
     }
 
     private void lightUp(ServerLevel level) {
@@ -1806,7 +1890,11 @@ public final class ActiveSeal {
 
     /** What its pillars and platforms are made of. */
     BlockState ground() {
-        return this.matterBehind != null ? this.matterBehind : (this.seal.element() == SpellElement.BRIDGE ? Blocks.GLASS : Blocks.PACKED_ICE).defaultBlockState();
+        return this.matterBehind != null ? this.matterBehind : switch (this.seal.element()) {
+            case BRIDGE -> Blocks.GLASS.defaultBlockState();
+            case CLOUD -> ModBlocks.CLOUD.get().defaultBlockState();
+            default -> Blocks.PACKED_ICE.defaultBlockState();
+        };
     }
 
     private void raisePlatform(ServerLevel level) {
@@ -1848,7 +1936,7 @@ public final class ActiveSeal {
             case EARTH, SAND -> entity instanceof ItemEntity || entity instanceof FallingBlockEntity;
             case LIGHT, FLICKER -> entity.isCurrentlyGlowing();
             case ICE -> entity.isFreezing();
-            case LIGHTNING -> entity instanceof LivingEntity living && SpellMatter.wearsMetal(living);
+            case LIGHTNING -> entity instanceof LivingEntity living && SpellMatter.wearsMetal(living) || entity instanceof ItemEntity item && item.getItem().is(MAGNETIC);
             case PURIFICATION -> entity instanceof ItemEntity item && !SpellMatter.purified(item.getItem()).isEmpty();
         };
     }

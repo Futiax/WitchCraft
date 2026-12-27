@@ -822,5 +822,18 @@
   "advancement.witch_atelier.caught.description": "Get caught stealing from a mage",
   "codex.witch_atelier.advanced.walls.title": "What stands in the way",
   "codex.witch_atelier.advanced.walls": "A spell throws grains of its element, and does nothing but what they do. Where none of them gets, nothing happens.\n\nShut the door, and the storm stays outside.",
-  "codex.witch_atelier.advanced.walls.right": "Wind, smoke and clouds slide along walls and go round corners. Water runs a little way, fire licks what it meets. Earth, ice and light stop dead.\n\nA hole is enough to let some through. Look at the grains: they show where the spell really goes."
+  "codex.witch_atelier.advanced.walls.right": "Wind, smoke and clouds slide along walls and go round corners. Water runs a little way, fire licks what it meets. Earth, ice and light stop dead.\n\nA hole is enough to let some through. Look at the grains: they show where the spell really goes.",
+  "block.witch_atelier.spell_detector": "Spell Detector",
+  "message.witch_atelier.detector.open": "Open: spells and creatures go through",
+  "message.witch_atelier.detector.solid": "Solid: spells are stopped",
+  "message.witch_atelier.detector.nothing": "No spell has touched it",
+  "message.witch_atelier.detector.now": "%s: right now",
+  "message.witch_atelier.detector.before": "%s: %s s ago",
+  "command.witch_atelier.seal.unknown": "Cannot draw \"%s\"",
+  "command.witch_atelier.seal.no_room": "No room: %s solid blocks in line are needed",
+  "command.witch_atelier.seal.drawn": "Drawn: %s",
+  "block.witch_atelier.cloud": "Cloud",
+  "codex.witch_atelier.advanced.answers.title": "What the world answers",
+  "codex.witch_atelier.advanced.answers": "Magic pushes the world, and the world gives way like it does to anything else.\n\nWind: opens doors, rings bells, sweeps leaves and snow.\nSmoke: calms bees, cures food, and hides you from what hunts you.\nWater: makes mud of dirt, and wakes what has dried up.\nFrost: lays snow, and a path over water under your boots.",
+  "codex.witch_atelier.advanced.answers.right": "Sand: wears stone down, cracks bricks.\nClouds: lifted, they carry you. Jump, they give it back; sneak, you sink in.\nLight: burns the undead like the sun.\nLightning: draws iron, and changes creatures. Keep it away from pigs, and from villagers above all."
 }

@@ -3,6 +3,7 @@ package com.witchatelier.mc.registry;
 import com.witchatelier.mc.WitchAtelierMod;
 import com.witchatelier.mc.block.entity.EvaporationFlaskBlockEntity;
 import com.witchatelier.mc.block.entity.InkwellBlockEntity;
+import com.witchatelier.mc.block.entity.SpellDetectorBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -22,6 +23,12 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register(
                     "inkwell",
                     () -> new BlockEntityType<>(InkwellBlockEntity::new, ModBlocks.INKWELL.get())
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SpellDetectorBlockEntity>> SPELL_DETECTOR =
+            BLOCK_ENTITIES.register(
+                    "spell_detector",
+                    () -> new BlockEntityType<>(SpellDetectorBlockEntity::new, ModBlocks.SPELL_DETECTOR.get())
             );
 
     private ModBlockEntities() {

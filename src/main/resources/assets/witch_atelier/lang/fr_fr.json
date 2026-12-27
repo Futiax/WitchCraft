@@ -822,5 +822,18 @@
   "advancement.witch_atelier.caught.description": "Fais-toi prendre à voler un mage",
   "codex.witch_atelier.advanced.walls.title": "Ce qui barre la route",
   "codex.witch_atelier.advanced.walls": "Un sort lance des grains de son élément, et ne fait rien d'autre que ce qu'ils font. Là où aucun n'arrive, rien ne se passe.\n\nFerme la porte, et la tempête reste dehors.",
-  "codex.witch_atelier.advanced.walls.right": "Le vent, la fumée et les nuages glissent le long des murs et contournent les angles. L'eau court un peu, le feu lèche ce qu'il rencontre. La terre, la glace et la lumière s'arrêtent net.\n\nUn trou suffit pour en laisser passer. Regarde les grains : ils montrent où va vraiment le sort."
+  "codex.witch_atelier.advanced.walls.right": "Le vent, la fumée et les nuages glissent le long des murs et contournent les angles. L'eau court un peu, le feu lèche ce qu'il rencontre. La terre, la glace et la lumière s'arrêtent net.\n\nUn trou suffit pour en laisser passer. Regarde les grains : ils montrent où va vraiment le sort.",
+  "block.witch_atelier.spell_detector": "Détecteur de sorts",
+  "message.witch_atelier.detector.open": "Ouvert : les sorts et les créatures le traversent",
+  "message.witch_atelier.detector.solid": "Plein : les sorts s'y arrêtent",
+  "message.witch_atelier.detector.nothing": "Aucun sort ne l'a touché",
+  "message.witch_atelier.detector.now": "%s : en ce moment",
+  "message.witch_atelier.detector.before": "%s : il y a %s s",
+  "command.witch_atelier.seal.unknown": "Impossible de dessiner « %s »",
+  "command.witch_atelier.seal.no_room": "Pas la place : il faut %s blocs pleins alignés",
+  "command.witch_atelier.seal.drawn": "Dessiné : %s",
+  "block.witch_atelier.cloud": "Nuage",
+  "codex.witch_atelier.advanced.answers.title": "Ce que le monde répond",
+  "codex.witch_atelier.advanced.answers": "La magie pousse le monde, et le monde cède comme à tout le reste.\n\nVent : ouvre les portes, sonne les cloches, balaie feuilles et neige.\nFumée : calme les abeilles, fume la viande, et te cache de ce qui te chasse.\nEau : fait de la boue, et réveille ce qui a séché.\nGel : pose de la neige, et un chemin sur l'eau sous tes bottes.",
+  "codex.witch_atelier.advanced.answers.right": "Sable : use la pierre, fend les briques.\nNuages : soulevés, ils te portent. Saute, ils te renvoient ; accroupis-toi, tu t'enfonces.\nLumière : brûle les morts-vivants comme le soleil.\nFoudre : attire le fer, et change les créatures. Loin des cochons, et surtout des villageois."
 }

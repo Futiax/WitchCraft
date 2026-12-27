@@ -196,15 +196,13 @@ public final class SpellVisual {
     /** 0..1, how far the spell has unfolded. */
     private final double opening;
 
-    private SpellVisual(Shape shape, double time, double strength, int ground, Point camera, Canvas canvas) {
-        this.shape = shape;
-        this.time = time;
-        // Never quite the same brightness from one moment to the next
-        this.strength = shape.element() == SpellElement.FLICKER ? strength * (0.35 + 0.65 * noise((int) (time / 3.0), 91)) : strength;
-        this.camera = camera;
-        this.canvas = canvas;
-        this.opening = ease(time / OPENING_TICKS);
-        this.palette = shape.element() == null ? BARE : switch (shape.element()) {
+    /** The color that tells an element from the others at first sight, as 0xRRGGBB. */
+    public static int color(SpellElement element) {
+        return palette(element, -1).edge();
+    }
+
+    private static Palette palette(SpellElement element, int ground) {
+        return switch (element) {
             case FIRE -> FIRE;
             case WATER -> WATER;
             case WIND -> WIND;
@@ -235,6 +233,17 @@ public final class SpellVisual {
             case WATER_DRAGON_FLOWER, WATER_ROSE -> WATER_PETAL;
             case LIGHT_FLOWER -> GOLDEN;
         };
+    }
+
+    private SpellVisual(Shape shape, double time, double strength, int ground, Point camera, Canvas canvas) {
+        this.shape = shape;
+        this.time = time;
+        // Never quite the same brightness from one moment to the next
+        this.strength = shape.element() == SpellElement.FLICKER ? strength * (0.35 + 0.65 * noise((int) (time / 3.0), 91)) : strength;
+        this.camera = camera;
+        this.canvas = canvas;
+        this.opening = ease(time / OPENING_TICKS);
+        this.palette = shape.element() == null ? BARE : palette(shape.element(), ground);
         this.kin = shape.element() == null ? null : shape.element().kin();
     }
 

@@ -2,7 +2,7 @@
 
 Reference document gathering the vision, the rules of magic adapted to Minecraft, the inventory of the inspiration base (`inspiration/`), and the roadmap by milestone.
 
-Status on 27 December 2026: version **0.2.31**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
+Status on 27 December 2026: version **0.2.32**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
 
 ---
 
@@ -138,6 +138,8 @@ None of this could be looked at by the automatic tests, which run on the server 
 - [x] **Climate** (0.2.28): biome, height, dimension and weather change the heat, humidity, charge and wind of spells. A mild place changes nothing, so the bench keeps its meaning.
 - [x] **Advancements** (0.2.29): a tab of 22, from the first codex to a mastered symbol, by way of flight, doorways and a mage who catches a thief.
 - [x] **Grains** (0.2.31): a spell throws grains of its element, which stop at walls or slide along them, and it only acts where they go. The server and the clients work out the same paths by themselves. A closed box protects what is inside.
+- [x] **The world answers** (0.2.32): wind opens doors and trapdoors, rings bells, sweeps leaf litter and snow; smoke calms bees, smokes food and hides from monsters; water makes mud, fills sponges and brings a dried ghast back; frost lays snow and, under boots, a path of ice; sand wears stone; a lifted cloud can be walked and bounced on; light burns the undead; lightning draws iron and transforms creatures.
+- [x] **Spell detector** (0.2.32): a block that lights up in the color of the element that reaches it and gives a redstone signal, to test spells; `/atelier seal` draws any seal from a command block.
 - [ ] **Remaining gaps with the bible**: target limits by silhouette (rule 13), which need the removed animal sigils.
 - [x] **Mage skins** (0.2.16): each mage wears a player's skin, taken from a list of 221 identifiers (`mage_skins.txt`).
 - [x] **Atelier in the forest**: a small, isolated witch's house, with its garden of Silver Trees.
@@ -157,18 +159,11 @@ Each spell is already summed up in a few quantities (`core/magic/spell/Influence
 - [ ] Only track what has been touched, and forget it once it is back to ambient (computing cost).
 - [ ] Express the force of spells independently of the target, so that `PhysicsForceBridge` can pass it on to a ship as is.
 
-### Spells that change the world *(planned, nothing coded yet)*
-Fire, water, frost and earth already change blocks. Wind, smoke, clouds, waves and thrown sand hardly do: they push or hinder creatures, and the rest is only particles.
+### Spells that change the world
 
 #### 1. Reacting with what Minecraft already has
-- [ ] **Wind**: opens doors and trapdoors, rings bells, scatters leaf litter, blows snow layers away.
-- [ ] **Smoke**: calms the bees of a hive, smokes food, hides from the monsters that were after you.
-- [ ] **Water**: turns dirt into mud, fills sponges, brings a dried ghast back.
-- [ ] **Freezing**: lays snow, crusts over lava, makes a path of ice under the feet.
-- [ ] **Sand**: piles up in layers, buries, wears stone down (see Rubble below).
-- [ ] **Clouds**: become something soft to walk and bounce on.
-- [ ] **Light**: burns the undead, on top of keeping monsters from spawning.
-- [ ] **Lightning**: draws iron things in, and transforms creatures as a real bolt does (creepers are already charged).
+Done in 0.2.32, see "The world answers" above. Left for later:
+- [ ] **Sand** that piles up in layers and buries: this needs Rubble, below.
 
 #### What you see is what acts
 Done in 0.2.31, see "Grains" above. Left for later:

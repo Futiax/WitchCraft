@@ -26,7 +26,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import com.witchatelier.mc.magic.Deeds;
 import net.minecraft.ChatFormatting;
@@ -124,6 +126,11 @@ public final class SealManager {
         return Stream.concat(SEALS.getOrDefault(level, List.of()).stream(), JoinedFeet.seals(level));
     }
 
+    /** Elements of the spells whose matter reaches that block right now. */
+    public static Set<SpellElement> reaching(ServerLevel level, BlockPos pos) {
+        return everySeal(level).filter(seal -> isLoaded(level, seal) && seal.reaches(pos)).map(seal -> seal.seal().element()).collect(Collectors.toSet());
+    }
+
     /** The closest other running seal of the same caster that fits, loaded or not. */
     static @Nullable ActiveSeal nearest(ServerLevel level, ActiveSeal from, Predicate<ActiveSeal> fits) {
         return SEALS.getOrDefault(level, List.of()).stream()
@@ -198,6 +205,7 @@ public final class SealManager {
         PENDING.clear();
         GRAINS.clear();
         ConjuredBlocks.clear();
+        Smoke.clear();
     }
 
     /** Seals drawn before the world was last closed go on. */
@@ -506,8 +514,14 @@ public final class SealManager {
         }
     }
 
-    /** Ink on a block that magic removed. */
-    static void eraseInk(ServerLevel level, BlockPos pos) {
+    /** Whether something is drawn there. */
+    static boolean isInked(ServerLevel level, BlockPos pos, Direction side) {
+        InkFaceGrid grid = inkOn(level, pos, side);
+        return grid != null && !grid.isEmpty();
+    }
+
+    /** Takes away the ink on a block. */
+    public static void eraseInk(ServerLevel level, BlockPos pos) {
         LevelChunk chunk = level.getChunkAt(pos);
         ChunkInkData data = chunk.getData(ModAttachments.CHUNK_INK);
         disturbBlock(level, pos);

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "open=false,powered=false": {
+      "model": "witch_atelier:block/spell_detector"
+    },
+    "open=false,powered=true": {
+      "model": "witch_atelier:block/spell_detector_on"
+    },
+    "open=true,powered=false": {
+      "model": "witch_atelier:block/spell_detector_open"
+    },
+    "open=true,powered=true": {
+      "model": "witch_atelier:block/spell_detector_open_on"
+    }
+  }
+}

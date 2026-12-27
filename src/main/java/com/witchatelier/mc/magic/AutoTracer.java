@@ -179,7 +179,11 @@ public final class AutoTracer {
 
     /** Draws everything in the same tick and for free, on blank blocks only. Returns false, drawing nothing, if there is no room. */
     public static boolean drawAtOnce(ServerPlayer player, BlockPos anchor, Direction face, int originU, int originV, List<SymbolTrace.Pixel> path) {
-        ServerLevel level = player.level();
+        return drawAtOnce(player, player.level(), anchor, face, originU, originV, path);
+    }
+
+    /** @param player who the spell belongs to, wherever they are */
+    public static boolean drawAtOnce(ServerPlayer player, ServerLevel level, BlockPos anchor, Direction face, int originU, int originV, List<SymbolTrace.Pixel> path) {
         for (SymbolTrace.Pixel pixel : path) {
             BlockPos pos = blockAt(level, anchor, face, originU + pixel.u(), originV + pixel.v());
             InkFaceGrid grid = pos == null ? null : level.getChunkAt(pos).getData(ModAttachments.CHUNK_INK).getFace(pos, face);
