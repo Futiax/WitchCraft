@@ -2,7 +2,7 @@
 
 Reference document gathering the vision, the rules of magic adapted to Minecraft, the inventory of the inspiration base (`inspiration/`), and the roadmap by milestone.
 
-Status on 27 December 2026: version **0.2.29**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
+Status on 27 December 2026: version **0.2.30**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
 
 ---
 
@@ -112,7 +112,7 @@ The draft retrieved in `inspiration/` (NeoForge 1.21.1) already contains useful 
 None of this could be looked at by the automatic tests, which run on the server side.
 - [ ] Recognition in 0.2.26: small seals drawn by hand, sloppy ones, and the precision shown while practising.
 - [ ] Light with two small Repetition signs in a one-block ring (radius 15) is no longer read since 0.2.26.
-- [ ] 0.2.27 to 0.2.29: a calibrated sensor next to a seal, fire in the rain and in the Nether, and the advancement tab.
+- [ ] 0.2.27 to 0.2.30: a calibrated sensor next to a seal, fire in the rain, water in the Nether, and the advancement tab.
 - [ ] Flight in 0.2.11: take-off, holding altitude, steering with real elytra.
 - [ ] Screens in 0.2.13: chapter VII (name, copy, torn page), "Keep this seal" button, dragging a complete seal, enlarge and shrink scenes.
 - [ ] Rendering in 0.2.14: ribbon of ice or light, Piercing streaks, pointed jet; boots with a single Levitation, which push where the sign points (0.2.15).

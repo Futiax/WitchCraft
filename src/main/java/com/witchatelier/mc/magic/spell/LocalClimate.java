@@ -10,8 +10,8 @@ import net.minecraft.world.level.biome.Biome;
 
 /** The climate of a place: its dimension, its biome, how high it is, and the weather if it is out in the open. */
 final class LocalClimate {
-    /** Where water boils away at once. */
-    private static final int SCORCHING = 100;
+    /** Where water vanishes at once: not much hotter than a desert, but far drier. */
+    private static final double THIRSTY = -0.4;
     /** Of the void around the islands of the End. */
     private static final int VOID = -20;
     /** Same as the game: above this height over the sea, the air gets colder by that much for each block. */
@@ -25,7 +25,7 @@ final class LocalClimate {
         boolean soaked = level.getFluidState(pos).is(FluidTags.WATER);
         double drowned = soaked ? 1.0 : 0.0;
         if (level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos)) {
-            return new Climate(SCORCHING, 0.05, drowned, 0.0);
+            return new Climate(Climate.degrees(level.getBiome(pos).value().getModifiedClimateSettings().temperature()), THIRSTY, drowned, 0.0);
         }
         if (level.dimension() == Level.END) {
             return new Climate(VOID, 0.1, drowned, 0.0);

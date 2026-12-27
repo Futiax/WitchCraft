@@ -4,7 +4,7 @@ package com.witchatelier.core.magic.spell;
  * What the place and the weather add to a spell. In a mild place, a spell does exactly what its drawing says.
  *
  * @param temperature of the air, in degrees Celsius
- * @param humidity    of the air: 0 in a desert, 1 in a jungle
+ * @param humidity    of the air: 0 in a desert, 1 in a jungle, and below 0 where the air drinks up any water
  * @param rain        water falling on the spell: 0 dry, 1 a downpour, or under water
  * @param gust        what the weather adds to the wind: 0 still, 1 twice as strong
  */
@@ -12,9 +12,7 @@ public record Climate(int temperature, double humidity, double rain, double gust
     public static final Climate MILD = new Climate(Influence.AMBIENT, 0.5, 0.0, 0.0);
     /** Difference from the usual temperature that nobody notices. */
     private static final int MILDNESS = 10;
-    private static final int BOILS = 100;
-    /** What is left of the water of a spell where it boils, and in the driest air. */
-    private static final double STEAM = 0.2;
+    /** What is left of the water of a spell in the air of a desert. */
     private static final double DRIEST = 0.6;
     private static final double PER_DEGREE = 0.008;
     private static final double WATER_FOLLOWS = 0.3;
@@ -44,9 +42,9 @@ public record Climate(int temperature, double humidity, double rain, double gust
         return heat > 0.0 ? heat * (1.0 + PER_DEGREE * excess()) * (1.0 - DOUSED * this.rain) : heat * (1.0 - PER_DEGREE * excess());
     }
 
-    /** Dry air only drinks up what is a mere mist, but no water stays where it boils. */
+    /** Dry air only drinks up what is a mere mist, but thirsty air leaves nearly nothing of any water. */
     double humidity(double humidity) {
-        return humidity * Math.min(1.0, DRIEST + this.humidity + this.rain) * (this.temperature >= BOILS ? STEAM : 1.0);
+        return humidity * Math.clamp(DRIEST + this.humidity + this.rain, 0.0, 1.0);
     }
 
     double charge(double charge) {
