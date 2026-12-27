@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200"><rect width="100" height="100" fill="#fff"/>
+<g fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M8.86 57.61L22.5 44.07" stroke="#1f6fd6"/>
+<path d="M22.5 44.07L41.42 60.17" stroke="#1f6fd6"/>
+<path d="M41.42 60.17A12.96 12.96 0 0 0 61.47 55.92" stroke="#e8710a"/>
+<path d="M77.08 56.1L90.72 42.56" stroke="#1f6fd6"/>
+<path d="M58.16 40.01L77.08 56.1" stroke="#1f6fd6"/>
+<path d="M58.16 40.01A12.96 12.96 0 0 0 38.1 44.25" stroke="#e8710a"/>
+<circle cx="49.79" cy="50.09" r="28.24" stroke="#1a9641"/>
+<circle cx="49.79" cy="50.09" r="2.1" fill="#d7191c" stroke="none"/>
+</g>
+<g fill="#fff" stroke="#000" stroke-width=".4">
+<circle cx="8.86" cy="57.61" r=".9"/>
+<circle cx="22.5" cy="44.07" r=".9"/>
+<circle cx="41.42" cy="60.17" r=".9"/>
+<circle cx="61.47" cy="55.92" r=".9"/>
+<circle cx="77.08" cy="56.1" r=".9"/>
+<circle cx="90.72" cy="42.56" r=".9"/>
+<circle cx="58.16" cy="40.01" r=".9"/>
+<circle cx="38.1" cy="44.25" r=".9"/>
+</g>
+</svg>

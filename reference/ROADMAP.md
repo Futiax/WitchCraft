@@ -1,168 +1,168 @@
-# Roadmap — Witch Atelier (Refonte & Support Create: Aeronautics)
+# Roadmap — Witch Atelier (Rework & Create: Aeronautics Support)
 
-Document de référence regroupant la vision, les règles de magie adaptées à Minecraft, l'inventaire de la base d'inspiration (`inspiration/`), et la feuille de route par jalons.
+Reference document gathering the vision, the rules of magic adapted to Minecraft, the inventory of the inspiration base (`inspiration/`), and the roadmap by milestone.
 
-État au 26 décembre 2026 : version **0.2.25**. Une case cochée veut dire que le code est en place ; ce qui reste à regarder en jeu est listé dans « À vérifier en jeu ».
-
----
-
-## 1. Vision & Piliers du Mod
-
-* **Cible technique** : Minecraft **26.4.1** / **NeoForge** (**Java 25**, Vulkan par défaut avec fallback OpenGL — zéro appel OpenGL brut), structuré en **2 couches** (`core` Java pur sans dépendance Minecraft + adaptateur `mc` NeoForge fin) et pensé dès le départ pour **Create** et **Create: Aeronautics** en Jalon Final.
-* **Philosophie** : une magie **100 % géométrique, littérale et matérielle** (pas de mana, pas d'intention magique cachée), fidèle à *Witch Hat Atelier* mais adaptée nativement à la grille voxel de Minecraft.
-* **Les 4 piliers de gameplay** :
-  1. **Anneaux ronds ou carrés** : un anneau fermé, de 12 pixels à 8 blocs de large, sur un sol, un mur, un plafond ou une coque de vaisseau.
-  2. **Couche parallèle d'encre (« paradimension » dans la surface du bloc)** : on dessine *sur la face* de n'importe quel bloc solide (`32×32` pixels par face) sans remplacer le bloc ni occuper l'air adjacent (contrairement à la craie d'Occultism ou à la Redstone).
-  3. **Précision du geste continu** : le *drag* à la souris est évalué en coordonnées flottantes `(u, v)` même si le rendu est sur grille, donnant un vrai score de précision calligraphique (`0–100`).
-  4. **Maîtrise progressive** :
-     * **Paliers par symbole** : un tracé assez précis passe un palier (`50 % → 75 % → 87,5 % → 93,75 % → 96,875 %`).
-     * **Tracé automatique** : chaque bon tracé à la main rend l'auto-tracé plus rapide et plus complet, selon `A · (1 − exp(−n/τ))`, une limite approchée sans jamais être atteinte. Il reste toujours visible, jamais instantané.
+Status on 26 December 2026: version **0.2.25**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
 
 ---
 
-## 2. Règles du Système de Magie (Spécification Moteur)
+## 1. Vision & Pillars of the Mod
 
-### 2.1 Anatomie d'un glyphe
-1. **Cadre fermé (anneau rond ou carré)** : interrupteur ON/OFF. Tant qu'il manque un trait/bloc, le sort est inactif. Un **cadre vide fermé** déclenche une décharge/explosion brute.
-2. **Sigil (Cœur)** : définit l'élément ou le phénomène.
-   * **Tétrade primaire** : Feu, Eau, Terre, Vent.
-   * **Éléments / phénomènes additionnels** : Lumière, Son, Temps, *Windowway* (portail), *Billow* (nuage), etc.
-   * Le **ratio de taille Sigil / Cadre** contrôle l'intensité de base.
-3. **Signes (Modificateurs — 4 familles)** :
-   * **Directionnels** *(symétrie bilatérale)* : dictent vecteur/axe, angle, portée/longueur et s'inversent (*Colonne*, *Attraction/Répulsion*, *Ligne de mire*, *Lévitation*...).
-   * **Semi-Directionnels** *(inversables)* : l'inversion produit l'effet opposé ; la taille règle l'intensité (*Écrasement ↔ Réassemblage*, *Renforcement*, *Agrandissement*, *Convergence ↔ Dispersion*, *Pluie*...).
-   * **Non-Directionnels** *(symétrie radiale)* : identiques quelle que soit la rotation (*Stabilité*, *Plans de niveau*, *Flottement*...).
-   * **Fonctionnels / Structurels & Asymétriques** : *Solidification*, *Enveloppement*, *Partition*, *Entrave*, *Répétition*, *Marionnettes dansantes*...
-
-### 2.2 Lois d'assemblage avancées
-* **Symétrie bilatérale = Stabilité** (un sceau déséquilibré dévie, un sceau bâclé est plus faible : de 40 à 100 % de sa puissance, pleine à partir de 95 % de précision).
-* **Annulation par inversion** : deux sorts identiques dont l'un a ses signes inversés s'annulent.
-* **Cadres imbriqués (*Nested Seals*)** : le cadre interne ne s'active que si le cadre externe est aussi fermé (porte logique `ET`).
-* **Sceaux reliés (*Linked Spells*)** : des traits d'encre reliant plusieurs petits cadres cumulent leur puissance ou partagent un déclencheur.
-* **Bascule mécanique (*Spell Toggling / Split Frame*)** : couper un cadre entre deux pièces mobiles (piston, *gantry*, *bearing* Create) allume/éteint le sort physiquement.
-* **Encre d'argent** : tracer consomme de la vraie encre, proportionnellement à la surface. Un sort dure tant que son anneau est entier (l'usure à l'usage a été retirée en 0.2.11).
+* **Technical target**: Minecraft **26.4.1** / **NeoForge** (**Java 25**, Vulkan by default with an OpenGL fallback — no raw OpenGL call), structured in **2 layers** (`core`, pure Java without any Minecraft dependency + a thin NeoForge `mc` adapter) and designed from the start for **Create** and **Create: Aeronautics** as the Final Milestone.
+* **Philosophy**: a magic that is **100% geometric, literal and material** (no mana, no hidden magical intent), faithful to *Witch Hat Atelier* but natively adapted to Minecraft's voxel grid.
+* **The 4 gameplay pillars**:
+  1. **Round or square rings**: a closed ring, from 12 pixels to 8 blocks wide, on a floor, a wall, a ceiling or the hull of a ship.
+  2. **Parallel ink layer (a "paradimension" within the block's surface)**: you draw *on the face* of any solid block (`32×32` pixels per face) without replacing the block or occupying the air next to it (unlike Occultism's chalk or Redstone).
+  3. **Precision of the continuous gesture**: the mouse *drag* is evaluated in floating-point `(u, v)` coordinates even though the rendering is on a grid, which gives a true calligraphic precision score (`0–100`).
+  4. **Progressive mastery**:
+     * **Tiers per symbol**: a precise enough drawing passes a tier (`50% → 75% → 87.5% → 93.75% → 96.875%`).
+     * **Automatic drawing**: each good drawing made by hand makes automatic drawing faster and more complete, following `A · (1 − exp(−n/τ))`, a limit that is approached but never reached. It always stays visible, never instantaneous.
 
 ---
 
-## 3. Ce qui existe dans `inspiration/` (Inventaire de référence)
+## 2. Rules of the Magic System (Engine Specification)
 
-L'ébauche récupérée dans `inspiration/` (NeoForge 1.21.1) contient déjà des pistes utiles à étudier ou remplacer :
-* **Cycle Arbre d'Argent** : `SilverwoodLog`, `SilverwoodLeaves`, `SilverwoodSapling`, branches jeunes/matures, `SilverwoodSeed` (+ effet parasite `SilverwoodParasiteMobEffect`), `SilverwoodKnife`, `SilverwoodFiber`, `SilverwoodTwig`, `EvaporationflaskBlock`, `MagicInkItem`, `CreativeInkItem`.
-* **Écriture & Carnet (ébauche)** : `MagicPenItem`, `DrawingDataItem`, `MagicPageItemItem`, `MagicGuideItem`, `CanvasGUIScreen`, `MagicGuideGUIScreen`, paquets réseau pour tourner/arracher une page.
-* **Moteur de sorts (ébauche)** : `SpellEngine.java` sur une grille fixe `17×17` avec zone centrale + 4 zones cardinales (sera entièrement remplacé par notre moteur topologique + couche parallèle d'encre).
-* **Objets & Portails** : `SylphShoesItem` (bottes volantes), blocs de cadres (`WoodFrameBlock`, `StoneFrameBlock`, symboles cercle/carré/triangle/losange), dimension `SilentCity` et système de portails (`PortalManager`, `PortalScanner`).
+### 2.1 Anatomy of a glyph
+1. **Closed frame (round or square ring)**: ON/OFF switch. As long as a stroke/block is missing, the spell is inactive. An **empty closed frame** triggers a raw discharge/explosion.
+2. **Sigil (Core)**: defines the element or phenomenon.
+   * **Primary tetrad**: Fire, Water, Earth, Wind.
+   * **Additional elements / phenomena**: Light, Sound, Time, *Windowway* (portal), *Billow* (cloud), etc.
+   * The **Sigil / Frame size ratio** controls the base intensity.
+3. **Signs (Modifiers — 4 families)**:
+   * **Directional** *(bilateral symmetry)*: dictate vector/axis, angle, range/length, and can be reversed (*Column*, *Attraction/Repulsion*, *Line of sight*, *Levitation*...).
+   * **Semi-Directional** *(reversible)*: reversing them produces the opposite effect; size sets the intensity (*Crushing ↔ Reassembly*, *Strengthening*, *Enlargement*, *Convergence ↔ Dispersion*, *Rain*...).
+   * **Non-Directional** *(radial symmetry)*: identical whatever the rotation (*Stability*, *Level planes*, *Floating*...).
+   * **Functional / Structural & Asymmetric**: *Solidification*, *Envelopment*, *Partition*, *Binding*, *Repetition*, *Dancing Puppets*...
+
+### 2.2 Advanced assembly laws
+* **Bilateral symmetry = Stability** (an unbalanced seal drifts, a sloppy seal is weaker: from 40 to 100% of its power, full from 95% precision).
+* **Cancellation by inversion**: two identical spells, one of which has its signs reversed, cancel each other out.
+* **Nested Seals**: the inner frame only activates if the outer frame is closed as well (an `AND` logic gate).
+* **Linked Spells**: ink strokes linking several small frames add up their power or share a trigger.
+* **Mechanical toggling (*Spell Toggling / Split Frame*)**: splitting a frame between two moving parts (piston, Create *gantry*, *bearing*) physically turns the spell on/off.
+* **Silver ink**: drawing consumes real ink, in proportion to the surface. A spell lasts as long as its ring is whole (wear through use was removed in 0.2.11).
 
 ---
 
-## 4. Feuille de Route (Jalons de Développement)
+## 3. What Exists in `inspiration/` (Reference Inventory)
 
-### Jalon 0 — Préparation, Références & Prérequis Matériels *(Terminé)*
-- [x] Archiver le mod d'inspiration dans `inspiration/`.
-- [x] Créer `reference/` avec cette roadmap.
-- [x] Récupérer les images des Sigils et Signes du wiki, les vectoriser en SVG et les classer par catégorie dans [`reference/symboles/`](./symboles/INDEX.md) (83 symboles vectorisés + 12 diagrammes).
-- [x] Initialiser le nouveau squelette **NeoForge 26.4.1 (Java 25)** propre à la racine du dépôt (`core/` + `mc/`) et réimplémenter proprement les prérequis matériels de `inspiration/` (Arbre d'Argent, graine parasite, couteau/fibres/rameaux, flacon d'évaporation, encrier, encres et pinceau).
-- [x] Créer la bibliothèque autonome **`diorama/`** (tutoriels 3D interactifs type Ponder en Vulkan natif 26.4.1) et y enregistrer les 3 premières scènes de tutoriel Witch Atelier (Arbre d'Argent, Flacon d'évaporation, Encrier).
+The draft retrieved in `inspiration/` (NeoForge 1.21.1) already contains useful leads to study or replace:
+* **Silver Tree cycle**: `SilverwoodLog`, `SilverwoodLeaves`, `SilverwoodSapling`, young/mature branches, `SilverwoodSeed` (+ parasitic effect `SilverwoodParasiteMobEffect`), `SilverwoodKnife`, `SilverwoodFiber`, `SilverwoodTwig`, `EvaporationflaskBlock`, `MagicInkItem`, `CreativeInkItem`.
+* **Writing & Notebook (draft)**: `MagicPenItem`, `DrawingDataItem`, `MagicPageItemItem`, `MagicGuideItem`, `CanvasGUIScreen`, `MagicGuideGUIScreen`, network packets to turn/tear out a page.
+* **Spell engine (draft)**: `SpellEngine.java` on a fixed `17×17` grid with a central zone + 4 cardinal zones (to be entirely replaced by our topological engine + parallel ink layer).
+* **Items & Portals**: `SylphShoesItem` (flying boots), frame blocks (`WoodFrameBlock`, `StoneFrameBlock`, circle/square/triangle/diamond symbols), `SilentCity` dimension and portal system (`PortalManager`, `PortalScanner`).
 
-### Jalon 1 — Couche Parallèle d'Encre (« Paradimension ») *(Terminé)*
-- [x] `ChunkInkData` attaché au `LevelChunk`, sauvegardé et synchronisé client/serveur.
-- [x] Modèle de données par face `(BlockPos, Direction)` : grille `32×32` pixels et précision du tracé (la case « gravé » existe, mais rien ne l'utilise encore, voir Jalon 4).
-- [x] Rendu de l'encre sur la face, sans hitbox, sur plusieurs blocs.
-- [x] **Pinceau**, sur les touches configurables du jeu :
-  - **Action principale** : trace à la volée sans casser le bloc ; consommation d'encre proportionnelle, et gomme.
-  - **Action secondaire** : **Mode Focus**, caméra à plat sur la face, joueur accroupi si le dessin est au sol, zoom à la molette.
-- [x] L'encre suit son bloc poussé ou tiré par un piston, et disparaît avec lui.
+---
 
-### Jalon 2 — Reconnaissance de Geste & Compilateur de Cadres *(Terminé)*
-- [x] Évaluation continue du geste en coordonnées flottantes `(u, v)` → score `0–100`.
-- [x] Détecteur multi-blocs : anneaux ronds ou carrés, cadres imbriqués, cadres reliés, cadre vide (décharge).
-- [x] Réaction aux changements de blocs (cassage, piston).
-- [x] Reconnaissance des sigils et des signes (angle, taille, inversion, équilibre).
-- [x] Exécution des sorts : tétrade, lumière et signes de base, puis tous les autres symboles (voir « Magie »).
+## 4. Roadmap (Development Milestones)
 
-### Jalon 3 — Codex, Maîtrise & Tracé automatique
-- [x] **Codex** : un objet qui réunit les symboles connus et leur maîtrise ; les symboles se découvrent dans les livres des îles.
-- [x] **Glisser-déposer avec aperçu** depuis le codex : molette pour zoomer, Ctrl + molette pour tourner, Alt + molette pour la taille, rayon réglable pour l'anneau.
-- [x] **Auto-tracé animé**, qui s'arrête si le joueur s'éloigne, range son pinceau ou manque d'encre.
-- [x] Commandes de maîtrise complète, de tracé des sorts du wiki et de comparaison (`/atelier`).
-- [x] **Pages de sorts complets** (0.2.13) : « Garder ce sceau » recopie dans le Codex le dernier anneau fermé (douze au plus, chapitre VII) ; il se glisse comme un symbole et suit sa propre courbe de maîtrise. L'anneau est tracé en dernier : un dessin inachevé ne part pas.
-- [x] **Parchemins pré-dessinés** (0.2.13) : une page se copie (papier et encre) ou s'arrache ; le parchemin se pose sur une face, anneau ouvert en bas, ou se lit pour rejoindre le Codex d'un autre joueur.
+### Milestone 0 — Preparation, References & Material Prerequisites *(Done)*
+- [x] Archive the inspiration mod in `inspiration/`.
+- [x] Create `reference/` with this roadmap.
+- [x] Retrieve the images of the Sigils and Signs from the wiki, vectorise them as SVG and sort them by category in [`reference/symboles/`](./symboles/INDEX.md) (83 vectorised symbols + 12 diagrams).
+- [x] Initialise the new clean **NeoForge 26.4.1 (Java 25)** skeleton at the root of the repository (`core/` + `mc/`) and cleanly reimplement the material prerequisites of `inspiration/` (Silver Tree, parasitic seed, knife/fibres/twigs, evaporation flask, inkwell, inks and brush).
+- [x] Create the standalone **`diorama/`** library (interactive Ponder-like 3D tutorials in native Vulkan 26.4.1) and register the first 3 Witch Atelier tutorial scenes in it (Silver Tree, Evaporation Flask, Inkwell).
 
-### Magie — Contenu et règles (versions 0.2.x)
-- [x] **Codex en chapitres** (0.2.0) : divagations, leçons, puis deux pages par symbole avec scènes 3D (`diorama`) ; les pages trouvées sur les îles s'ajoutent au livre.
-- [x] **Tous les symboles ont un effet** (0.2.1) : épée, houle, guide, appel, pont, portes, les 14 sigils décoratifs et les 19 derniers signes. Seul le sigil de l'Oubli reste sans effet, volontairement.
-- [x] **Recettes du codex** (0.2.2) : douze sceaux utiles, avec leur dessin à copier, leurs symboles et leur scène ; une recette s'ouvre quand tous ses symboles sont connus.
-- [x] **Magie avancée** (0.2.3) : sceaux imbriqués (l'intérieur attend que l'anneau extérieur soit fermé), sorts contraires qui s'annulent, et chapitre VI du codex avec l'anneau coupé en deux.
-- [x] **Relecture avec le wiki** (0.2.4) : sceaux reliés par un trait (plus forts ensemble), signes ou second sort entre deux anneaux, colonne déséquilibrée qui penche du côté le plus chargé.
-- [x] **Plus de soins** (0.2.5) : comme dans le wiki, la magie ne soigne pas les vivants. La purification nettoie la pierre moussue ou infestée et les patates empoisonnées, la fleur fait seulement pousser les plantes, la recette « Infirmerie » est retirée.
-- [x] **Références du wiki** (0.2.6) : sigils d'animaux retirés, 36 sorts du wiki à tracer (`/atelier spell`) et à comparer au modèle (`/atelier bench`), rotation des symboles par tiers, quarts… jusqu'aux douzièmes de tour.
-- [x] **Terre et bottes** (0.2.7) : colonnes inversées (jet montant, mur de vent, éclats de glace), sorts de terre tirés du bloc derrière le sceau, broyage par étapes (pierre, gravier, sable), sceau dessiné sous des bottes et touche pour joindre les pieds.
-- [x] **Souffle des bottes** (0.2.8, scène du codex en 0.2.9) : le sort sous les semelles souffle à l'opposé du mouvement, et pousse ce qui se trouve dessous.
-- [x] **Vol sans ailes** (0.2.11, remplace le vol penché de la 0.2.10) : en l'air avec un sceau sous les pieds, avancer passe au vol des élytres, sans portance ; la poussée suit l'axe du corps, avec ou sans vraies élytres.
-- [x] **Plus d'usure** (0.2.11) : un sort dure tant que son anneau est entier et reprend au rechargement du monde ; la précision règle sa puissance.
-- [x] **Répétition** (0.2.11) : autour du sceau, les blocs cassés reviennent sans rien donner et les objets abîmés posés au sol se réparent.
-- [x] **Sorts devant le verre, l'eau et les nuages** (0.2.12) : les cubes des sorts ne sont plus recouverts par ce qui est derrière eux.
-- [x] **Quatre effets du wiki** (0.2.13) : ruban de terre (Terre et étirement), sol soulevé (Terre, colonnes et stabilité), agrandir (sigil Sélection et expansion) et rétrécir (Répétition et expansion).
-- [x] **Règles déduites des sorts connus** (0.2.14) : les effets viennent des signes, de leur place et de leur sens, et non plus de combinaisons codées à part. Détail dans [SORTS.md](SORTS.md).
-- [x] **Signe porté autour du sigil** (0.2.14) : Stretch, Expansion, Rain, Holding et Dancing Puppets se lisent aussi autour du sigil. Expansion tournée d'un demi-tour se trace coins vers le milieu, et rétrécit.
-- [x] **Alignement sur la [bible](Bible_of_spelling.md)** (0.2.15) : la poussée part là où pointent les signes, Stretch et Coil n'agissent que sur ce qui est solide (et la lumière pour Stretch), Convergence rapetisse la boule, des signes Levitation longs la portent plus haut, Rain retourné abrite de la pluie.
-- [ ] **Écart restant de `/atelier bench`** (86 effets sur 87) : *borrowshade*, dont le sigil Concealment n'est pas encore un élément.
-- [ ] **Règles non appliquées** : sceaux sans sigil, sigils qui donnent leur silhouette à la matière.
-- [ ] **Encre de Lune Azurée** : lui trouver un rôle, elle annonce encore qu'elle prolonge les sceaux alors que l'usure n'existe plus.
-- [ ] **Rendu restant** : halos des sorts recouverts par le verre et les nuages, encre dessinée sur du verre teinté.
+### Milestone 1 — Parallel Ink Layer ("Paradimension") *(Done)*
+- [x] `ChunkInkData` attached to the `LevelChunk`, saved and synchronised between client and server.
+- [x] Data model per face `(BlockPos, Direction)`: `32×32` pixel grid and drawing precision (the "engraved" flag exists, but nothing uses it yet, see Milestone 4).
+- [x] Rendering of the ink on the face, without a hitbox, across several blocks.
+- [x] **Brush**, on the game's configurable keys:
+  - **Primary action**: draws on the fly without breaking the block; proportional ink consumption, and an eraser.
+  - **Secondary action**: **Focus Mode**, camera flat above the face, player crouching if the drawing is on the floor, zoom with the wheel.
+- [x] The ink follows its block when a piston pushes or pulls it, and disappears with it.
 
-### À vérifier en jeu
-Rien de ceci n'a pu être regardé par les tests automatiques, qui tournent côté serveur.
-- [ ] Vol en 0.2.11 : décollage, tenue de l'altitude, direction avec de vraies élytres.
-- [ ] Écrans en 0.2.13 : chapitre VII (nom, copie, page arrachée), bouton « Garder ce sceau », sceau complet que l'on fait glisser, scènes agrandir et rétrécir.
-- [ ] Rendu en 0.2.14 : ruban de glace ou de lumière, traits de Piercing, jet en pointe ; bottes à un seul Levitation, qui poussent là où le signe pointe (0.2.15).
-- [ ] Rendu en 0.2.20 : boule inclinée avec une seule Levitation, tige courte de Holding + Columns, sens des tourbillons, démonstration « Face à face » du codex.
-- [ ] Rendu en 0.2.15 : abri de pluie (pluie coupée, gouttes sur le dôme), petite boule avec Convergence.
-- [ ] Rendu en 0.2.12 : sort devant une vitre teintée, de l'eau et des nuages.
+### Milestone 2 — Gesture Recognition & Frame Compiler *(Done)*
+- [x] Continuous evaluation of the gesture in floating-point `(u, v)` coordinates → score `0–100`.
+- [x] Multi-block detector: round or square rings, nested frames, linked frames, empty frame (discharge).
+- [x] Reaction to block changes (breaking, piston).
+- [x] Recognition of sigils and signs (angle, size, inversion, balance).
+- [x] Spell execution: tetrad, light and basic signs, then all the other symbols (see "Magic").
 
-### Jalon 4 — Extensions Encre d'Argent, Gravure & Artéfacts
-- [ ] Étendre la chaîne de l'**Arbre d'Argent** (*Silverwood*) avec la compatibilité fluides Create (bassins, mélangeurs, tuyaux) et la génération de structures/bosquets.
-- [ ] **Gravure incrustée** (burin + encre + fixation thermique) pour rendre les glyphes résistants à l'eau sur les machines/vaisseaux.
-- [ ] Artéfacts canoniques : **Bottes de Sylphe** (le cercle scindé marche sous toutes les bottes, reste l'objet dédié), **Anneaux de lien**, **Fenêtres-passages (*Windowways*)**, **Bâtons / baguettes**.
+### Milestone 3 — Codex, Mastery & Automatic Drawing
+- [x] **Codex**: an item that gathers the known symbols and their mastery; symbols are discovered in the books of the islands.
+- [x] **Drag and drop with preview** from the codex: wheel to zoom, Ctrl + wheel to rotate, Alt + wheel for the size, adjustable radius for the ring.
+- [x] **Animated automatic drawing**, which stops if the player walks away, puts the brush away or runs out of ink.
+- [x] Commands for full mastery, for drawing the wiki's spells and for comparison (`/atelier`).
+- [x] **Complete spell pages** (0.2.13): "Keep this seal" copies the last closed ring into the Codex (twelve at most, chapter VII); it is dragged like a symbol and follows its own mastery curve. The ring is drawn last: an unfinished drawing does not go off.
+- [x] **Pre-drawn scrolls** (0.2.13): a page can be copied (paper and ink) or torn out; the scroll is placed on a face, with its ring open at the bottom, or read to join another player's Codex.
 
-### Jalons Intermédiaires *(À compléter au fil du développement)*
-- [x] **Habitants des îles** : tous sont des mages, sauf les marchands et les infirmiers ; ils poursuivent ceux qui volent chez eux.
-- [x] **Relecture face à la bible** (0.2.20) : force, lumière, inclinaison, tourbillons, régions, Selection, Diamond, Strengthening et anneau tremblé suivent ses règles ; les blocs créés par un sort ne donnent plus rien et disparaissent même après un plantage.
-- [x] **Crushing inversé** (0.2.21) : ce qu'un sort a broyé reprend sa forme d'origine, tant que le sort dure.
-- [x] **Concealment et sceaux sans sigil** (0.2.22) : Concealment marche au centre (Borrowshade) ; sans sigil, les signes agissent sur ce qui porte le sceau.
-- [x] **Silhouettes** (0.2.23) : une fleur dessinée avec un autre sigil donne sa forme à la matière (Rose d'eau, Fleurs de lumière).
-- [x] **Décrafter** (0.2.24) : posé sur un Crushing inversé, un objet redevient ses matériaux, selon son usure ; ce qui est enchanté, nommé ou rempli n'est pas touché.
-- [x] **Décrafter les blocs** (0.2.25) : même chose pour les blocs fabriqués, sur le sceau et derrière lui ; ceux du terrain (étiquette `witch_atelier:natural`) sont épargnés.
-- [ ] **Écarts restants avec la bible** : limites de cible par silhouette (règle 13), qui demandent les sigils d'animaux retirés.
-- [x] **Skins des mages** (0.2.16) : chaque mage porte le skin d'un joueur, tiré d'une liste de 221 identifiants (`mage_skins.txt`).
-- [x] **Atelier en forêt** : une petite maison de sorcier isolée, avec son jardin d'Arbres d'Argent.
-- [ ] **Capacités des mages** : leur donner de vrais sorts, pour l'instant ils frappent.
-- [x] **Villes-Îles de Mages (*Mage Towns*), Boutique 3 étages & Métier Marchand d'Atelier** :
-  - Structure `witch_atelier:mage_town` (type `witch_atelier:mage_island`, générée par le code) : une île dans les océans, avec sa tour centrale, ses maisons et une zone qui repousse les monstres.
-  - Boutique de mages 3 étages (`starry_shop.nbt`, inspirée de *The Starry Sword*) organisée autour d'un grand Arbre d'Argent central sous verrière étoilée, avec encriers, flacons d'évaporation, coffres de loot et nouveau métier villageois **Marchand d'Atelier** (`atelier_merchant`, 5 niveaux de trocs data-driven).
-- *(Autres fonctionnalités à ajouter avant les chantiers finaux : nouveaux sigils/signes, quêtes/progression, équilibrage, etc.)*
+### Magic — Content and rules (versions 0.2.x)
+- [x] **Codex in chapters** (0.2.0): musings, lessons, then two pages per symbol with 3D scenes (`diorama`); the pages found on the islands are added to the book.
+- [x] **Every symbol has an effect** (0.2.1): sword, swell, guide, calling, bridge, doors, the 14 decorative sigils and the last 19 signs. Only the Obliviation sigil remains without an effect, on purpose.
+- [x] **Codex recipes** (0.2.2): twelve useful seals, with their drawing to copy, their symbols and their scene; a recipe opens once all its symbols are known.
+- [x] **Advanced magic** (0.2.3): nested seals (the inner one waits for the outer ring to be closed), opposite spells that cancel out, and chapter VI of the codex with the ring cut in two.
+- [x] **Review against the wiki** (0.2.4): seals linked by a stroke (stronger together), signs or a second spell between two rings, an unbalanced column that leans towards its heavier side.
+- [x] **No more healing** (0.2.5): as in the wiki, magic does not heal the living. Purification cleans mossy or infested stone and poisonous potatoes, the flower only makes plants grow, and the "Infirmary" recipe is removed.
+- [x] **Wiki references** (0.2.6): animal sigils removed, 36 spells from the wiki to draw (`/atelier spell`) and to compare with the model (`/atelier bench`), symbol rotation by thirds, quarters… up to twelfths of a turn.
+- [x] **Earth and boots** (0.2.7): reversed columns (rising jet, wind wall, ice shards), earth spells taken from the block behind the seal, crushing in steps (stone, gravel, sand), a seal drawn under boots and a key to bring the feet together.
+- [x] **Breath of the boots** (0.2.8, codex scene in 0.2.9): the spell under the soles blows opposite to the movement, and pushes what is below.
+- [x] **Flight without wings** (0.2.11, replaces the tilted flight of 0.2.10): in the air with a seal under the feet, moving forward switches to elytra flight, without lift; the thrust follows the axis of the body, with or without real elytra.
+- [x] **No more wear** (0.2.11): a spell lasts as long as its ring is whole and resumes when the world is reloaded; precision sets its power.
+- [x] **Repetition** (0.2.11): around the seal, broken blocks come back without dropping anything and damaged items lying on the ground are repaired.
+- [x] **Spells in front of glass, water and clouds** (0.2.12): the cubes of the spells are no longer covered by what is behind them.
+- [x] **Four effects from the wiki** (0.2.13): earth ribbon (Earth and Stretch), raised ground (Earth, Columns and Stability), enlarge (Selection sigil and Expansion) and shrink (Repetition and Expansion).
+- [x] **Rules deduced from known spells** (0.2.14): the effects come from the signs, their place and their direction, and no longer from separately coded combinations. Details in [SORTS.md](SORTS.md).
+- [x] **Sign worn around the sigil** (0.2.14): Stretch, Expansion, Rain, Holding and Dancing Puppets are also read around the sigil. Expansion turned by half a turn is drawn with its corners towards the middle, and shrinks.
+- [x] **Alignment with the [bible](Bible_of_spelling.md)** (0.2.15): the thrust goes where the signs point, Stretch and Coil only act on what is solid (and on light for Stretch), Convergence shrinks the ball, long Levitation signs carry it higher, reversed Rain shelters from the rain.
+- [ ] **Remaining gap in `/atelier bench`** (86 effects out of 87): *borrowshade*, whose Concealment sigil is not an element yet.
+- [ ] **Rules not applied**: seals without a sigil, sigils that give their silhouette to matter.
+- [ ] **Azure Moon Ink**: find it a role; it still claims to extend seals although wear no longer exists.
+- [ ] **Remaining rendering**: spell halos covered by glass and clouds, ink drawn on stained glass.
 
-### Jalon 5 — Physique simplifiée plus réaliste *(à terminer avant Create: Aeronautics)*
-Chaque sort est déjà résumé en quelques grandeurs (`core/magic/spell/Influence` : force, température, humidité, charge, lumière, poids, pureté), mais elles s'appliquent d'un coup, avec des durées réglées à part. Idée : une physique « d'avant Einstein », où tout suit une équation différentielle du premier ordre, `dX/dt = (X_sort − X) / τ`.
-- [ ] Loi commune du premier ordre dans `core` (Java pur), avec un `τ` par matière (court pour un steak, long pour la pierre ou la netherite).
-- [ ] **Température propre à chaque cible** (bloc, objet, créature, pièce d'armure) : elle tend vers celle du sort, puis revient à l'ambiante. Elle remplace les durées de cuisson et de fonte actuelles ; les seuils restent.
-- [ ] **Humidité** : on se mouille, puis on sèche ; être mouillé accélère le refroidissement et conduit la foudre.
-- [ ] **Poussée** : force contre frottement, donc une vitesse limite qui dépend de la puissance du sort et de la cible.
-- [ ] **Sorts combinés** : plusieurs sorts sur une même cible s'additionnent (Feu + Gel → équilibre entre les deux).
-- [ ] Ne suivre que ce qui a été touché, et l'oublier une fois revenu à l'ambiante (coût de calcul).
-- [ ] Exprimer la force des sorts indépendamment de la cible, pour que `PhysicsForceBridge` puisse la transmettre telle quelle à un vaisseau.
+### To check in game
+None of this could be looked at by the automatic tests, which run on the server side.
+- [ ] Flight in 0.2.11: take-off, holding altitude, steering with real elytra.
+- [ ] Screens in 0.2.13: chapter VII (name, copy, torn page), "Keep this seal" button, dragging a complete seal, enlarge and shrink scenes.
+- [ ] Rendering in 0.2.14: ribbon of ice or light, Piercing streaks, pointed jet; boots with a single Levitation, which push where the sign points (0.2.15).
+- [ ] Rendering in 0.2.20: ball tilted with a single Levitation, short stem of Holding + Columns, direction of the whirlwinds, the codex's "Face to face" demonstration.
+- [ ] Rendering in 0.2.15: rain shelter (rain cut off, drops on the dome), small ball with Convergence.
+- [ ] Rendering in 0.2.12: a spell in front of stained glass, water and clouds.
 
-### À faire plus tard (Jalon Final) — Create: Aeronautics & Magie Interdite
-#### Intégration Create & Create: Aeronautics
-*Prérequis : Jalon 5 (physique simplifiée).*
-- [ ] Couche d'abstraction physique (`PhysicsForceBridge`) découplant les sorts du moteur physique (vanilla / Create contraptions / **Create: Aeronautics** *subworlds* Sable).
-- [ ] Support des **blocs mobiles** : transfert des calques d'encre lors de l'assemblage d'un vaisseau ou du mouvement d'un *gantry* / *bearing* (déjà fait pour les pistons).
-- [ ] **Sorts aéronautiques clés** :
-  - *Flottement* → réduction/annulation de gravité locale sur le vaisseau.
-  - *Lévitation* → sustentation orientée.
-  - *Stabilité / Plans de niveau* → gyroscope magique anti-roulis/tangage.
-  - *Vent + Colonne* → propulseurs vectoriels (poussée proportionnelle à la taille du cadre, orientée dans le repère tourné du vaisseau).
-  - *Eau/Air + Enveloppement* → bulle d'air sous-marine (*Bubble Carriage*) ou bouclier de coque.
-- [ ] **Logistique Create** : ré-encrage automatique de glyphes via tuyaux/buses d'encre d'argent, interrupteurs mécaniques par *Split Frame* (un piston ferme ou ouvre un côté du carré).
+### Milestone 4 — Silver Ink Extensions, Engraving & Artefacts
+- [ ] Extend the **Silver Tree** chain (*Silverwood*) with Create fluid compatibility (basins, mixers, pipes) and structure/grove generation.
+- [ ] **Inlaid engraving** (chisel + ink + thermal fixing) to make glyphs water-resistant on machines/ships.
+- [ ] Canonical artefacts: **Sylph Shoes** (the split circle works under any boots, the dedicated item remains to be done), **Linking rings**, **Window passages (*Windowways*)**, **Staffs / wands**.
 
-#### Magie Interdite *(à définir ultérieurement)*
-- [ ] Conception et implémentation reportées à plus tard afin de rester fidèle à l'œuvre sans spoiler la suite de l'histoire.
+### Intermediate Milestones *(To be completed as development goes on)*
+- [x] **Inhabitants of the islands**: all of them are mages, except the merchants and the nurses; they chase those who steal from their homes.
+- [x] **Review against the bible** (0.2.20): force, light, tilt, whirlwinds, regions, Selection, Diamond, Strengthening and shaky rings follow its rules; blocks created by a spell no longer drop anything and disappear even after a crash.
+- [x] **Reversed Crushing** (0.2.21): what a spell has crushed takes back its original form, as long as the spell lasts.
+- [x] **Concealment and seals without a sigil** (0.2.22): Concealment works at the centre (Borrowshade); without a sigil, the signs act on whatever carries the seal.
+- [x] **Silhouettes** (0.2.23): a flower drawn with another sigil gives its shape to the matter (Water Rose, Flowers of Light).
+- [x] **Uncrafting** (0.2.24): placed on a reversed Crushing, an item turns back into its materials, depending on its wear; anything enchanted, named or filled is left alone.
+- [x] **Uncrafting blocks** (0.2.25): the same for crafted blocks, on the seal and behind it; those of the terrain (tag `witch_atelier:natural`) are spared.
+- [ ] **Remaining gaps with the bible**: target limits by silhouette (rule 13), which need the removed animal sigils.
+- [x] **Mage skins** (0.2.16): each mage wears a player's skin, taken from a list of 221 identifiers (`mage_skins.txt`).
+- [x] **Atelier in the forest**: a small, isolated witch's house, with its garden of Silver Trees.
+- [ ] **Mage abilities**: give them real spells; for now they hit.
+- [x] **Mage Island Towns (*Mage Towns*), 3-storey Shop & Atelier Merchant Profession**:
+  - `witch_atelier:mage_town` structure (type `witch_atelier:mage_island`, generated by code): an island in the oceans, with its central tower, its houses and an area that repels monsters.
+  - 3-storey mage shop (`starry_shop.nbt`, inspired by *The Starry Sword*) arranged around a large central Silver Tree under a starry glass roof, with inkwells, evaporation flasks, loot chests and a new villager profession, the **Atelier Merchant** (`atelier_merchant`, 5 levels of data-driven trades).
+- *(Other features to add before the final projects: new sigils/signs, quests/progression, balancing, etc.)*
+
+### Milestone 5 — Simplified but more realistic physics *(to be finished before Create: Aeronautics)*
+Each spell is already summed up in a few quantities (`core/magic/spell/Influence`: force, temperature, humidity, charge, light, weight, purity), but they apply all at once, with durations set separately. Idea: a "pre-Einstein" physics, where everything follows a first-order differential equation, `dX/dt = (X_spell − X) / τ`.
+- [ ] Common first-order law in `core` (pure Java), with one `τ` per material (short for a steak, long for stone or netherite).
+- [ ] **A temperature of its own for each target** (block, item, creature, armour piece): it tends towards that of the spell, then returns to ambient. It replaces the current cooking and melting durations; the thresholds remain.
+- [ ] **Humidity**: you get wet, then dry off; being wet speeds up cooling and conducts lightning.
+- [ ] **Thrust**: force against friction, hence a terminal speed that depends on the power of the spell and on the target.
+- [ ] **Combined spells**: several spells on the same target add up (Fire + Freezing → balance between the two).
+- [ ] Only track what has been touched, and forget it once it is back to ambient (computing cost).
+- [ ] Express the force of spells independently of the target, so that `PhysicsForceBridge` can pass it on to a ship as is.
+
+### To do later (Final Milestone) — Create: Aeronautics & Forbidden Magic
+#### Create & Create: Aeronautics integration
+*Prerequisite: Milestone 5 (simplified physics).*
+- [ ] Physics abstraction layer (`PhysicsForceBridge`) decoupling the spells from the physics engine (vanilla / Create contraptions / **Create: Aeronautics** Sable *subworlds*).
+- [ ] Support for **moving blocks**: transfer of the ink layers when a ship is assembled or a *gantry* / *bearing* moves (already done for pistons).
+- [ ] **Key aeronautical spells**:
+  - *Floating* → local gravity reduction/cancellation on the ship.
+  - *Levitation* → directed lift.
+  - *Stability / Level planes* → magical anti-roll/pitch gyroscope.
+  - *Wind + Column* → vectored thrusters (thrust proportional to the size of the frame, oriented in the rotated frame of reference of the ship).
+  - *Water/Air + Envelopment* → underwater air bubble (*Bubble Carriage*) or hull shield.
+- [ ] **Create logistics**: automatic re-inking of glyphs through silver ink pipes/nozzles, mechanical switches with a *Split Frame* (a piston closes or opens one side of the square).
+
+#### Forbidden Magic *(to be defined later)*
+- [ ] Design and implementation postponed, in order to stay faithful to the work without spoiling the rest of the story.

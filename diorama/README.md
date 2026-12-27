@@ -1,22 +1,22 @@
 # Diorama
 
-Bibliothèque autonome et légère de **tutoriels 3D interactifs** (inspirée de *Ponder*) conçue nativement pour **Minecraft 26.4.1 / NeoForge (Vulkan `PictureInPictureRenderer`, zéro OpenGL brut)**.
+A lightweight, standalone library of **interactive 3D tutorials** (inspired by *Ponder*), designed natively for **Minecraft 26.4.1 / NeoForge (Vulkan `PictureInPictureRenderer`, no raw OpenGL)**.
 
-## Fonctionnalités
-- **API fluide de timeline** (`DioramaScene.builder(id)`): placement/changement de blocs animé, items flottants, surbrillances 3D, bulles de texte projetées sur des coordonnées 3D et chapitres d'étapes.
-- **Rendu 3D Vulkan natif** (`PictureInPictureRenderer` + `SubmitNodeCollector`): affiche de vrais `BlockState` (y compris modèles Blockbench personnalisés), items et contours 3D.
-- **Lecteur interactif** (`DioramaScreen`): rotation orbitale à la souris, zoom molette, barre de timeline cliquable avec repères d'étapes, Lecture/Pause (`Espace`), Précédent/Suivant (`Flèches`), Rejouer (`R`).
-- **Déclencheur d'inventaire**: survoler n'importe quel item enregistré et maintenir la touche configurable (`W` par défaut) pour ouvrir son tutoriel 3D.
+## Features
+- **Fluent timeline API** (`DioramaScene.builder(id)`): animated block placement/changes, floating items, 3D highlights, text bubbles projected onto 3D coordinates, and step chapters.
+- **Native Vulkan 3D rendering** (`PictureInPictureRenderer` + `SubmitNodeCollector`): displays real `BlockState`s (including custom Blockbench models), items and 3D outlines.
+- **Interactive player** (`DioramaScreen`): orbital rotation with the mouse, wheel zoom, clickable timeline bar with step markers, Play/Pause (`Space`), Previous/Next (`Arrow keys`), Replay (`R`).
+- **Inventory trigger**: hover over any registered item and hold the configurable key (`W` by default) to open its 3D tutorial.
 
-## Exemple d'utilisation dans un mod NeoForge 26.4.1
+## Usage example in a NeoForge 26.4.1 mod
 ```java
-DioramaScene scene = DioramaScene.builder(Identifier.fromNamespaceAndPath("mon_mod", "demo"))
-        .title(Component.literal("Mon Tutoriel"))
+DioramaScene scene = DioramaScene.builder(Identifier.fromNamespaceAndPath("my_mod", "demo"))
+        .title(Component.literal("My Tutorial"))
         .icon(Items.CAMPFIRE)
         .basePlate(5, 5)
-        .step(Component.literal("Étape 1 : Source de chaleur"))
+        .step(Component.literal("Step 1: Heat source"))
         .setBlock(2, 1, 2, Blocks.CAMPFIRE.defaultBlockState())
-        .overlay(Component.literal("Placez un feu de camp"), 2.5, 1.8, 2.5, 60)
+        .overlay(Component.literal("Place a campfire"), 2.5, 1.8, 2.5, 60)
         .idle(70)
         .build();
 
