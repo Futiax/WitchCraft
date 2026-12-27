@@ -22,6 +22,7 @@ import com.witchatelier.mc.magic.spell.SealManager;
 import com.witchatelier.mc.world.entity.IslandResidents;
 import com.witchatelier.mc.world.entity.TheftEvents;
 import com.witchatelier.mc.registry.ModCreativeTabs;
+import com.witchatelier.mc.registry.ModGameEvents;
 import com.witchatelier.mc.registry.ModItems;
 import com.witchatelier.mc.registry.ModMobEffects;
 import com.witchatelier.mc.registry.ModStructures;
@@ -50,6 +51,7 @@ public final class WitchAtelierMod {
         ModDataComponents.DATA_COMPONENTS.register(modEventBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         ModAttachments.ATTACHMENTS.register(modEventBus);
+        ModGameEvents.GAME_EVENTS.register(modEventBus);
         ModMobEffects.MOB_EFFECTS.register(modEventBus);
         ModTreePlacers.TRUNK_PLACERS.register(modEventBus);
         ModTreePlacers.FOLIAGE_PLACERS.register(modEventBus);

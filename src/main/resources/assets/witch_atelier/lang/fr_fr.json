@@ -769,5 +769,8 @@
   "reference.witch_atelier.spell.flowers_of_light": "Fleurs de lumière",
   "reference.witch_atelier.check.shaped": "prend forme",
   "codex.witch_atelier.demo.unmake": "Décrafter",
-  "codex.witch_atelier.demo.unmake.text": "À l'envers, l'objet ou le bloc posé sur le sceau redevient ses matériaux."
+  "codex.witch_atelier.demo.unmake.text": "À l'envers, l'objet ou le bloc posé sur le sceau redevient ses matériaux.",
+  "codex.witch_atelier.advanced.sculk.title": "Ce qui écoute",
+  "codex.witch_atelier.advanced.sculk": "Tout en bas pousse le sculk, qui entend tout. Un sort qui démarre le fait frémir, comme quelqu'un qui se téléporte.\n\nUn capteur calibré distingue les bruits. Donne-lui un signal de 14 par derrière : il ne répond plus qu'à la magie.",
+  "codex.witch_atelier.advanced.sculk.right": "Un sceau peut donc ouvrir une porte, ou te prévenir que quelqu'un dessine tout près.\n\nLa laine l'étouffe, comme les pas. Penses-y : en bas, autre chose écoute. Et ça ne frappe pas avant d'entrer."
 }

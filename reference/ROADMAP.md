@@ -2,7 +2,7 @@
 
 Reference document gathering the vision, the rules of magic adapted to Minecraft, the inventory of the inspiration base (`inspiration/`), and the roadmap by milestone.
 
-Status on 27 December 2026: version **0.2.26**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
+Status on 27 December 2026: version **0.2.27**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
 
 ---
 
@@ -105,8 +105,6 @@ The draft retrieved in `inspiration/` (NeoForge 1.21.1) already contains useful 
 - [x] **Rules deduced from known spells** (0.2.14): the effects come from the signs, their place and their direction, and no longer from separately coded combinations. Details in [SORTS.md](SORTS.md).
 - [x] **Sign worn around the sigil** (0.2.14): Stretch, Expansion, Rain, Holding and Dancing Puppets are also read around the sigil. Expansion turned by half a turn is drawn with its corners towards the middle, and shrinks.
 - [x] **Alignment with the [bible](Bible_of_spelling.md)** (0.2.15): the thrust goes where the signs point, Stretch and Coil only act on what is solid (and on light for Stretch), Convergence shrinks the ball, long Levitation signs carry it higher, reversed Rain shelters from the rain.
-- [ ] **Remaining gap in `/atelier bench`** (86 effects out of 87): *borrowshade*, whose Concealment sigil is not an element yet.
-- [ ] **Rules not applied**: seals without a sigil, sigils that give their silhouette to matter.
 - [ ] **Azure Moon Ink**: find it a role; it still claims to extend seals although wear no longer exists.
 - [ ] **Remaining rendering**: spell halos covered by glass and clouds, ink drawn on stained glass.
 
@@ -134,6 +132,7 @@ None of this could be looked at by the automatic tests, which run on the server 
 - [x] **Uncrafting** (0.2.24): placed on a reversed Crushing, an item turns back into its materials, depending on its wear; anything enchanted, named or filled is left alone.
 - [x] **Uncrafting blocks** (0.2.25): the same for crafted blocks, on the seal and behind it; those of the terrain (tag `witch_atelier:natural`) are spared.
 - [x] **New recognition** (0.2.26): symbols are placed on the ink as a whole and judged by their angles and ratios, at any size and angle, for seals and practice alike. It replaces the comparison stroke by stroke. Explained in the [README](../README.md); any change goes through [recognition-bench](../recognition-bench/README.md) first.
+- [x] **Sculk hears spells** (0.2.27): a spell that starts emits a vibration of frequency 14, like a teleportation, for sculk sensors, calibrated ones and the Warden.
 - [ ] **Remaining gaps with the bible**: target limits by silhouette (rule 13), which need the removed animal sigils.
 - [x] **Mage skins** (0.2.16): each mage wears a player's skin, taken from a list of 221 identifiers (`mage_skins.txt`).
 - [x] **Atelier in the forest**: a small, isolated witch's house, with its garden of Silver Trees.

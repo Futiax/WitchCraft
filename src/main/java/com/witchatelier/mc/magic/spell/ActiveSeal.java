@@ -21,6 +21,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
+import com.witchatelier.mc.registry.ModGameEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -325,6 +326,7 @@ public final class ActiveSeal {
         }
         this.ribbon.start();
         level.playSound(null, BlockPos.containing(this.center), sound(), SoundSource.BLOCKS, 0.8F, 1.0F);
+        level.gameEvent(this.caster, ModGameEvents.SPELL, this.center);
         show(level);
         if (this.seal.count(SpellSign.DIAMOND) > 0) {
             return; // nothing of it comes out of the container
@@ -544,6 +546,7 @@ public final class ActiveSeal {
         show(level);
         hide(level);
         level.playSound(null, BlockPos.containing(this.center), SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.BLOCKS, 1.0F, 0.8F);
+        level.gameEvent(this.caster, ModGameEvents.SPELL, this.center);
         level.sendParticles(ParticleTypes.POOF, this.center.x, this.center.y, this.center.z, 10, this.radius * 0.5, this.radius * 0.5, this.radius * 0.5, 0.15);
         for (Entity entity : near(level, AABB.ofSize(this.center, reach * 2, reach * 2, reach * 2), e -> true)) {
             Vec3 away = middle(entity).subtract(this.center);
