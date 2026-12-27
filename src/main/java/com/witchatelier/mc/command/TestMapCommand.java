@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestInstance;
+import net.minecraft.gametest.framework.GameTestTicker;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -25,6 +26,9 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.TestInstanceBlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.gametest.GameTestHooks;
 
 /**
  * {@code /atelier testmap <pos>} lays out all the block-based tests of the mod for good, each on its vanilla test instance block.
@@ -76,6 +80,18 @@ public final class TestMapCommand {
         event.getDispatcher().register(Commands.literal("atelier")
                 .then(Commands.literal("testmap").requires(Commands.<CommandSourceStack>hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
                         .then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(TestMapCommand::build))));
+    }
+
+    /** Outside of a development environment, NeoForge lets /test start tests but never moves them forward. */
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (!GameTestHooks.isGametestEnabled() && event.getServer().tickRateManager().runsNormally()) {
+            GameTestTicker.SINGLETON.tick();
+        }
+    }
+
+    /** Tests that were still running must not go on in the next world. */
+    public static void onServerStopping(ServerStoppingEvent event) {
+        GameTestTicker.SINGLETON.clear();
     }
 
     private static int build(CommandContext<CommandSourceStack> ctx) {

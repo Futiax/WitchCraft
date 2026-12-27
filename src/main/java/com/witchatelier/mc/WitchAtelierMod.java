@@ -113,6 +113,8 @@ public final class WitchAtelierMod {
         NeoForge.EVENT_BUS.addListener(ReferenceSpellCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(SealCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(TestMapCommand::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(TestMapCommand::onServerTick);
+        NeoForge.EVENT_BUS.addListener(TestMapCommand::onServerStopping);
         // Otherwise the first seal would make the game wait
         NeoForge.EVENT_BUS.addListener(ServerStartingEvent.class, event -> CompletableFuture.runAsync(SymbolReader::prepare, Util.backgroundExecutor()));
 
