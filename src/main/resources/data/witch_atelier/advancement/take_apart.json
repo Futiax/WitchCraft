@@ -1,0 +1,27 @@
+{
+  "parent": "witch_atelier:grind",
+  "display": {
+    "icon": {
+      "id": "minecraft:grindstone"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.take_apart.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.take_apart.description"
+    }
+  },
+  "criteria": {
+    "take_apart": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "take_apart"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "take_apart"
+    ]
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "parent": "witch_atelier:root",
+  "display": {
+    "icon": {
+      "id": "witch_atelier:silverwood_log"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.silver_tree.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.silver_tree.description"
+    }
+  },
+  "criteria": {
+    "log": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "witch_atelier:silverwood_log"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "log"
+    ]
+  ]
+}

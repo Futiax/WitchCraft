@@ -1,0 +1,27 @@
+{
+  "parent": "witch_atelier:pen",
+  "display": {
+    "icon": {
+      "id": "minecraft:campfire"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.seal.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.seal.description"
+    }
+  },
+  "criteria": {
+    "seal": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "seal"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "seal"
+    ]
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "parent": "witch_atelier:seal",
+  "display": {
+    "icon": {
+      "id": "minecraft:glass"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.hidden.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.hidden.description"
+    }
+  },
+  "criteria": {
+    "hidden": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "hidden"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "hidden"
+    ]
+  ]
+}

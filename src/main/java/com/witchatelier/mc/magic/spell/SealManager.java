@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
+import com.witchatelier.mc.magic.Deeds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -254,6 +255,9 @@ public final class SealManager {
                 }
             } else {
                 active.start(level);
+                if (found.isNested()) {
+                    Deeds.done(player, Deeds.NESTED);
+                }
                 news = describe(active);
                 tell(player, news);
             }

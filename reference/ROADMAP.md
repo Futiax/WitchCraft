@@ -2,7 +2,7 @@
 
 Reference document gathering the vision, the rules of magic adapted to Minecraft, the inventory of the inspiration base (`inspiration/`), and the roadmap by milestone.
 
-Status on 27 December 2026: version **0.2.28**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
+Status on 27 December 2026: version **0.2.29**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
 
 ---
 
@@ -111,6 +111,8 @@ The draft retrieved in `inspiration/` (NeoForge 1.21.1) already contains useful 
 ### To check in game
 None of this could be looked at by the automatic tests, which run on the server side.
 - [ ] Recognition in 0.2.26: small seals drawn by hand, sloppy ones, and the precision shown while practising.
+- [ ] Light with two small Repetition signs in a one-block ring (radius 15) is no longer read since 0.2.26.
+- [ ] 0.2.27 to 0.2.29: a calibrated sensor next to a seal, fire in the rain and in the Nether, and the advancement tab.
 - [ ] Flight in 0.2.11: take-off, holding altitude, steering with real elytra.
 - [ ] Screens in 0.2.13: chapter VII (name, copy, torn page), "Keep this seal" button, dragging a complete seal, enlarge and shrink scenes.
 - [ ] Rendering in 0.2.14: ribbon of ice or light, Piercing streaks, pointed jet; boots with a single Levitation, which push where the sign points (0.2.15).
@@ -134,6 +136,7 @@ None of this could be looked at by the automatic tests, which run on the server 
 - [x] **New recognition** (0.2.26): symbols are placed on the ink as a whole and judged by their angles and ratios, at any size and angle, for seals and practice alike. It replaces the comparison stroke by stroke. Explained in the [README](../README.md); any change goes through [recognition-bench](../recognition-bench/README.md) first.
 - [x] **Sculk hears spells** (0.2.27): a spell that starts emits a vibration of frequency 14, like a teleportation, for sculk sensors, calibrated ones and the Warden.
 - [x] **Climate** (0.2.28): biome, height, dimension and weather change the heat, humidity, charge and wind of spells. A mild place changes nothing, so the bench keeps its meaning.
+- [x] **Advancements** (0.2.29): a tab of 22, from the first codex to a mastered symbol, by way of flight, doorways and a mage who catches a thief.
 - [ ] **Remaining gaps with the bible**: target limits by silhouette (rule 13), which need the removed animal sigils.
 - [x] **Mage skins** (0.2.16): each mage wears a player's skin, taken from a list of 221 identifiers (`mage_skins.txt`).
 - [x] **Atelier in the forest**: a small, isolated witch's house, with its garden of Silver Trees.

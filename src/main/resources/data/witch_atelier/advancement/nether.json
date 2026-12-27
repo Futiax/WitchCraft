@@ -1,0 +1,27 @@
+{
+  "parent": "witch_atelier:seal",
+  "display": {
+    "icon": {
+      "id": "minecraft:netherrack"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.nether.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.nether.description"
+    }
+  },
+  "criteria": {
+    "nether": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "nether"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "nether"
+    ]
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "parent": "witch_atelier:discovery",
+  "display": {
+    "icon": {
+      "id": "witch_atelier:inkwell"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.practice.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.practice.description"
+    }
+  },
+  "criteria": {
+    "practice": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "practice"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "practice"
+    ]
+  ]
+}

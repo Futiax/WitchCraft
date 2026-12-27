@@ -1,0 +1,27 @@
+{
+  "parent": "witch_atelier:root",
+  "display": {
+    "icon": {
+      "id": "witch_atelier:symbol_tome"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.discovery.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.discovery.description"
+    }
+  },
+  "criteria": {
+    "discovery": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "discovery"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "discovery"
+    ]
+  ]
+}

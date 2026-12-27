@@ -1,0 +1,27 @@
+{
+  "parent": "witch_atelier:nested",
+  "display": {
+    "icon": {
+      "id": "minecraft:lead"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.linked.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.linked.description"
+    }
+  },
+  "criteria": {
+    "linked": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "linked"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "linked"
+    ]
+  ]
+}

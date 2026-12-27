@@ -1,6 +1,7 @@
 package com.witchatelier.mc.world.entity;
 
 import com.witchatelier.mc.registry.ModItems;
+import com.witchatelier.mc.magic.Deeds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -142,6 +143,7 @@ public class AtelierMage extends PathfinderMob implements NeutralMob {
         this.setTarget(thief);
         if (!alreadyChasing) {
             this.playSound(SoundEvents.VILLAGER_NO, 1.2F, this.getVoicePitch());
+            Deeds.done(thief, Deeds.CAUGHT);
             thief.sendOverlayMessage(Component.translatable("message.witch_atelier.mage.thief").withStyle(ChatFormatting.RED));
         }
     }

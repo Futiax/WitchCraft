@@ -1,0 +1,28 @@
+{
+  "parent": "witch_atelier:practice",
+  "display": {
+    "icon": {
+      "id": "witch_atelier:magic_ink"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.mastery.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.mastery.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "mastery": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "mastery"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "mastery"
+    ]
+  ]
+}

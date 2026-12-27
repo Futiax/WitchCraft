@@ -83,6 +83,10 @@ public final class SealReader {
      * @param waiting whether a ring around it is still open
      */
     public record Found(Seal seal, int[] around, boolean waiting) {
+        /** Whether a closed ring goes around it, and it is not merely linked to another seal: that line holds its own ring. */
+        public boolean isNested() {
+            return this.around.length > 0 && Arrays.stream(this.around).noneMatch(pixel -> pixel == this.seal.ring()[0]);
+        }
     }
 
     /** A line around something. {@code inner} covers its bounding box: what lies behind the line. */

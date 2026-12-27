@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import com.witchatelier.mc.magic.Deeds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -118,6 +119,7 @@ final class SpellTricks {
 
     private static void hide(ServerLevel level, LivingEntity living) {
         living.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 40, 0, true, false));
+        Deeds.done(living, Deeds.HIDDEN);
         for (Entity hunter : ActiveSeal.near(level, living.getBoundingBox().inflate(CALL_REACH), e -> e instanceof Mob mob && mob.getTarget() == living)) {
             ((Mob) hunter).setTarget(null);
         }
@@ -293,6 +295,7 @@ final class SpellTricks {
             burst(level, ActiveSeal.middle(entity));
             double speed = entity.getDeltaMovement().length();
             entity.teleportTo(exit.x, exit.y, exit.z);
+            Deeds.done(entity, Deeds.DOORWAY);
             entity.resetFallDistance();
             if (isThing(entity)) {
                 entity.setDeltaMovement(twin.normal().scale(Math.max(0.2, speed)));

@@ -606,6 +606,10 @@ public final class InkNetwork {
 
         player.setData(ModAttachments.PLAYER_MASTERY, data);
         syncMasteryToPlayer(player);
+        Deeds.done(player, Deeds.PRACTICE);
+        if (outcome.newlyMastered()) {
+            Deeds.done(player, Deeds.MASTERY);
+        }
         // The drawing is used up: the next stage needs a new one
         clearDrawing(level, anchor, payload.face(), gridSize);
         level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5F, outcome.newlyMastered() ? 1.0F : 1.6F);

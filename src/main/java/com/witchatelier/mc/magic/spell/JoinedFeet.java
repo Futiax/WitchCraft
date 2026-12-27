@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
+import com.witchatelier.mc.magic.Deeds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -80,6 +81,7 @@ public final class JoinedFeet {
             } else {
                 pair.seals().add(active);
                 active.start(level);
+                Deeds.done(player, Deeds.SOLES);
                 SealManager.tell(player, SealManager.describe(active));
             }
         }

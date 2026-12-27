@@ -27,6 +27,7 @@ import com.witchatelier.mc.registry.ModItems;
 import com.witchatelier.mc.registry.ModMobEffects;
 import com.witchatelier.mc.registry.ModStructures;
 import java.util.concurrent.CompletableFuture;
+import com.witchatelier.mc.registry.ModTriggers;
 import net.minecraft.util.Util;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import com.witchatelier.mc.registry.ModTreePlacers;
@@ -52,6 +53,7 @@ public final class WitchAtelierMod {
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         ModAttachments.ATTACHMENTS.register(modEventBus);
         ModGameEvents.GAME_EVENTS.register(modEventBus);
+        ModTriggers.TRIGGERS.register(modEventBus);
         ModMobEffects.MOB_EFFECTS.register(modEventBus);
         ModTreePlacers.TRUNK_PLACERS.register(modEventBus);
         ModTreePlacers.FOLIAGE_PLACERS.register(modEventBus);

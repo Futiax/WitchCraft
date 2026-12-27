@@ -1,0 +1,27 @@
+{
+  "parent": "witch_atelier:pen",
+  "display": {
+    "icon": {
+      "id": "minecraft:wind_charge"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.burst.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.burst.description"
+    }
+  },
+  "criteria": {
+    "burst": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "burst"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "burst"
+    ]
+  ]
+}

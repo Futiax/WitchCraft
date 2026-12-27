@@ -2,6 +2,7 @@ package com.witchatelier.mc.item;
 
 import com.witchatelier.core.magic.SymbolCatalog;
 import com.witchatelier.mc.client.codex.CodexScreen;
+import com.witchatelier.mc.magic.Deeds;
 import com.witchatelier.mc.magic.InkNetwork;
 import com.witchatelier.mc.magic.PlayerMasteryData;
 import com.witchatelier.mc.registry.ModAttachments;
@@ -64,6 +65,7 @@ public class SymbolTomeItem extends Item {
             if (data.discover(symbol.get().id())) {
                 serverPlayer.setData(ModAttachments.PLAYER_MASTERY, data);
                 InkNetwork.syncMasteryToPlayer(serverPlayer);
+                Deeds.done(serverPlayer, Deeds.DISCOVERY);
                 level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.4F);
                 serverPlayer.sendOverlayMessage(Component.translatable("message.witch_atelier.symbol.discovered", name)
                         .withStyle(ChatFormatting.GOLD));

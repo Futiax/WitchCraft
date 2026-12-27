@@ -1,0 +1,28 @@
+{
+  "parent": "witch_atelier:seal",
+  "display": {
+    "icon": {
+      "id": "minecraft:ender_pearl"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.doorway.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.doorway.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "doorway": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "doorway"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "doorway"
+    ]
+  ]
+}

@@ -21,6 +21,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
+import com.witchatelier.mc.magic.Deeds;
 import com.witchatelier.mc.registry.ModGameEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -318,6 +319,21 @@ public final class ActiveSeal {
         }
     }
 
+    /** For the advancements of whoever drew it. */
+    private void remember(ServerLevel level) {
+        Deeds.done(this.caster, Deeds.SEAL);
+        Deeds.done(this.caster, Deeds.ELEMENT + this.seal.element().symbolId());
+        if (this.seal.linked() > 1) {
+            Deeds.done(this.caster, Deeds.LINKED);
+        }
+        if (level.dimension() == Level.NETHER) {
+            Deeds.done(this.caster, Deeds.NETHER);
+        }
+        if (this.seal.element() == SpellElement.LIGHTNING && level.isThundering() && level.canSeeSky(BlockPos.containing(this.center.add(this.normal.scale(0.3))))) {
+            Deeds.done(this.caster, Deeds.STORM);
+        }
+    }
+
     /** The weather may turn, and whoever wears the seal may go elsewhere. */
     private void feel(ServerLevel level) {
         Influence now = Influence.of(this.seal, LocalClimate.at(level, BlockPos.containing(this.center.add(this.normal.scale(0.3)))));
@@ -340,6 +356,7 @@ public final class ActiveSeal {
         this.ribbon.start();
         level.playSound(null, BlockPos.containing(this.center), sound(), SoundSource.BLOCKS, 0.8F, 1.0F);
         level.gameEvent(this.caster, ModGameEvents.SPELL, this.center);
+        remember(level);
         show(level);
         if (this.seal.count(SpellSign.DIAMOND) > 0) {
             return; // nothing of it comes out of the container
@@ -563,6 +580,7 @@ public final class ActiveSeal {
         hide(level);
         level.playSound(null, BlockPos.containing(this.center), SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.BLOCKS, 1.0F, 0.8F);
         level.gameEvent(this.caster, ModGameEvents.SPELL, this.center);
+        Deeds.done(this.caster, Deeds.BURST);
         level.sendParticles(ParticleTypes.POOF, this.center.x, this.center.y, this.center.z, 10, this.radius * 0.5, this.radius * 0.5, this.radius * 0.5, 0.15);
         for (Entity entity : near(level, AABB.ofSize(this.center, reach * 2, reach * 2, reach * 2), e -> true)) {
             Vec3 away = middle(entity).subtract(this.center);
@@ -661,6 +679,7 @@ public final class ActiveSeal {
         }
         if (this.influence.hides() && this.age % TOUCH_INTERVAL == 0) {
             player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 2 * TOUCH_INTERVAL, 0, true, false));
+            Deeds.done(player, Deeds.HIDDEN);
         }
     }
 
@@ -671,6 +690,9 @@ public final class ActiveSeal {
     private @Nullable Vec3 exhaust() {
         SoleThrust thrust = this.wearer == null || this.seal.element() == null || this.seal.element().isSolid() ? SoleThrust.NONE : thrust(0);
         if (!thrust.isNone() && this.wearer.isFallFlying()) {
+            if (this.age % TOUCH_INTERVAL == 0) {
+                Deeds.done(this.wearer, Deeds.FLIGHT);
+            }
             return thrust.lying(this.wearer.getYRot(), this.wearer.getXRot()).scale(-1.0);
         }
         return thrust.isNone() ? null
@@ -1459,6 +1481,9 @@ public final class ActiveSeal {
                     level.setBlockAndUpdate(pos, finer);
                 }
                 SealManager.eraseInk(level, pos);
+                if (finer != state) {
+                    Deeds.done(this.caster, Deeds.GRIND);
+                }
             }
         }
     }
@@ -1535,6 +1560,7 @@ public final class ActiveSeal {
             // What a chest held was not laid on the seal
             near(level, new AABB(pos).inflate(1.0), e -> e instanceof ItemEntity && e.tickCount == 0).forEach(e -> this.parts.add(e.getUUID()));
         }
+        Deeds.done(this.caster, Deeds.TAKE_APART);
         Vec3 at = Vec3.atCenterOf(places.getFirst());
         parts.forEach(part -> dropPart(level, at, part));
     }
@@ -1562,6 +1588,7 @@ public final class ActiveSeal {
             level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, item.getItem().getItem()), item.getX(), item.getY() + 0.2, item.getZ(), 10, 0.1, 0.1, 0.1, 0.05);
             level.playSound(null, item.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.6F, 1.2F);
             parts.forEach(part -> dropPart(level, item.position(), part));
+            Deeds.done(this.caster, Deeds.TAKE_APART);
             if (left.isEmpty()) {
                 item.discard();
             } else {

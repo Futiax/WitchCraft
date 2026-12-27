@@ -1,0 +1,27 @@
+{
+  "parent": "witch_atelier:mage_town",
+  "display": {
+    "icon": {
+      "id": "minecraft:chest"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.caught.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.caught.description"
+    }
+  },
+  "criteria": {
+    "caught": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "caught"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "caught"
+    ]
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "parent": "witch_atelier:seal",
+  "display": {
+    "icon": {
+      "id": "minecraft:blaze_powder"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.elements.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.elements.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "fire": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "element/fire"
+      }
+    },
+    "water": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "element/water"
+      }
+    },
+    "wind": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "element/wind"
+      }
+    },
+    "earth": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "element/earth"
+      }
+    },
+    "light": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "element/light"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "fire"
+    ],
+    [
+      "water"
+    ],
+    [
+      "wind"
+    ],
+    [
+      "earth"
+    ],
+    [
+      "light"
+    ]
+  ]
+}

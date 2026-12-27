@@ -1,0 +1,27 @@
+{
+  "parent": "witch_atelier:seal",
+  "display": {
+    "icon": {
+      "id": "minecraft:ender_eye"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.nested.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.nested.description"
+    }
+  },
+  "criteria": {
+    "nested": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "nested"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "nested"
+    ]
+  ]
+}

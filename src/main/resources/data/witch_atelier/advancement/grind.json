@@ -1,0 +1,27 @@
+{
+  "parent": "witch_atelier:seal",
+  "display": {
+    "icon": {
+      "id": "minecraft:gravel"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.grind.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.grind.description"
+    }
+  },
+  "criteria": {
+    "grind": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "grind"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "grind"
+    ]
+  ]
+}

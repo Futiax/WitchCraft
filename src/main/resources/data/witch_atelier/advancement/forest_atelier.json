@@ -1,0 +1,35 @@
+{
+  "parent": "witch_atelier:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:oak_sapling"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.forest_atelier.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.forest_atelier.description"
+    }
+  },
+  "criteria": {
+    "forest_atelier": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:location": {
+              "structures": "witch_atelier:forest_atelier"
+            }
+          }
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "forest_atelier"
+    ]
+  ]
+}

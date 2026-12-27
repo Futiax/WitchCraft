@@ -1,0 +1,28 @@
+{
+  "parent": "witch_atelier:seal",
+  "display": {
+    "icon": {
+      "id": "minecraft:lightning_rod"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.storm.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.storm.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "storm": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "storm"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "storm"
+    ]
+  ]
+}

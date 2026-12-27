@@ -1,0 +1,27 @@
+{
+  "parent": "witch_atelier:seal",
+  "display": {
+    "icon": {
+      "id": "minecraft:leather_boots"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.soles.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.soles.description"
+    }
+  },
+  "criteria": {
+    "soles": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "soles"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "soles"
+    ]
+  ]
+}

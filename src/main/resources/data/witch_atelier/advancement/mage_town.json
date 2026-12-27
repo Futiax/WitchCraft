@@ -1,0 +1,36 @@
+{
+  "parent": "witch_atelier:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:bell"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.mage_town.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.mage_town.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "mage_town": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:location": {
+              "structures": "witch_atelier:mage_town"
+            }
+          }
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "mage_town"
+    ]
+  ]
+}

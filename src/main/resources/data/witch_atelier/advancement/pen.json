@@ -1,0 +1,31 @@
+{
+  "parent": "witch_atelier:root",
+  "display": {
+    "icon": {
+      "id": "witch_atelier:magic_pen"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.pen.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.pen.description"
+    }
+  },
+  "criteria": {
+    "pen": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "witch_atelier:magic_pen"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "pen"
+    ]
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "parent": "witch_atelier:soles",
+  "display": {
+    "icon": {
+      "id": "minecraft:feather"
+    },
+    "title": {
+      "translate": "advancement.witch_atelier.flight.title"
+    },
+    "description": {
+      "translate": "advancement.witch_atelier.flight.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "flight": {
+      "trigger": "witch_atelier:deed",
+      "conditions": {
+        "deed": "flight"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "flight"
+    ]
+  ]
+}
