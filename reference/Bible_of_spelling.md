@@ -53,7 +53,8 @@ Within a level, the order is my own judgment.
 
 Each chapter has the same parts:
 
-- **Why this level**: the short version.
+- **Certainty**: why the rule has this level.
+- **Applies to**: every seal, or only the signs it was seen with. A rule seen with a few signs may not hold for the others.
 - **What the work says**: dialogue, books shown on screen, official guides. This is the strongest evidence.
 - **The seals**: known spells that support the rule, contradict it (*Against*) or don't settle it (*Unclear*).
 - **Doubts**, then **What would settle it**: the scene or panel to look for.
@@ -71,6 +72,8 @@ Each chapter has the same parts:
 Nothing happens until the ring is complete. A ring **with nothing inside** releases a burst of raw energy.
 
 **Certainty: stated.** It is shown again and again, and several everyday objects are built around it.
+
+**Applies to**: Every seal.
 
 **What the work says**
 
@@ -101,6 +104,8 @@ Nothing happens until the ring is complete. A ring **with nothing inside** relea
 The sigil decides **what the spell is made of or acts on**. With the same signs, another material behaves the same way.
 
 **Certainty: stated.** A textbook says that the effect depends on the type of sigil, and pairs of spells confirm it.
+
+**Applies to**: Every sigil of a material, as far as we know. Seals without one follow rule [26](#rule-26).
 
 **What the work says**
 
@@ -142,6 +147,8 @@ When the signs are not balanced, the spell **leaves at an angle** instead of str
 
 **Certainty: stated.** Agott explains it to Coco after her first failed spell.
 
+**Applies to**: Columns, and once Levitation. For other signs, a textbook only says that unbalanced magic can misfire.
+
 **What the work says**
 
 - The spell went sideways because one Columns sign was longer than the others. *(ch. 3, p. 16; anime ep. 2)*
@@ -173,6 +180,8 @@ A **larger** seal is stronger. A **neat** one is more stable and more reliable.
 
 **Certainty: stated.** Characters and textbooks both say it, and Coco learns it the hard way.
 
+**Applies to**: Every seal.
+
 **What the work says**
 
 - Without a neat circle, the magic is unstable. *(textbook in anime ep. 2)*
@@ -201,6 +210,8 @@ A **larger** seal is stronger. A **neat** one is more stable and more reliable.
 The longer a sign, the **stronger** its effect: more push, more distance or more weight carried.
 
 **Certainty: stated.** An anime book says it for Levitation, and the manga shows it for Columns.
+
+**Applies to**: Levitation and Columns. For Crushing, only the wiki says it. Other signs are unknown.
 
 **What the work says**
 
@@ -232,6 +243,8 @@ The size of the sigil, **compared with its ring**, sets the intensity of the spe
 
 **Certainty: stated.** A textbook says it for Light, and the anime warns about it for Fire.
 
+**Applies to**: Light and Fire. Only the wiki extends it to every sigil.
+
 **What the work says**
 
 - The intensity of the light changes with the size of the sigil. *(textbook in anime ep. 6)*
@@ -251,6 +264,8 @@ The size of the sigil, **compared with its ring**, sets the intensity of the spe
 Overlaid, nested or linked seals **add their effects**. Linking many identical seals makes them stronger.
 
 **Certainty: stated.** Characters build and take apart such spells while explaining them.
+
+**Applies to**: Every seal, as far as we know.
 
 **What the work says**
 
@@ -285,6 +300,8 @@ Overlaid, nested or linked seals **add their effects**. Linking many identical s
 Drawn the other way round, **some signs do the opposite**: crush or re-form, enlarge or shrink, make it rain or keep the rain out.
 
 **Certainty: stated.** A textbook and Coco's work with Tartah both explain it. The limits are less clear.
+
+**Applies to**: Crushing, Expansion and Rain. Flipped Levitation cancels normal Levitation. Not Columns, and not symmetrical signs. Other signs are unknown.
 
 **What the work says**
 
@@ -337,6 +354,8 @@ The material or the object **stays in the air**, as a ball when the signs are ba
 
 **Certainty: stated.** An anime book defines the sign, and the most common spell of the series uses it.
 
+**Applies to**: Levitation only.
+
 **What the work says**
 
 - Levitation makes its target float. *(book in anime ep. 1)*
@@ -378,6 +397,8 @@ The target keeps **returning to an earlier state**: shape, freshness, cleanlines
 
 **Certainty: stated.** Several characters explain it, for very different uses.
 
+**Applies to**: Repetition only.
+
 **What the work says**
 
 - A pot with this seal keeps its food as it was when freshly made. *(ch. 8, p. 7-8; anime ep. 6)*
@@ -410,6 +431,8 @@ Other seals with the same signs, not used as evidence here: [Serpent's Bed of Sa
 The more the signs lean, **the more it spins and the less it reaches**.
 
 **Certainty: stated.** Tetia suggests it to Coco for picking apples, and it works.
+
+**Applies to**: Pulling and Columns. Levitation was drawn sideways once, and no spinning is mentioned. Other signs are unknown.
 
 **What the work says**
 
@@ -447,6 +470,8 @@ It **shrinks the target or packs it together**, toward one point.
 
 **Certainty: stated.** An anime book defines it, and the apprentices use it on purpose.
 
+**Applies to**: Convergence only.
+
 **What the work says**
 
 - Convergence shrinks its target, more or less depending on the size of the target. *(book in anime ep. 1)*
@@ -481,6 +506,8 @@ A sigil that depicts a living thing **gives the material that shape**, or **limi
 
 **Certainty: stated.** Agott explains them to Coco.
 
+**Applies to**: Decorative sigils only.
+
 **What the work says**
 
 - These sigils give a spell a rough shape. *(ch. 58, p. 22-23)*
@@ -512,6 +539,8 @@ A sigil that depicts a living thing **gives the material that shape**, or **limi
 Piercing turns the material into projectiles, and **the number of signs is the number of bolts**.
 
 **Certainty: stated.** The official guide links the count to the spell, and the three known drawings agree.
+
+**Applies to**: Piercing only, and only seen with Water.
 
 **What the work says**
 
@@ -547,6 +576,8 @@ Other seals with the same signs, not used as evidence here: [Sourcewater Strike]
 The push goes **straight out of the seal**. A material that appears becomes a jet, and one that is already there gets lifted.
 
 **Certainty: very likely.** It is the most common sign, and about ten spells agree. The work itself only says that the sign controls direction.
+
+**Applies to**: Columns only, when they point to the center.
 
 **What the work says**
 
@@ -585,6 +616,8 @@ Other seals with the same signs, not used as evidence here: [Floatglow Lamp (ch.
 Flipped, Columns sends the material **all around the seal**, close to the surface, instead of upward.
 
 **Certainty: very likely.** Seven spells agree. No character explains it.
+
+**Applies to**: Columns only, when they point to the ring.
 
 **What the work says**
 
@@ -633,6 +666,8 @@ An uneven spell leaves **in the direction the longest signs point**, not toward 
 
 **Certainty: very likely.** A wiki diagram, the anime and two other spells agree. The manga only mentions the direction of the longer sign, which can be read both ways.
 
+**Applies to**: Columns, and once Levitation. Other signs are unknown.
+
 **What the work says**
 
 - The spell leaves in the direction of the longer Columns. *(ch. 3, p. 16)*
@@ -667,6 +702,8 @@ An uneven spell leaves **in the direction the longest signs point**, not toward 
 What the spell holds or lifts **stays flat and steady**.
 
 **Certainty: very likely.** The name of the sign says it, and the known spells agree.
+
+**Applies to**: Stability & Level Planes only.
 
 **What the work says**
 
@@ -708,6 +745,8 @@ Other seals with the same signs, not used as evidence here: [Wayward Whorlwind](
 
 **Certainty: very likely.** Each sign has its own spells, and they agree. Pulling is explained in the manga.
 
+**Applies to**: Pulling, Collection, Gathering and Refuse only.
+
 **What the work says**
 
 - Pulling draws its target toward the seal. *(ch. 14, p. 2-5)*
@@ -744,6 +783,8 @@ Stretch **softens a solid into a long ribbon**. It surrounds the sigil, and shou
 
 **Certainty: very likely.** A textbook explains what it does and its limit. One spell seems to break that limit.
 
+**Applies to**: Stretch only. A textbook says that Coil softens things too, but no known spell shows it.
+
 **What the work says**
 
 - Stretch and Coil soften their target, but only things with a physical form, not liquids or gases. *(textbook in anime ep. 11, 4:47)*
@@ -775,6 +816,8 @@ Stretch **softens a solid into a long ribbon**. It surrounds the sigil, and shou
 Fire, light, water, ice, smoke and air (Aeriforms) **appear**. Earth, sand and Wind only **move what is already there**.
 
 **Certainty: likely.** It is explained for air. For the others, it rests on what is never shown.
+
+**Applies to**: The materials named above only. Others are unknown.
 
 **What the work says**
 
@@ -809,6 +852,8 @@ Toward the center: **inside** the ring. Toward the ring: **outside**. Facing eac
 
 **Certainty: likely.** The four cases are consistent, but three of them rest on one or two spells.
 
+**Applies to**: Regions only.
+
 **What the work says**
 
 - The Japanese name of the sign means "domain". *(Archives, p. 150)*
@@ -841,6 +886,8 @@ Other seals with the same signs, not used as evidence here: [Water Bolt (ch. 83)
 **Strengthening, Solidification, Binding, Immobility, Cooling and Stillness** change the state of the material and leave its form alone.
 
 **Certainty: likely.** Their names are official, except Stillness, but most of them appear in only one to three spells.
+
+**Applies to**: The six signs named above only, and most of them were seen in one to three spells.
 
 **What the work says**
 
@@ -875,6 +922,8 @@ The material **pours out and spreads**, instead of being shot.
 
 **Certainty: likely.** The name is official and a few spells fit, but only one of them is simple enough to be clear.
 
+**Applies to**: Dispersion only.
+
 **What the work says**
 
 - Its Japanese name means "diffusion". *(ch. 3, p. 10)*
@@ -901,6 +950,8 @@ The material **pours out and spreads**, instead of being shot.
 **Sights Set** lets the caster aim the spell. **Crosshair** says what the spell should act on.
 
 **Certainty: tentative.** The spells fit, but nobody explains these signs.
+
+**Applies to**: Sights Set and Crosshair only, each with its own role.
 
 **What the work says**
 
@@ -933,6 +984,8 @@ Other seals with the same signs, not used as evidence here: [Carousel of Lights]
 It acts on the object that **bears the seal or touches it**. Diamond limits it to the contents, Selection to the support.
 
 **Certainty: tentative.** A few spells fit, but the roles of Diamond and Selection are deduced from one comparison.
+
+**Applies to**: Every seal without a material, as far as we know. The limits come from Diamond and Selection only.
 
 **What the work says**
 
@@ -969,6 +1022,8 @@ It acts on the object that **bears the seal or touches it**. Diamond limits it t
 **Orb, Holding and Crushing** decide the form, and Columns only adds its push. The same may be true of Rain and Stretch.
 
 **Certainty: tentative.** I added this rule to explain missing jets, so it was never really tested.
+
+**Applies to**: Orb, Holding and Crushing, together with Columns. Rain and Stretch are only a guess.
 
 **What the work says**
 
