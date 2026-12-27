@@ -2,6 +2,7 @@ package com.witchatelier.mc.registry;
 
 import com.witchatelier.mc.WitchAtelierMod;
 import com.witchatelier.mc.magic.ChunkInkData;
+import com.witchatelier.mc.magic.GroundTraces;
 import com.witchatelier.mc.magic.PlayerMasteryData;
 import com.witchatelier.mc.magic.spell.ConjuredBlocks;
 import com.witchatelier.mc.magic.spell.CrushedBlocks;
@@ -27,6 +28,11 @@ public final class ModAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<CrushedBlocks>> CRUSHED =
             ATTACHMENTS.register("crushed", () -> AttachmentType.builder(() -> new CrushedBlocks())
                     .serialize(CrushedBlocks.MAP_CODEC)
+                    .build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<GroundTraces>> TRACES =
+            ATTACHMENTS.register("traces", () -> AttachmentType.builder(() -> new GroundTraces())
+                    .serialize(GroundTraces.MAP_CODEC)
                     .build());
 
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<PlayerMasteryData>> PLAYER_MASTERY =

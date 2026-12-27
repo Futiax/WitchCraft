@@ -67,11 +67,13 @@ public final class MagicPenClientEvents {
 
     @SubscribeEvent
     public static void onExtractLevelRenderState(ExtractLevelRenderStateEvent event) {
+        TraceRenderer.onExtract(event);
         InkWorldRenderer.onExtractLevelRenderState(event);
     }
 
     @SubscribeEvent
     public static void onSubmitCustomGeometry(SubmitCustomGeometryEvent event) {
+        TraceRenderer.onSubmit(event);
         InkWorldRenderer.onSubmitCustomGeometry(event);
     }
 

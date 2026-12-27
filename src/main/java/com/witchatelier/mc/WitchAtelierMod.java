@@ -21,6 +21,8 @@ import com.witchatelier.mc.magic.spell.JoinedFeet;
 import com.witchatelier.mc.magic.spell.Renewal;
 import com.witchatelier.mc.magic.spell.SealManager;
 import com.witchatelier.mc.magic.spell.Smoke;
+import com.witchatelier.mc.magic.spell.Traces;
+import com.witchatelier.mc.registry.ModGameRules;
 import com.witchatelier.mc.world.entity.IslandResidents;
 import com.witchatelier.mc.world.entity.TheftEvents;
 import com.witchatelier.mc.registry.ModCreativeTabs;
@@ -54,6 +56,7 @@ public final class WitchAtelierMod {
         ModDataComponents.DATA_COMPONENTS.register(modEventBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         ModAttachments.ATTACHMENTS.register(modEventBus);
+        ModGameRules.GAME_RULES.register(modEventBus);
         ModGameEvents.GAME_EVENTS.register(modEventBus);
         ModTriggers.TRIGGERS.register(modEventBus);
         ModMobEffects.MOB_EFFECTS.register(modEventBus);
@@ -94,6 +97,7 @@ public final class WitchAtelierMod {
         NeoForge.EVENT_BUS.addListener(SealManager::onLevelTick);
         NeoForge.EVENT_BUS.addListener(SealManager::onServerStopping);
         NeoForge.EVENT_BUS.addListener(SealManager::onChunkLoad);
+        NeoForge.EVENT_BUS.addListener(Traces::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(Smoke::onVisibility);
         NeoForge.EVENT_BUS.addListener(ConjuredBlocks::onBlockDrops);
         NeoForge.EVENT_BUS.addListener(ConjuredBlocks::onPistonPre);

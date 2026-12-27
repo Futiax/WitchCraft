@@ -838,5 +838,10 @@
   "codex.witch_atelier.advanced.answers.right": "Sable : use la pierre, fend les briques.\nNuages : soulevés, ils te portent. Saute, ils te renvoient ; accroupis-toi, tu t'enfonces.\nLumière : brûle les morts-vivants comme le soleil.\nFoudre : attire le fer, et change les créatures. Loin des cochons, et surtout des villageois.",
   "codex.witch_atelier.advanced.mixtures.title": "Les sorts qui se croisent",
   "codex.witch_atelier.advanced.mixtures": "Deux sceaux côte à côte, et ce qu'ils lancent se rencontre à mi-chemin.\n\nFeu et eau : de la vapeur. Elle ne brûle personne, cache qui s'y trouve et le soulève.\nVent et feu : les flammes vont où souffle le vent, bien plus loin que seules.",
-  "codex.witch_atelier.advanced.mixtures.right": "Gel et eau : l'eau prend en tombant, et un mur de glace monte tant que dure le gel.\nFoudre et eau : l'éclair court dans toute l'eau qu'il touche. Une mare suffit. Vérifie que tu as les pieds au sec."
+  "codex.witch_atelier.advanced.mixtures.right": "Gel et eau : l'eau prend en tombant, et un mur de glace monte tant que dure le gel.\nFoudre et eau : l'éclair court dans toute l'eau qu'il touche. Une mare suffit. Vérifie que tu as les pieds au sec.",
+  "gamerule.witch_atelier.spell_traces": "Les sorts laissent des traces",
+  "gamerule.witch_atelier.spell_traces.description": "Sol brûlé, givré, craquelé ou mouillé là où frappent les sorts. Les traces s'effacent avec le temps.",
+  "codex.witch_atelier.advanced.traces.title": "Ce qui reste après",
+  "codex.witch_atelier.advanced.traces": "Un sort marque ce qu'il touche : sol brûlé sous la cendre, givre, fissures où la foudre a frappé, flaques, herbe couchée dans le sens du vent.\n\nLa marque est dense près du sceau, légère où finit le sort, et s'arrête aux murs. Elle en dit long sur qui est passé.",
+  "codex.witch_atelier.advanced.traces.right": "Les marques s'effacent seules. La pluie lave la cendre, la chaleur fond le givre et sèche les flaques ; sur les pics gelés, le givre reste.\n\nLes coffres sont marqués comme le reste. Les coffres de l'Ender ne craignent rien, l'encre non plus.\n\nUn gel assez mordant se dresse aussi en pics."
 }

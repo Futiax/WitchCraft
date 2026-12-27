@@ -838,5 +838,10 @@
   "codex.witch_atelier.advanced.answers.right": "Sand: wears stone down, cracks bricks.\nClouds: lifted, they carry you. Jump, they give it back; sneak, you sink in.\nLight: burns the undead like the sun.\nLightning: draws iron, and changes creatures. Keep it away from pigs, and from villagers above all.",
   "codex.witch_atelier.advanced.mixtures.title": "Spells that meet",
   "codex.witch_atelier.advanced.mixtures": "Two seals side by side, and what they throw meets halfway.\n\nFire and water: steam. It burns nobody, hides whoever stands in it, and lifts them.\nWind and fire: the flames go where the wind blows, much farther than alone.",
-  "codex.witch_atelier.advanced.mixtures.right": "Frost and water: the water sets as it falls, and a wall of ice rises for as long as the frost lasts.\nLightning and water: the bolt runs through all the water it touches. A pond will do. Check that your own feet are dry."
+  "codex.witch_atelier.advanced.mixtures.right": "Frost and water: the water sets as it falls, and a wall of ice rises for as long as the frost lasts.\nLightning and water: the bolt runs through all the water it touches. A pond will do. Check that your own feet are dry.",
+  "gamerule.witch_atelier.spell_traces": "Spells leave traces",
+  "gamerule.witch_atelier.spell_traces.description": "Scorched, frosted, crackled or wet ground where spells hit. Traces fade with time.",
+  "codex.witch_atelier.advanced.traces.title": "What stays behind",
+  "codex.witch_atelier.advanced.traces": "A spell marks what it hits: scorched ground under ash, frost, cracks where lightning struck, puddles, grass that leans the way the wind blew.\n\nThe mark is dense near the seal, faint where the spell ends, and stops at walls. It tells much about who was there.",
+  "codex.witch_atelier.advanced.traces.right": "Marks fade by themselves. Rain washes ash away, warmth melts frost and dries puddles; on frozen peaks, frost stays.\n\nChests are marked like the rest. Ender chests fear nothing, and neither does ink.\n\nA bitter enough frost also stands up in spikes."
 }

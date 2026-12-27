@@ -6,6 +6,7 @@ import com.witchatelier.core.magic.spell.SpellElement;
 import com.witchatelier.core.magic.spell.SpellGeometry;
 import com.witchatelier.core.magic.spell.SpellGrains;
 import com.witchatelier.core.magic.spell.SpellSign;
+import com.witchatelier.core.magic.spell.TraceKind;
 import com.witchatelier.core.magic.spell.SpellVisual;
 import com.witchatelier.mc.WitchAtelierMod;
 import com.witchatelier.mc.block.entity.SpellDetectorBlockEntity;
@@ -93,6 +94,11 @@ import org.jspecify.annotations.Nullable;
 public final class ActiveSeal {
     /** Blocks and entities are affected twice a second, movement and particles every other tick. */
     private static final int TOUCH_INTERVAL = 10;
+    /** Spikes of ice only grow in a bitter cold, where its trace is dense, and are not that many. */
+    private static final int BITTER = -60;
+    private static final int SPIKY = 2;
+    private static final int SPIKE_CHANCE = 60;
+    private static final int MOST_SPIKES = 14;
     /** What lightning draws in. */
     private static final TagKey<Item> MAGNETIC = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(WitchAtelierMod.MOD_ID, "magnetic"));
     /** Time before a spell notices that the weather has turned. */
@@ -1807,6 +1813,47 @@ public final class ActiveSeal {
                 return;
             }
             this.matter.soak(level, pos, TOUCH_INTERVAL);
+            leaveTrace(level, pos);
+        }
+    }
+
+    private void leaveTrace(ServerLevel level, BlockPos pos) {
+        TraceKind kind = TraceKind.of(this.influence, BlockReactions.blows(this.influence));
+        if (kind == null || !level.isLoaded(pos) || level.isEmptyBlock(pos) || !Traces.areOn(level) || !level.mayInteract(this.caster, pos)) {
+            return;
+        }
+        boolean grains = SpellGrains.throwsAny(shape());
+        Vec3 middle = Vec3.atCenterOf(pos);
+        int faces = 0;
+        for (Direction side : Direction.values()) {
+            BlockPos beside = pos.relative(side);
+            boolean hit = grains ? this.grains.passes(beside.getX(), beside.getY(), beside.getZ(), this.age) : side.getUnitVec3().dot(this.center.subtract(middle)) > 0.0;
+            if (hit && !level.getBlockState(beside).isFaceSturdy(level, beside, side.getOpposite())) {
+                faces |= 1 << side.ordinal();
+            }
+        }
+        int most = TraceKind.strength(this.power, this.center.distanceTo(middle) / (shape().size() + this.radius + 0.5));
+        Traces.mark(level, pos, kind, most, faces, flow(middle));
+        if (kind == TraceKind.FROSTED && most >= SPIKY && this.influence.temperature() <= BITTER && level.getRandom().nextInt(SPIKE_CHANCE) == 0) {
+            growIce(level, pos);
+        }
+    }
+
+    /** The strongest frost stands up in spikes, which melt with it. */
+    private void growIce(ServerLevel level, BlockPos ground) {
+        BlockState ice = Blocks.PACKED_ICE.defaultBlockState();
+        int height = 1 + level.getRandom().nextInt(3);
+        if (conjured(ice) + height > MOST_SPIKES || this.center.distanceTo(Vec3.atCenterOf(ground)) < this.radius
+                || !level.getBlockState(ground).isFaceSturdy(level, ground, Direction.UP) || level.getBlockState(ground).is(BlockTags.ICE)
+                || SealManager.isInked(level, ground, Direction.UP) || !near(level, new AABB(ground.above()).expandTowards(0.0, height - 1.0, 0.0), e -> true).isEmpty()) {
+            return;
+        }
+        if (level.getBlockState(ground.above()).is(Blocks.SNOW)) {
+            // The snow that the same frost laid
+            level.removeBlock(ground.above(), false);
+        }
+        for (int i = 1; i <= height; i++) {
+            conjure(level, ground.above(i), ice);
         }
     }
 

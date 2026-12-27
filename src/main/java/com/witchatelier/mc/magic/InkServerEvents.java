@@ -21,6 +21,7 @@ public final class InkServerEvents {
     public static void onChunkWatchSent(ChunkWatchEvent.Sent event) {
         InkMover.removeFloating(event.getChunk());
         InkNetwork.sendChunkInkToPlayer(event.getPlayer(), event.getChunk());
+        InkNetwork.sendTracesToPlayer(event.getPlayer(), event.getChunk());
     }
 
     public static void onBlockBreak(BreakBlockEvent event) {

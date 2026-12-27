@@ -192,6 +192,7 @@ public final class SealManager {
             }
         }
         Mixture.act(level);
+        Traces.tick(level);
         readPending(level, seals);
     }
 
@@ -207,6 +208,7 @@ public final class SealManager {
         GRAINS.clear();
         ConjuredBlocks.clear();
         Smoke.clear();
+        Traces.clear();
     }
 
     /** Seals drawn before the world was last closed go on. */

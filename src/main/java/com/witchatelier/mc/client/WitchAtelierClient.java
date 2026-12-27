@@ -1,5 +1,6 @@
 package com.witchatelier.mc.client;
 
+import com.witchatelier.mc.client.magic.TraceRenderer;
 import com.witchatelier.mc.WitchAtelierMod;
 import com.witchatelier.mc.client.magic.InkClientPacketHandlers;
 import com.witchatelier.mc.client.magic.SpellGlow;
@@ -34,6 +35,7 @@ public final class WitchAtelierClient {
     public static void onRegisterClientPayloadHandlers(RegisterClientPayloadHandlersEvent event) {
         event.register(InkNetwork.FaceInkUpdatePayload.TYPE, InkClientPacketHandlers::handleFaceUpdate);
         event.register(InkNetwork.ChunkInkSyncPayload.TYPE, InkClientPacketHandlers::handleChunkSync);
+        event.register(InkNetwork.TracesPayload.TYPE, TraceRenderer::handleTraces);
         event.register(InkNetwork.MasterySyncPayload.TYPE, InkClientPacketHandlers::handleMasterySync);
         event.register(InkNetwork.SpellVisualPayload.TYPE, SpellRenderer::handleVisual);
         event.register(InkNetwork.SpellEndPayload.TYPE, SpellRenderer::handleEnd);

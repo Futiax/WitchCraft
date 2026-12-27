@@ -2,7 +2,7 @@
 
 Reference document gathering the vision, the rules of magic adapted to Minecraft, the inventory of the inspiration base (`inspiration/`), and the roadmap by milestone.
 
-Status on 27 December 2026: version **0.2.33**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
+Status on 27 December 2026: version **0.2.34**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
 
 ---
 
@@ -141,6 +141,7 @@ None of this could be looked at by the automatic tests, which run on the server 
 - [x] **The world answers** (0.2.32): wind opens doors and trapdoors, rings bells, sweeps leaf litter and snow; smoke calms bees, smokes food and hides from monsters; water makes mud, fills sponges and brings a dried ghast back; frost lays snow and, under boots, a path of ice; sand wears stone; a lifted cloud can be walked and bounced on; light burns the undead; lightning draws iron and transforms creatures.
 - [x] **Spell detector** (0.2.32): a block that lights up in the color of the element that reaches it and gives a redstone signal, to test spells; `/atelier seal` draws any seal from a command block.
 - [x] **Spells that mix** (0.2.33): where the matters of two seals meet, fire and water make steam that hides and lifts, wind carries flames (and real fire) downwind, frost and water raise a wall of ice, and lightning runs through all the water it touches, ponds included.
+- [x] **Traces on the ground** (0.2.34): spells leave scorched ground and ash, frost, cracks, puddles or flattened grass where they hit, dense near the seal and stopped by walls. They fade with the climate; chests are marked, ender chests and ink are not; bitter frost raises spikes of ice. Game rule `witch_atelier:spell_traces` turns them off.
 - [ ] **Remaining gaps with the bible**: target limits by silhouette (rule 13), which need the removed animal sigils.
 - [x] **Mage skins** (0.2.16): each mage wears a player's skin, taken from a list of 221 identifiers (`mage_skins.txt`).
 - [x] **Atelier in the forest**: a small, isolated witch's house, with its garden of Silver Trees.
@@ -176,18 +177,9 @@ Done in 0.2.31, see "Grains" above. Left for later:
 Done in 0.2.33, see "Spells that mix" above. Goes on with "Combined spells" in milestone 5.
 
 #### 3. Traces left on the ground
-In the spirit of the dragons of the *Ice and Fire* mod, whose breath turns the ground they hit into scorched, frozen or crackled ground. Idea only: blocks, textures and code are our own.
-- [ ] **Fire**: scorched grass, dirt, stone and sand, with ash on top; the hottest spells leave glass and magma.
-- [ ] **Freezing**: frosted grass, dirt and stone, and spikes of ice around the strongest seals.
-- [ ] **Lightning**: crackled ground, with branching marks from where it struck.
-- [ ] **Wind**: flattened grass, all leaning the way it blew.
-- [ ] **Water**: puddles, which dry up faster in hot or dry places.
-- [ ] **Shape**: traces follow that of the spell (disc, jet, line), denser near the seal and scattered at the edges; power sets how far they go.
-- [ ] **Healing**: the ground slowly goes back to what it was. The climate counts: frost melts sooner in a desert, and lasts on frozen peaks.
-- [ ] **Chests are not spared**: chests, barrels and the like are marked as any other block. Ender chests fear nothing: neither marked nor opened. To be decided: whether the strongest spells also break them open, and whether what they hold then falls out or burns.
-- [ ] **Ink is fireproof**: fire, traces and heat leave drawings as they are.
-- [ ] **Limits**: nothing where the caster may not build; a server setting turns traces off.
-- [ ] **Textures to draw**, once the list of blocks is settled.
+Done in 0.2.34, see "Traces on the ground" above. They are laid over blocks, which stay what they are. Left open:
+- [ ] To be decided: whether the strongest spells also break chests open, and whether what they hold then falls out or burns.
+- [ ] A hand-drawn sheet (`textures/effect/traces.png`), in place of the one that is computed.
 
 ### Rubble: one loose matter for everything that is ground *(planned, nothing coded yet)*
 Today Crushing turns any stone into vanilla gravel, then sand: what it was made of is lost, and dirt simply vanishes. Idea: a single loose block that keeps track of what is in it and flows like a real heap.

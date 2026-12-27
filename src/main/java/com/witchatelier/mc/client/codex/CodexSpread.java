@@ -69,7 +69,7 @@ record CodexSpread(String key, CodexChapter chapter, Page left, Page right) {
     static final Map<String, String> NOTES = notes();
     static final List<String> LESSONS = List.of("ring", "sigil", "signs", "facing", "size", "precision", "lasting", "quantities", "learning");
     /** Subjects of the chapter on advanced magic. */
-    static final List<String> ADVANCED = List.of("nested", "linked", "split", "boots", "soles", "opposites", "weather", "walls", "answers", "mixtures", "sculk");
+    static final List<String> ADVANCED = List.of("nested", "linked", "split", "boots", "soles", "opposites", "weather", "walls", "answers", "mixtures", "traces", "sculk");
 
     /** Examples are compared by identity: they have to stay the same. */
     private static final Map<String, List<Demonstration>> EXAMPLES = new HashMap<>();

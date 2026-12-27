@@ -1,5 +1,8 @@
 package com.witchatelier.mc.magic;
 
+import java.util.Collection;
+import net.minecraft.core.registries.BuiltInRegistries;
+import com.witchatelier.core.magic.spell.TraceKind;
 import net.minecraft.world.item.ItemStack;
 import com.witchatelier.mc.magic.spell.SoleThrust;
 import com.witchatelier.mc.magic.spell.JoinedFeet;
@@ -53,7 +56,7 @@ public final class InkNetwork {
     }
 
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("8");
+        PayloadRegistrar registrar = event.registrar("9");
         registrar.playToServer(InkStrokePayload.TYPE, InkStrokePayload.STREAM_CODEC, InkNetwork::handleInkStroke);
         registrar.playToServer(ClearFaceInkPayload.TYPE, ClearFaceInkPayload.STREAM_CODEC, InkNetwork::handleClearFace);
         registrar.playToServer(SubmitDrawingPayload.TYPE, SubmitDrawingPayload.STREAM_CODEC, InkNetwork::handleSubmitDrawing);
@@ -63,6 +66,7 @@ public final class InkNetwork {
         // Client handlers are registered from the client side (WitchAtelierClient), so this class stays dedicated-server safe.
         registrar.playToClient(FaceInkUpdatePayload.TYPE, FaceInkUpdatePayload.STREAM_CODEC);
         registrar.playToClient(ChunkInkSyncPayload.TYPE, ChunkInkSyncPayload.STREAM_CODEC);
+        registrar.playToClient(TracesPayload.TYPE, TracesPayload.STREAM_CODEC);
         registrar.playToClient(MasterySyncPayload.TYPE, MasterySyncPayload.STREAM_CODEC);
         registrar.playToClient(SpellVisualPayload.TYPE, SpellVisualPayload.STREAM_CODEC);
         registrar.playToClient(SpellEndPayload.TYPE, SpellEndPayload.STREAM_CODEC);
@@ -679,6 +683,60 @@ public final class InkNetwork {
         }
         clearFace(level, pos, payload.face());
         SealManager.onInkChanged(level, pos, payload.face(), player);
+    }
+
+    /** @param whole whether these are all the marks of the chunk, or only those that changed */
+    public record TracesPayload(int chunkX, int chunkZ, boolean whole, List<GroundTraces.Trace> traces) implements CustomPacketPayload {
+        public static final Type<TracesPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(WitchAtelierMod.MOD_ID, "traces"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, TracesPayload> STREAM_CODEC = new StreamCodec<>() {
+            @Override
+            public TracesPayload decode(RegistryFriendlyByteBuf buf) {
+                int x = buf.readVarInt();
+                int z = buf.readVarInt();
+                boolean whole = buf.readBoolean();
+                int count = Math.min(4096, buf.readVarInt());
+                List<GroundTraces.Trace> traces = new ArrayList<>(count);
+                for (int i = 0; i < count; i++) {
+                    BlockPos pos = BlockPos.STREAM_CODEC.decode(buf);
+                    int look = buf.readUnsignedByte();
+                    int faces = buf.readUnsignedByte();
+                    traces.add(new GroundTraces.Trace(pos, TraceKind.values()[(look >> 4) % TraceKind.values().length], look & 15, faces,
+                            Direction.STREAM_CODEC.decode(buf), BuiltInRegistries.BLOCK.byId(buf.readVarInt())));
+                }
+                return new TracesPayload(x, z, whole, traces);
+            }
+
+            @Override
+            public void encode(RegistryFriendlyByteBuf buf, TracesPayload p) {
+                buf.writeVarInt(p.chunkX);
+                buf.writeVarInt(p.chunkZ);
+                buf.writeBoolean(p.whole);
+                buf.writeVarInt(p.traces.size());
+                for (GroundTraces.Trace trace : p.traces) {
+                    BlockPos.STREAM_CODEC.encode(buf, trace.pos());
+                    buf.writeByte(trace.kind().ordinal() << 4 | trace.strength());
+                    buf.writeByte(trace.faces());
+                    Direction.STREAM_CODEC.encode(buf, trace.way());
+                    buf.writeVarInt(BuiltInRegistries.BLOCK.getId(trace.on()));
+                }
+            }
+        };
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public static void broadcastTraces(ServerLevel level, ChunkPos at, Collection<GroundTraces.Trace> changed) {
+        PacketDistributor.sendToPlayersTrackingChunk(level, at, new TracesPayload(at.x(), at.z(), false, List.copyOf(changed)));
+    }
+
+    public static void sendTracesToPlayer(ServerPlayer player, LevelChunk chunk) {
+        if (chunk.hasData(ModAttachments.TRACES) && !chunk.getData(ModAttachments.TRACES).all().isEmpty()) {
+            PacketDistributor.sendToPlayer(player, new TracesPayload(chunk.getPos().x(), chunk.getPos().z(), true, List.copyOf(chunk.getData(ModAttachments.TRACES).all().values())));
+        }
     }
 
     public static void broadcastFaceUpdate(ServerLevel level, BlockPos pos, Direction face, InkFaceGrid grid) {
