@@ -129,6 +129,14 @@ public final class Traces {
         }
     }
 
+    public static void forget(ServerLevel level, BlockPos pos) {
+        LevelChunk chunk = level.getChunkAt(pos);
+        Trace trace = chunk.hasData(ModAttachments.TRACES) ? chunk.getData(ModAttachments.TRACES).at(pos) : null;
+        if (trace != null) {
+            put(level, chunk, trace.withStrength(0));
+        }
+    }
+
     static void fade(ServerLevel level, LevelChunk chunk) {
         Collection<Trace> traces = new ArrayList<>(chunk.getData(ModAttachments.TRACES).all().values());
         if (traces.isEmpty()) {

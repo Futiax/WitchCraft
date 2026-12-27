@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:block_based",
+  "environment": "minecraft:default",
+  "structure": "witch_atelier:test/open_room_whorling_wind",
+  "max_ticks": 600,
+  "padding": 2
+}
