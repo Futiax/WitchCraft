@@ -2,21 +2,27 @@ package com.witchatelier.testmap;
 
 import com.mojang.logging.LogUtils;
 import com.witchatelier.mc.WitchAtelierMod;
+import com.witchatelier.mc.magic.spell.SealManager;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.TestBlockEntity;
 import net.minecraft.world.level.block.entity.TestInstanceBlockEntity;
 import net.minecraft.world.level.block.state.properties.TestBlockMode;
@@ -37,6 +43,9 @@ public final class TestVerdicts {
     private static final int WIDE = 16;
     private static final int HIGH = 4;
     private static final int DEEP = 3;
+
+    /** From how far one looks at a stand, in blocks. */
+    private static final int LOOKS = 10;
 
     /** Where every verdict is kept, in the folder of the world. */
     private static final String FILE = "witch_atelier_verdicts.tsv";
@@ -61,6 +70,8 @@ public final class TestVerdicts {
     }
 
     private static final List<Press> PRESSES = new ArrayList<>();
+    /** Stands that gave their own verdict, whose spells go on for as long as someone looks. */
+    private static final Set<GlobalPos> TO_CUT = new HashSet<>();
     /** While a command does what a button would. */
     private static boolean typed;
 
@@ -110,7 +121,7 @@ public final class TestVerdicts {
         return true;
     }
 
-    static void tick() {
+    static void tick(MinecraftServer server) {
         PRESSES.removeIf(press -> {
             if (press.level().getGameTime() < press.due()) {
                 return false;
@@ -118,10 +129,31 @@ public final class TestVerdicts {
             judge(press);
             return true;
         });
+        if (server.getTickCount() % 20 == 0) {
+            TO_CUT.removeIf(at -> {
+                ServerLevel level = server.getLevel(at.dimension());
+                BlockPos place = at.pos();
+                if (level == null) {
+                    return true;
+                }
+                if (!level.isLoaded(place)) {
+                    return false;
+                }
+                if (!(level.getBlockEntity(place) instanceof TestInstanceBlockEntity stand) || !isJudged(level, stand)) {
+                    return true;
+                }
+                if (!level.getPlayers(player -> stand.getStructureBoundingBox().inflatedBy(LOOKS).isInside(player.blockPosition())).isEmpty()) {
+                    return false;
+                }
+                cut(level, stand);
+                return true;
+            });
+        }
     }
 
     static void clear() {
         PRESSES.clear();
+        TO_CUT.clear();
     }
 
     private static void judge(Press press) {
@@ -129,6 +161,14 @@ public final class TestVerdicts {
             return;
         }
         write(press, stand);
+        GlobalPos place = GlobalPos.of(press.level().dimension(), press.stand());
+        if (isMeasured(press)) {
+            TO_CUT.add(place);
+        } else {
+            TO_CUT.remove(place);
+            stopMeasuring(press.level(), press.stand());
+            cut(press.level(), stand);
+        }
         boolean wrong = press.verdict() == Verdict.WRONG;
         if (!press.ran() || status(press.level(), stand) == TestInstanceBlockEntity.Status.RUNNING) {
             if (wrong) {
@@ -145,6 +185,20 @@ public final class TestVerdicts {
             Component link = TestMapMod.text("testmap.witch_atelier.verdict.why").withStyle(style -> style.withColor(ChatFormatting.AQUA).withUnderlined(true)
                     .withClickEvent(new ClickEvent.SuggestCommand("/atelier wrong ")));
             near(press.level(), stand).forEach(player -> player.sendSystemMessage(link));
+        }
+    }
+
+    /** Ends the spells of a stand and wipes their ink: there is less to see and to draw around the others. Running the stand again draws them again. */
+    private static void cut(ServerLevel level, TestInstanceBlockEntity stand) {
+        BlockPos.betweenClosedStream(stand.getStructureBoundingBox()).forEach(pos -> SealManager.eraseInk(level, pos.immutable()));
+    }
+
+    /** Without its spell, a stand would only measure that nothing happens. */
+    private static void stopMeasuring(ServerLevel level, BlockPos stand) {
+        BlockPos lamp = stand.offset(0, 1, TestMapCommand.CONSOLE + 1).offset(TestMapCommand.LAMP);
+        if (level.getBlockState(lamp).is(Blocks.CONCRETE.lightBlue())) {
+            level.setBlockAndUpdate(lamp.below(), Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(lamp, Blocks.CONCRETE.yellow().defaultBlockState());
         }
     }
 

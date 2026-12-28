@@ -80,13 +80,22 @@ public final class SpellMesh {
 
     /** @param reached whether the spell gets to a place, in the coordinates the mesh is drawn in */
     public void add(SpellVisual.Shape shape, double time, double strength, int ground, Vec3 center, Direction face, Vec3 eye, Predicate<Vec3> reached) {
-        SpellVisual.draw(shape, time, strength, ground, toLocal(face, eye.subtract(center)), new Sheet(center, face, eye, reached));
+        add(shape, time, strength, ground, center, face, eye, reached, (at, height) -> at);
+    }
+
+    /** Moves what is drawn there, so high over the seal. */
+    interface Wind {
+        Vec3 bend(Vec3 at, double height);
+    }
+
+    void add(SpellVisual.Shape shape, double time, double strength, int ground, Vec3 center, Direction face, Vec3 eye, Predicate<Vec3> reached, Wind wind) {
+        SpellVisual.draw(shape, time, strength, ground, toLocal(face, eye.subtract(center)), new Sheet(center, face, eye, reached, wind));
     }
 
     /** @param ages how far each grain is on its way, 0 to 1 */
     void addGrains(SpellVisual.Shape shape, List<Vec3> places, List<Double> ages, double time, double strength, int ground, Vec3 center, Direction face, Vec3 eye) {
         SpellVisual.grains(shape, places.stream().map(at -> toLocal(face, at.subtract(center))).toList(), ages.stream().mapToDouble(Double::doubleValue).toArray(),
-                time, strength, ground, toLocal(face, eye.subtract(center)), new Sheet(center, face, eye, at -> true));
+                time, strength, ground, toLocal(face, eye.subtract(center)), new Sheet(center, face, eye, at -> true, (at, height) -> at));
     }
 
     static SpellVisual.Point toLocal(Direction face, Vec3 at) {
@@ -98,12 +107,21 @@ public final class SpellMesh {
         private final Direction face;
         private final Vec3 eye;
         private final Predicate<Vec3> reached;
+        private final Wind wind;
 
-        private Sheet(Vec3 center, Direction face, Vec3 eye, Predicate<Vec3> reached) {
+        private Sheet(Vec3 center, Direction face, Vec3 eye, Predicate<Vec3> reached, Wind wind) {
             this.center = center;
             this.face = face;
             this.eye = eye;
             this.reached = reached;
+            this.wind = wind;
+        }
+
+        @Override
+        public SpellVisual.Point carried(SpellVisual.Point at) {
+            Vec3 there = this.center.add(toWorld(this.face, at));
+            Vec3 blown = this.wind.bend(there, at.y());
+            return blown == there ? at : toLocal(this.face, blown.subtract(this.center));
         }
 
         @Override

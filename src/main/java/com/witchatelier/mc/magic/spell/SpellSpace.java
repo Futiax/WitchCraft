@@ -100,7 +100,7 @@ public record SpellSpace(Level level, Predicate<BlockPos> open) implements Spell
                 worn ? 0.02 : 0.15, column, focus);
     }
 
-    static SpellVisual.Point point(Vec3 at) {
+    public static SpellVisual.Point point(Vec3 at) {
         return new SpellVisual.Point(at.x, at.y, at.z);
     }
 

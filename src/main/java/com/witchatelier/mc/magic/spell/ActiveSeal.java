@@ -95,6 +95,8 @@ import org.jspecify.annotations.Nullable;
  * ({@link #tick}), {@link Influence} what it does to them ({@link #touch}, {@link SpellMatter}).
  */
 public final class ActiveSeal {
+    /** How many blocks with gaps light gets through. */
+    private static final int SEEPS = 2;
     /** Before looking for water to gather again, in ticks. */
     private static final int POOL_LASTS = 100;
     /** Blocks and entities are affected twice a second, movement and particles every other tick. */
@@ -1154,7 +1156,7 @@ public final class ActiveSeal {
     private void blow(ServerLevel level, boolean touching, Vec3 aim, double length, double beam) {
         double beamLength = SpellPath.length(level, this.center, aim, length);
         Vec3 end = this.center.add(aim.scale(beamLength));
-        for (double d = 0.3; d < beamLength; d += 1.5) {
+        for (double d = 0.3; d < beamLength && !this.geometry.standsOnRing(); d += 1.5) {
             particles(level, this.center.add(aim.scale(d)), 1, beam * 0.3);
         }
         for (Entity entity : entities(level, new AABB(this.center, end).inflate(beam + 0.5), e -> gets(level, e))) {
@@ -1959,9 +1961,21 @@ public final class ActiveSeal {
         };
         Vec3 exhaust = exhaust();
         for (double d = length; d > 0.0; d -= 4.0) {
-            conjure(level, BlockPos.containing(this.center.add((exhaust == null ? this.aim : exhaust).scale(d))), light);
+            conjure(level, uncovered(level, BlockPos.containing(this.center.add((exhaust == null ? this.aim : exhaust).scale(d)))), light);
         }
-        conjure(level, BlockPos.containing(this.center.add(this.normal.scale(0.4))), light);
+        conjure(level, uncovered(level, BlockPos.containing(this.center.add(this.normal.scale(0.4)))), light);
+    }
+
+    /** Light comes out between the stones laid over the seal, unless they leave no gap. */
+    private BlockPos uncovered(ServerLevel level, BlockPos pos) {
+        BlockPos out = pos;
+        for (int i = 0; i < SEEPS && !level.getBlockState(out).isAir(); i++) {
+            if (level.getBlockState(out).isSolidRender()) {
+                return pos;
+            }
+            out = out.relative(this.side);
+        }
+        return out;
     }
 
     /** One block more every few ticks, carrying whoever stands on top. */

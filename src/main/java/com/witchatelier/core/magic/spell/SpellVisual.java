@@ -31,13 +31,18 @@ public final class SpellVisual {
         default boolean reaches(Point at) {
             return true;
         }
+
+        /** Where something that should be there really is, if it is blown away. */
+        default Point carried(Point at) {
+            return at;
+        }
     }
 
     public record Point(double x, double y, double z) {
         public static final Point ZERO = new Point(0.0, 0.0, 0.0);
         static final Point UP = new Point(0.0, 1.0, 0.0);
 
-        Point plus(Point o) {
+        public Point plus(Point o) {
             return new Point(this.x + o.x, this.y + o.y, this.z + o.z);
         }
 
@@ -45,7 +50,7 @@ public final class SpellVisual {
             return new Point(this.x + o.x * times, this.y + o.y * times, this.z + o.z * times);
         }
 
-        Point minus(Point o) {
+        public Point minus(Point o) {
             return new Point(this.x - o.x, this.y - o.y, this.z - o.z);
         }
 
@@ -126,7 +131,7 @@ public final class SpellVisual {
      * @param spin    how much it whirls, -1..1
      * @param inwards 1 when a stream comes in, -1 when it goes out, 0 when it only whirls; for a jet, 1 when it narrows down to a point; for bolts, how many there are;
      *                for an orb, how much smaller it is packed; for a wall, its half width when it stands on one side only
-     * @param aim     unit vector along which a jet or a shot goes, or rain falls; for a wall, the side it stands on
+     * @param aim     unit vector along which a jet or a shot goes, or rain falls; for a wall, the side it stands on, or up when it is over the ring itself
      * @param blocked whether something stops the jet
      * @param figure  what it is shaped like, or null
      */
@@ -662,7 +667,8 @@ public final class SpellVisual {
             double life = life(period, noise(i, 4));
             Random random = random(i, period, noise(i, 4));
             double around = random.nextDouble() * TURN;
-            double far = reach * Math.sqrt(random.nextDouble());
+            // Some of it always falls on the seal, however wide the cloud is
+            double far = (i % 4 == 0 ? Math.min(reach, this.shape.ring()) : reach) * Math.sqrt(random.nextDouble());
             Point at = top.plus(side, far * Math.cos(around)).plus(other, far * Math.sin(around)).plus(down, fall * life * (0.4 + 0.6 * life));
             double fades = fade(life, 0.1, 0.1) * this.opening;
             if (is(SpellElement.FIRE)) {
@@ -690,6 +696,16 @@ public final class SpellVisual {
     /** From above a floor, it has as far to go as it was raised; elsewhere the ground is farther. */
     public static double rainFall(Point down) {
         return -down.y() > 0.5 ? RAIN_HEIGHT : 2.0 * RAIN_HEIGHT;
+    }
+
+    /** Whether what stands there does so over the ring itself, which it shows by pointing up. */
+    static boolean isOnRing(Shape shape) {
+        return shape.kind() == Kind.WALL && shape.aim().y() > 0.5;
+    }
+
+    /** From the middle of the seal to a wall. */
+    static double wallDistance(Shape shape) {
+        return isOnRing(shape) ? shape.ring() : shape.ring() + 0.6;
     }
 
     /** Size of what a shot leaves where it bursts out. */
@@ -810,7 +826,7 @@ public final class SpellVisual {
     private void wall() {
         double height = this.shape.size() * this.opening;
         double half = this.shape.inwards();
-        double far = this.shape.ring() + 0.6;
+        double far = wallDistance(this.shape);
         Point out = this.shape.aim();
         Point along = new Point(-out.z(), 0.0, out.x());
         double length = half > 0.0 ? 2.0 * half : TURN * far;
@@ -828,6 +844,9 @@ public final class SpellVisual {
                 cube(foot.plus(outwards, 0.6).plus(Point.UP, 0.1 + 0.4 * life), 0.05 + 0.06 * life, this.palette.step(0.3 + 0.5 * life), 0.5 * fades);
             } else if (is(SpellElement.FIRE)) {
                 tongue(foot, Point.UP, height * (0.6 + 0.5 * random.nextDouble()), 0.16, fades, i, 0.35 * life);
+            } else if (is(SpellElement.WATER) && isOnRing(this.shape)) {
+                double drift = 0.15 * Math.sin(this.time * 0.08 + TURN * noise(i, 5));
+                drop(foot.plus(Point.UP, 0.3 + (height - 0.3) * random.nextDouble() + drift), Point.UP, 0.07 + 0.05 * noise(i, 8), fades);
             } else if (is(SpellElement.WATER)) {
                 drop(foot.plus(Point.UP, height * (1.0 - life * life)), Point.UP.times(-1.0), 0.09, fades);
             } else if (is(SpellElement.WIND)) {
@@ -1215,6 +1234,7 @@ public final class SpellVisual {
             return;
         }
         double h = side / 2.0;
+        at = this.canvas.carried(at);
         Point m = new Point(snap(at.x() - h) + h, snap(at.y() - h) + h, snap(at.z() - h) + h);
         Point eye = this.camera.minus(m);
         double opaque = opacity() * Math.min(1.0, alpha * 3.0);

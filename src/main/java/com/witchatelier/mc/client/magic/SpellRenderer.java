@@ -1,5 +1,6 @@
 package com.witchatelier.mc.client.magic;
 
+import com.witchatelier.core.magic.spell.Gust;
 import com.witchatelier.core.magic.spell.SpellElement;
 import com.witchatelier.core.magic.spell.SpellGrains;
 import com.witchatelier.core.magic.spell.SpellVisual;
@@ -229,30 +230,40 @@ public final class SpellRenderer {
         frames = List.copyOf(next);
     }
 
-    /** Flames go where the wind takes them, as they do on the server. */
-    private static void fan(SpellMesh mesh, Frame fire, Frame wind, Vec3 camera) {
-        if (level == null || fire.shape().element() != SpellElement.FIRE || wind.shape().element() == null || wind.shape().element().kin() != SpellElement.WIND) {
-            return;
+    /** The winds that blow over a fire: its flames go where they take them, as they do on the server. */
+    private static List<Gust> gusts(Frame fire) {
+        if (level == null || fire.shape().element() != SpellElement.FIRE) {
+            return List.of();
         }
-        SpellVisual.Kind kind = wind.shape().kind();
+        List<Gust> gusts = new ArrayList<>();
         Vec3 start = fire.center().add(SpellMesh.toWorld(fire.face(), new SpellVisual.Point(0.0, FANNED_FROM, 0.0)));
-        Vec3 from = start.subtract(wind.center());
-        Vec3 way;
-        if (kind == SpellVisual.Kind.JET) {
-            way = SpellMesh.toWorld(wind.face(), wind.shape().aim());
-            double along = from.dot(way);
-            if (along < 0.0 || along > wind.shape().size() || from.subtract(way.scale(along)).length() > wind.shape().ring() + fire.shape().ring() + 0.5) {
-                return;
+        for (Frame wind : frames) {
+            SpellVisual.Shape shape = wind.shape();
+            if (shape.element() == null || shape.element().kin() != SpellElement.WIND) {
+                continue;
             }
-        } else if (kind == SpellVisual.Kind.SPREAD && from.length() > 0.5 && from.length() < wind.shape().size() + fire.shape().ring()) {
-            way = from.normalize();
-        } else {
-            return;
+            Vec3 from = start.subtract(wind.center());
+            double most = wind.strength() * Math.min(8.0, 3.0 + 2.0 * shape.power());
+            if (shape.kind() == SpellVisual.Kind.JET) {
+                Vec3 way = SpellMesh.toWorld(wind.face(), shape.aim());
+                double along = from.dot(way);
+                double reach = shape.ring() + fire.shape().ring() + 0.5;
+                if (along >= 0.0 && along <= shape.size() && from.subtract(way.scale(along)).length() <= reach) {
+                    // From the middle of the wind, where it takes them
+                    double far = SpellPath.length(level, wind.center().add(way.scale(along)), way, most);
+                    gusts.add(new Gust(SpellSpace.point(wind.center()), SpellSpace.point(way), shape.ring(), reach, shape.size(), far));
+                }
+            } else if (shape.kind() == SpellVisual.Kind.SPREAD && from.length() > 0.5 && from.length() < shape.size() + fire.shape().ring()) {
+                double far = SpellPath.length(level, start, from.normalize(), most);
+                gusts.add(new Gust(SpellSpace.point(wind.center()), null, 0.0, 0.0, shape.size() + fire.shape().ring(), far));
+            }
         }
-        double far = SpellPath.length(level, start, way, Math.min(8.0, 3.0 + 2.0 * wind.shape().power()));
-        SpellVisual.Shape blown = new SpellVisual.Shape(SpellVisual.Kind.JET, SpellElement.FIRE, Math.min(1.0, fire.shape().ring()), far, fire.shape().power(), 0.0, 0.0,
-                SpellMesh.toLocal(fire.face(), way), false, null);
-        mesh.add(blown, fire.time(), Math.min(fire.strength(), wind.strength()), fire.ground(), start.subtract(camera), fire.face(), Vec3.ZERO, at -> true);
+        return gusts;
+    }
+
+    private static boolean isInside(Vec3 at) {
+        BlockPos pos = BlockPos.containing(at);
+        return !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
     }
 
     @SubscribeEvent
@@ -267,21 +278,39 @@ public final class SpellRenderer {
         if (fog != null) {
             mesh.fog(Math.min(fog.environmentalStart, fog.renderDistanceStart), Math.min(fog.environmentalEnd, fog.renderDistanceEnd));
         }
-        for (Frame fire : frames) {
-            for (Frame wind : frames) {
-                fan(mesh, fire, wind, camera);
-            }
-        }
         for (Frame frame : frames) {
+            List<Gust> gusts = gusts(frame);
             mesh.add(frame.shape(), frame.time(), frame.strength(), frame.ground(), frame.center().subtract(camera), frame.face(), Vec3.ZERO,
-                    at -> frame.spell().reaches(at.add(camera)));
+                    at -> frame.spell().reaches(at.add(camera)), (at, height) -> {
+                        if (gusts.isEmpty()) {
+                            return at;
+                        }
+                        SpellVisual.Point bent = SpellSpace.point(at.add(camera));
+                        for (Gust gust : gusts) {
+                            bent = gust.bend(bent, height);
+                        }
+                        return new Vec3(bent.x(), bent.y(), bent.z()).subtract(camera);
+                    });
             List<Vec3> places = new ArrayList<>();
             List<Double> ages = new ArrayList<>();
             for (SpellGrains.Grain grain : frame.spell().grains.flying()) {
-                SpellVisual.Point at = grain.number() % DRAWN_GRAINS == 0 ? grain.at(frame.now()) : null;
-                if (at != null) {
-                    places.add(new Vec3(at.x(), at.y(), at.z()).subtract(camera));
-                    ages.add(grain.age(frame.now()));
+                // Rain is seen falling, not going up to its cloud
+                if (grain.number() % DRAWN_GRAINS != 0 && gusts.isEmpty() || frame.shape().kind() == SpellVisual.Kind.RAIN && grain.isLeaving(frame.now())) {
+                    continue;
+                }
+                SpellVisual.Point at = grain.at(frame.now());
+                if (at == null) {
+                    continue;
+                }
+                double age = grain.age(frame.now());
+                SpellVisual.Point free = at;
+                for (Gust gust : gusts) {
+                    at = at.plus(gust.carry(grain, frame.now()).minus(free));
+                }
+                Vec3 there = new Vec3(at.x(), at.y(), at.z());
+                if (gusts.isEmpty() || !isInside(there)) {
+                    places.add(there.subtract(camera));
+                    ages.add(age);
                 }
             }
             mesh.addGrains(frame.shape(), places, ages, frame.time(), frame.strength(), frame.ground(), frame.center().subtract(camera), frame.face(), Vec3.ZERO);

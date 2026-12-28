@@ -27,6 +27,12 @@ public record SpellGeometry(Seal seal, double power, double radius) {
         return (this.seal.sights() > 0 ? 0.6 : 1.0) * this.radius * this.seal.packing() / Math.sqrt(this.seal.stretch());
     }
 
+    /** Whether the wind blows over the ring itself and leaves the middle alone. */
+    public boolean standsOnRing() {
+        return this.seal.element() != null && this.seal.element().kin() == SpellElement.WIND && this.seal.form() == Seal.Form.COLUMN && this.seal.overflow() == Seal.Overflow.NONE
+                && !this.seal.reversed() && !this.seal.carries() && this.seal.feat() == null && this.seal.keepsToRing();
+    }
+
     /** From the middle of the seal to its walls. */
     public double wallDistance() {
         return this.radius + 0.6;
@@ -119,6 +125,11 @@ public record SpellGeometry(Seal seal, double power, double radius) {
     /** What the spell looks like while nothing stands in its way. */
     public SpellVisual.Shape shape(SpellVisual.Point aim, Influence influence) {
         SpellElement element = this.seal.element();
+        if (standsOnRing()) {
+            // Drops, if there are any, are easier to see than the wind that holds them
+            return new SpellVisual.Shape(SpellVisual.Kind.WALL, influence.isWet() ? SpellElement.WATER : element, this.radius, Math.min(wallHeight(), columnLength()), this.power, 0.0, 0.0,
+                    SpellVisual.Point.UP, false, this.seal.figure());
+        }
         boolean surge = this.seal.carries();
         SpellVisual.Kind kind = element == null ? SpellVisual.Kind.BURST : this.seal.feat() == Seal.Feat.RIBBON ? SpellVisual.Kind.RIBBON : switch (this.seal.overflow()) {
             case WALL -> SpellVisual.Kind.WALL;

@@ -60,7 +60,7 @@ import org.jspecify.annotations.Nullable;
 public final class TestMapCommand {
     /** Of the ground of a stand, and of what is in front of it. */
     private static final int SIZE = 17;
-    private static final int CONSOLE = 3;
+    static final int CONSOLE = 3;
     private static final int PITCH = 26;
     private static final int COLUMNS = 8;
     /** How far a player can be from the farthest stand. */
@@ -70,7 +70,7 @@ public final class TestMapCommand {
     /** Of the way in front of a console, in blocks. */
     private static final double FRONT = 6.0;
     /** From the ground of a stand to the lamp of its measures, if it has any. */
-    private static final Vec3i LAMP = new Vec3i(15, 2, 1 - CONSOLE);
+    static final Vec3i LAMP = new Vec3i(15, 2, 1 - CONSOLE);
     /** Blocks that /atelier count looks at, at most. */
     private static final int MOST_COUNTED = 32768;
     private static final int TESTS_WEST = 180;
@@ -91,6 +91,8 @@ public final class TestMapCommand {
     /** Stands that /atelier measure has yet to run, and those it runs now. */
     private static final Queue<BlockPos> TO_MEASURE = new ArrayDeque<>();
     private static final Set<BlockPos> MEASURING = new HashSet<>();
+    /** Those whose chunks stay loaded until all is over: nobody moves for a while in a chunk that a neighbor let go of. */
+    private static final Set<BlockPos> KEPT = new HashSet<>();
     private static final int AT_ONCE = 10;
     /** For a stand to be laid out and to begin, in ticks. */
     private static final int LONGEST_START = 200;
@@ -164,15 +166,9 @@ public final class TestMapCommand {
             return;
         }
         ServerLevel level = measuredIn;
-        MEASURING.removeIf(place -> {
-            boolean over = !(level.getBlockEntity(place) instanceof TestInstanceBlockEntity stand) || TestVerdicts.isJudged(level, stand);
-            if (over) {
-                keepLoaded(level, place, false);
-            }
-            return over;
-        });
+        MEASURING.removeIf(place -> !(level.getBlockEntity(place) instanceof TestInstanceBlockEntity stand) || TestVerdicts.isJudged(level, stand));
         // A test that ends lets go of its chunks, even those of its neighbors
-        MEASURING.forEach(place -> keepLoaded(level, place, true));
+        KEPT.forEach(place -> keepLoaded(level, place, true));
         boolean started = starting == null || level.getGameTime() > startedAt + LONGEST_START
                 || level.getBlockState(starting.offset(0, 1, CONSOLE + 1).offset(LAMP)).is(Blocks.CONCRETE.lightBlue());
         if (!started || MEASURING.size() >= AT_ONCE) {
@@ -182,11 +178,14 @@ public final class TestMapCommand {
         startedAt = level.getGameTime();
         if (starting == null) {
             if (MEASURING.isEmpty()) {
+                KEPT.forEach(place -> keepLoaded(level, place, false));
+                KEPT.clear();
                 measuredIn = null;
             }
         } else if (level.getBlockEntity(starting) instanceof TestInstanceBlockEntity stand) {
             stand.runTest(message -> { });
             MEASURING.add(starting);
+            KEPT.add(starting);
         }
     }
 
@@ -245,7 +244,7 @@ public final class TestMapCommand {
             GameTestTicker.SINGLETON.tick();
         }
         measureNext();
-        TestVerdicts.tick();
+        TestVerdicts.tick(event.getServer());
     }
 
     /** Tests that were still running must not go on in the next world. */
@@ -253,6 +252,10 @@ public final class TestMapCommand {
         GameTestTicker.SINGLETON.clear();
         TO_MEASURE.clear();
         MEASURING.clear();
+        if (measuredIn != null) {
+            KEPT.forEach(place -> keepLoaded(measuredIn, place, false));
+        }
+        KEPT.clear();
         measuredIn = null;
         TestVerdicts.clear();
     }

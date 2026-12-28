@@ -2,7 +2,7 @@
 
 Reference document gathering the vision, the rules of magic adapted to Minecraft, the inventory of the inspiration base (`inspiration/`), and the roadmap by milestone.
 
-Status on 28 December 2026: version **0.2.46**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
+Status on 28 December 2026: version **0.2.47**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
 
 ---
 
@@ -216,6 +216,7 @@ Rule: Gathering brings what the spell works with from further away, into the sam
 - [x] **Water, Cloud, Ice** (0.2.44): moisture of the air and water around. Next to a lake it is plentiful, in the Nether there is none. The lake itself is not drained.
 - [x] **First full tour of the test map** (0.2.45): 98 stands judged. Bridges follow the sigil, a full suit of metal is a Faraday cage, the Water Rose makes plants grow, wind blows the flames themselves, whirlwinds turn the way they carry, blindness hides spells, no water left in the Bubble Carriage
 - [x] **Test stands that measure themselves** (0.2.46): command blocks read health, effects, speed, blocks and items on 71 of the 98 stands. 52 give their own verdict and also run with the automatic tests, the other 19 show a lamp and leave the looks to players. `/atelier measure` runs them all
+- [x] **What the measured stands showed** (0.2.47): monsters of a stand no longer vanish when every player is far away, which is why the charged creeper was never seen. Once a stand is judged its spell stops, at once after a button or a command, and when nobody looks any more after a measure. Wind bends the fire's own flames instead of adding a jet of them. Floating Drops stands on its ring and leaves the middle empty. Light comes out between the slabs of the Glowstone Path. Rain also falls on its own seal.
 - [ ] *Vapor Bubble* (Water, Gathering, Wind, Columns, Cooling) can now be added to the known spells.
 - [ ] **Fire, Light, Lightning, Wind**: to be decided: heat, light, charge and air around, or nothing at all.
 - [ ] **Collection**: how it differs is not known from the books. For now it sends items into the container under the seal.

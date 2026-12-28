@@ -267,13 +267,24 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
         if (Math.hypot(drift[0], drift[1]) > 0.5 && (regions.size() > 1 || towardsCenter(regions.getFirst()) == 0.0)) {
             return drift[0] * u + drift[1] * v > 0.0;
         }
-        long facing = regions.stream().filter(sign -> towardsCenter(sign) > 0.5 && regions.stream().anyMatch(other -> isFacedBy(sign, other))).count();
-        if (facing * 4 > regions.size()) {
+        if (faceEachOther(regions)) {
             // Facing each other, they leave nothing but the ring itself
             return Math.abs(Math.hypot(u, v) - this.side / 64.0) <= Math.max(0.75, this.side / 256.0);
         }
         boolean outside = regions.stream().mapToDouble(this::towardsCenter).sum() < 0.0;
         return Math.hypot(u, v) > this.side / 64.0 == outside;
+    }
+
+    /** Whether the spell only acts over the ring itself. */
+    public boolean keepsToRing() {
+        List<Sign> regions = this.signs.stream().filter(s -> s.type() == SpellSign.REGIONS).toList();
+        double[] drift = drift(regions);
+        return Math.hypot(drift[0], drift[1]) <= 0.5 && faceEachOther(regions);
+    }
+
+    private boolean faceEachOther(List<Sign> regions) {
+        long facing = regions.stream().filter(sign -> towardsCenter(sign) > 0.5 && regions.stream().anyMatch(other -> isFacedBy(sign, other))).count();
+        return facing * 4 > regions.size();
     }
 
     /** Whether two signs look at each other, one behind the other as seen from the middle. */

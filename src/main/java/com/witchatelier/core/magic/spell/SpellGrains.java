@@ -62,6 +62,11 @@ public final class SpellGrains {
             return null;
         }
 
+        /** Whether it is still on its first way, before any turn. */
+        public boolean isLeaving(double time) {
+            return time < this.times[1];
+        }
+
         public double age(double time) {
             return (time - this.times[0]) / Math.max(1.0E-6, this.times[this.times.length - 1] - this.times[0]);
         }
@@ -174,7 +179,7 @@ public final class SpellGrains {
             case STAR -> 4.2 * Math.pow(1.0 + shape.power(), 3.0);
             case SHOT -> 4.2 * Math.pow(0.5 + SpellVisual.shotRadius(shape.power()), 3.0) + r;
             case RAIN -> Math.PI * r * r * (SpellVisual.RAIN_HEIGHT + 2.0);
-            case WALL -> (shape.inwards() > 0.0 ? 2.0 * shape.inwards() : 6.3 * (shape.ring() + 0.6)) * r * 2.0;
+            case WALL -> (shape.inwards() > 0.0 ? 2.0 * shape.inwards() : 6.3 * SpellVisual.wallDistance(shape)) * r * 2.0;
             case BALL -> 4.2 * r * r * r;
             default -> 2.1 * r * r * r;
         };
@@ -261,7 +266,7 @@ public final class SpellGrains {
                     double aside = (2.0 * a - 1.0) * shape.inwards();
                     foot = shape.aim().times(shape.ring() + 0.6).plus(new Point(-shape.aim().z(), 0.0, shape.aim().x()), aside);
                 } else {
-                    foot = new Point(Math.cos(Math.PI * 2.0 * a), 0.0, Math.sin(Math.PI * 2.0 * a)).times(shape.ring() + 0.6);
+                    foot = new Point(Math.cos(Math.PI * 2.0 * a), 0.0, Math.sin(Math.PI * 2.0 * a)).times(SpellVisual.wallDistance(shape));
                 }
                 flight.start(start);
                 flight.to(frame.world(foot).plus(frame.out(), frame.lift() + 0.2), false);

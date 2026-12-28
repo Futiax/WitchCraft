@@ -355,6 +355,9 @@ class Stand(Structure):
         return self
 
     def entity(self, kind, x, y, z, **nbt):
+        if kind != "item":
+            # Monsters vanish as soon as every player is far away
+            nbt = {"PersistenceRequired": Byte(1)} | nbt
         at = [float(x), float(y), float(z + CONSOLE)]
         self.entities.append({"pos": at, "blockPos": [int(v) for v in at], "nbt": {"id": "minecraft:" + kind} | nbt})
         return self
@@ -404,7 +407,7 @@ def all_stands():
         cloud.block(8, y, 10, "minecraft:ladder[facing=north]")
     (Stand("undead", STONE, up("light 40")).fill(3, 7, 3, 13, 7, 13, STONE).entity("zombie", 10.5, 1, 8.5, **still).entity("skeleton", 6.5, 1, 8.5, **still)
      .entity("zombie", 8.5, 1, 10.5, equipment={"head": {"id": "minecraft:iron_helmet", "count": 1}}, **still))
-    (Stand("lightning", STONE, up("lightning 60")).entity("pig", 10.5, 1, 8.5, **still).entity("villager", 6.5, 1, 8.5, **still).entity("creeper", 8.5, 1, 10.5, **still)
+    (Stand("lightning", STONE, up("lightning 60")).entity("pig", 10.5, 1, 8.5, **still).entity("villager", 6.5, 1, 8.5, **still).entity("creeper", 8.5, 1, 10.5, attributes=[{"id": "minecraft:max_health", "base": 1000.0}], Health=1000.0, **still)
      .item("iron_ingot", 5, 11.5, 1.2, 10.5).item("gold_ingot", 5, 5.5, 1.2, 10.5))
     Stand("sand", "minecraft:sand", up("sand 40")).block(9, 1, 8, "minecraft:stone").block(7, 1, 8, "minecraft:stone_bricks").block(8, 1, 9, "minecraft:mossy_cobblestone")
     (Stand("mixed_ground", STONE, up("earth 40 partition:outwards")).fill(8, 0, 0, 16, 0, 16, "minecraft:sand").fill(0, 0, 9, 16, 0, 16, "minecraft:dirt"))
@@ -653,7 +656,7 @@ def alone(name, drawing):
         for x, z in around:
             stand.block(x, 0, z, "minecraft:farmland[moisture=0]").block(x, 1, z, "minecraft:wheat[age=0]")
     elif name == "spell_glowstone_path":
-        stand.fill(7, 0, 1, 9, 0, 16, "minecraft:cobblestone")
+        stand.fill(7, 1, 1, 9, 1, 16, "minecraft:cobblestone_slab[type=bottom,waterlogged=false]")
     elif name == "spell_integration":
         stand.item("iron_sword", 1, 8.5, 1.2, 8.5).item("bow", 1, 9.2, 1.2, 8.5)
     elif name == "spell_wind_wall":
