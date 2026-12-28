@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
@@ -32,6 +33,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 @EventBusSubscriber(modid = WitchAtelierMod.MOD_ID, value = Dist.CLIENT)
 public final class SpellRenderer {
     /** Ticks without news after which a spell is taken for ended. */
+    private static final double FANNED_FROM = 0.6;
     private static final int FORGET_AFTER = ActiveSeal.VISUAL_INTERVAL * 5 / 2;
     /** In Focus Mode the camera hangs right over the seal: the drawing has to stay visible. */
     private static final double FOCUS_STRENGTH = 0.3;
@@ -227,6 +229,32 @@ public final class SpellRenderer {
         frames = List.copyOf(next);
     }
 
+    /** Flames go where the wind takes them, as they do on the server. */
+    private static void fan(SpellMesh mesh, Frame fire, Frame wind, Vec3 camera) {
+        if (level == null || fire.shape().element() != SpellElement.FIRE || wind.shape().element() == null || wind.shape().element().kin() != SpellElement.WIND) {
+            return;
+        }
+        SpellVisual.Kind kind = wind.shape().kind();
+        Vec3 start = fire.center().add(SpellMesh.toWorld(fire.face(), new SpellVisual.Point(0.0, FANNED_FROM, 0.0)));
+        Vec3 from = start.subtract(wind.center());
+        Vec3 way;
+        if (kind == SpellVisual.Kind.JET) {
+            way = SpellMesh.toWorld(wind.face(), wind.shape().aim());
+            double along = from.dot(way);
+            if (along < 0.0 || along > wind.shape().size() || from.subtract(way.scale(along)).length() > wind.shape().ring() + fire.shape().ring() + 0.5) {
+                return;
+            }
+        } else if (kind == SpellVisual.Kind.SPREAD && from.length() > 0.5 && from.length() < wind.shape().size() + fire.shape().ring()) {
+            way = from.normalize();
+        } else {
+            return;
+        }
+        double far = SpellPath.length(level, start, way, Math.min(8.0, 3.0 + 2.0 * wind.shape().power()));
+        SpellVisual.Shape blown = new SpellVisual.Shape(SpellVisual.Kind.JET, SpellElement.FIRE, Math.min(1.0, fire.shape().ring()), far, fire.shape().power(), 0.0, 0.0,
+                SpellMesh.toLocal(fire.face(), way), false, null);
+        mesh.add(blown, fire.time(), Math.min(fire.strength(), wind.strength()), fire.ground(), start.subtract(camera), fire.face(), Vec3.ZERO, at -> true);
+    }
+
     @SubscribeEvent
     public static void onSubmitCustomGeometry(SubmitCustomGeometryEvent event) {
         if (frames.isEmpty()) {
@@ -234,6 +262,16 @@ public final class SpellRenderer {
         }
         Vec3 camera = event.getLevelRenderState().cameraRenderState.pos;
         SpellMesh mesh = new SpellMesh();
+        // Blindness, darkness, water and lava hide spells as they hide the rest
+        FogData fog = event.getLevelRenderState().cameraRenderState.fogData;
+        if (fog != null) {
+            mesh.fog(Math.min(fog.environmentalStart, fog.renderDistanceStart), Math.min(fog.environmentalEnd, fog.renderDistanceEnd));
+        }
+        for (Frame fire : frames) {
+            for (Frame wind : frames) {
+                fan(mesh, fire, wind, camera);
+            }
+        }
         for (Frame frame : frames) {
             mesh.add(frame.shape(), frame.time(), frame.strength(), frame.ground(), frame.center().subtract(camera), frame.face(), Vec3.ZERO,
                     at -> frame.spell().reaches(at.add(camera)));

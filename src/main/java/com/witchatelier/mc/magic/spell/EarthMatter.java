@@ -94,6 +94,10 @@ public final class EarthMatter {
         if (block.is(Blocks.GRAVEL) || block.is(Blocks.GLASS) || block.is(Blocks.END_STONE)) {
             return Blocks.SAND.defaultBlockState();
         }
+        if (isDirt(block)) {
+            // Loose already: only what grows on it goes
+            return block.is(Blocks.COARSE_DIRT) || block.is(BlockTags.MUD) ? block : Blocks.DIRT.defaultBlockState();
+        }
         return isStone(block) ? Blocks.GRAVEL.defaultBlockState() : null;
     }
 

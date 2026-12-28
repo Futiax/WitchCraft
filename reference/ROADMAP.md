@@ -2,7 +2,7 @@
 
 Reference document gathering the vision, the rules of magic adapted to Minecraft, the inventory of the inspiration base (`inspiration/`), and the roadmap by milestone.
 
-Status on 27 December 2026: version **0.2.44**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
+Status on 28 December 2026: version **0.2.45**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
 
 ---
 
@@ -214,6 +214,7 @@ Rule: Gathering brings what the spell works with from further away, into the sam
 - [x] **Earth, Sand**: the half sphere of ground they draw from is wider, and their clouds are thicker.
 - [ ] The density of a cloud should also show: more grains on screen.
 - [x] **Water, Cloud, Ice** (0.2.44): moisture of the air and water around. Next to a lake it is plentiful, in the Nether there is none. The lake itself is not drained.
+- [x] **First full tour of the test map** (0.2.45): 98 stands judged. Bridges follow the sigil, a full suit of metal is a Faraday cage, the Water Rose makes plants grow, wind blows the flames themselves, whirlwinds turn the way they carry, blindness hides spells, no water left in the Bubble Carriage
 - [ ] *Vapor Bubble* (Water, Gathering, Wind, Columns, Cooling) can now be added to the known spells.
 - [ ] **Fire, Light, Lightning, Wind**: to be decided: heat, light, charge and air around, or nothing at all.
 - [ ] **Collection**: how it differs is not known from the books. For now it sends items into the container under the seal.

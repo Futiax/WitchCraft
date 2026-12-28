@@ -12,9 +12,11 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -70,6 +72,8 @@ import org.jspecify.annotations.Nullable;
  * after the spell. {@link Influence} decides how far they go.
  */
 final class SpellMatter {
+    /** Armor that conducts electricity, by the name of its equipment asset. */
+    private static final Set<String> METALS = Set.of("copper", "gold", "iron", "chainmail", "netherite");
     private static final TagKey<Item> WASTE = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(WitchAtelierMod.MOD_ID, "waste"));
     /** Time for one item to cook, or a block to melt, at the lowest temperature that does it. */
     private static final int COOKING_TICKS = 100;
@@ -425,11 +429,21 @@ final class SpellMatter {
 
     static boolean wearsMetal(LivingEntity entity) {
         for (EquipmentSlot slot : EquipmentSlot.VALUES) {
-            if (slot.isArmor() && meltingPoint(entity.getItemBySlot(slot)) >= Influence.meltingPoint("gold")) {
+            if (slot.isArmor() && isMetal(entity.getItemBySlot(slot))) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** In metal from head to toe: electricity goes around, as in a Faraday cage. */
+    static boolean isCaged(LivingEntity entity) {
+        return Stream.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET).allMatch(slot -> isMetal(entity.getItemBySlot(slot)));
+    }
+
+    private static boolean isMetal(ItemStack stack) {
+        Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
+        return equippable != null && equippable.assetId().isPresent() && METALS.contains(equippable.assetId().get().identifier().getPath());
     }
 
     // ------------------------------------------------------------------ water and frost

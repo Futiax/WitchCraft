@@ -1021,6 +1021,12 @@ public final class ActiveSeal {
         }
     }
 
+    /** Air that appears all around the ring closes over it: no water is left standing in the middle of a bubble. */
+    private boolean isOverRing(Vec3 at) {
+        Vec3 offset = at.subtract(this.center);
+        return offset.subtract(this.normal.scale(offset.dot(this.normal))).length() <= this.radius + 0.1;
+    }
+
     /** Leaves a bubble of air. The water around does not notice until the end. */
     private void pushWaterBack(ServerLevel level) {
         double reach = Math.min(5.0, reach());
@@ -1035,7 +1041,7 @@ public final class ActiveSeal {
             }
         }
         for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-r, -r, -r), middle.offset(r, r, r))) {
-            if (pos.distSqr(middle) > reach * reach || !level.isLoaded(pos) || !covers(Vec3.atCenterOf(pos)) || !level.mayInteract(this.caster, pos)) {
+            if (pos.distSqr(middle) > reach * reach || !level.isLoaded(pos) || !covers(Vec3.atCenterOf(pos)) && !isOverRing(Vec3.atCenterOf(pos)) || !level.mayInteract(this.caster, pos)) {
                 continue;
             }
             BlockState state = level.getBlockState(pos);
@@ -1048,12 +1054,13 @@ public final class ActiveSeal {
         }
     }
 
-    /** Glass from the edge of the ring, the way the signs point or the caster looked, over whatever is not there. */
+    /** Glass from the edge of the ring, the way the signs point or else to the top of the sigil, over whatever is not there. */
     private void growBridge(ServerLevel level) {
         if (this.bridgeWay == null) {
             Vec3 way = this.side.getAxis().isHorizontal() ? this.normal : new Vec3(this.aim.x, 0.0, this.aim.z);
             if (way.length() < 0.1) {
-                way = Vec3.directionFromRotation(0.0F, this.caster.getYRot());
+                double[] top = this.seal.top();
+                way = this.uAxis.scale(top[0]).add(this.vAxis.scale(top[1])).multiply(1.0, 0.0, 1.0);
             }
             this.bridgeWay = way.normalize();
         }
@@ -1810,6 +1817,10 @@ public final class ActiveSeal {
     }
 
     private void shock(ServerLevel level, LivingEntity living) {
+        if (SpellMatter.isCaged(living)) {
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, living.getX(), living.getY(0.5), living.getZ(), 4, 0.3, 0.5, 0.3, 0.05);
+            return;
+        }
         if (transforms(living)) {
             LightningBolt bolt = EntityTypes.LIGHTNING_BOLT.create(level, EntitySpawnReason.TRIGGERED);
             if (bolt != null) {

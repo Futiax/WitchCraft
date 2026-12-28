@@ -1029,16 +1029,19 @@ public final class SpellVisual {
         Point side = sideOf(aim);
         Point other = aim.cross(side);
         double length = this.shape.size() * this.opening;
-        double wide = this.shape.ring() * 1.1;
+        double wide = this.shape.ring() * 1.4;
         double turns = Math.max(TURN, 0.9 * length / Math.max(0.5, wide));
         for (int i = 0; i < 3; i++) {
             Strip strip = new Strip(48);
             for (int k = 0; k <= 48; k++) {
                 double t = k / 48.0;
-                double around = this.shape.spin() * (TURN * i / 3.0 + turns * t - 0.3 * this.time);
+                double around = this.shape.spin() * (TURN * i / 3.0 + turns * t - 0.45 * this.time);
                 double far = wide * (0.7 + 0.3 * t);
                 Point at = aim.times(0.1 + length * t).plus(side, far * Math.cos(around)).plus(other, far * Math.sin(around));
-                strip.add(at, (0.07 + 0.03 * wide) * (0.3 + 0.7 * Math.sin(Math.PI * t)), this.palette.at(0.2 + 0.6 * t), 0.75 * fade(t, 0.1, 0.3));
+                strip.add(at, (0.12 + 0.05 * wide) * (0.3 + 0.7 * Math.sin(Math.PI * t)), this.palette.at(0.2 + 0.6 * t), 0.9 * fade(t, 0.1, 0.3));
+                if (k % 4 == 2) {
+                    cube(at, (0.05 + 0.04 * wide) * (1.0 - 0.4 * t), this.palette.step(0.1 + 0.6 * t), fade(t, 0.1, 0.3));
+                }
             }
             strip.draw();
         }
@@ -1130,7 +1133,8 @@ public final class SpellVisual {
         Strip strip = new Strip(20);
         for (int k = 0; k <= 20; k++) {
             double t = k / 20.0;
-            Point at = around(start - this.time * speed + sweep * t).times(reach * (0.15 + 0.85 * t)).plus(Point.UP, level + 0.12 * Math.sin(t * 5.0 + this.time * 0.2));
+            // Clockwise on the drawing if speed is above 0, as what it carries; the outer end lags behind
+            Point at = around(start + this.time * speed - Math.signum(speed) * sweep * t).times(reach * (0.15 + 0.85 * t)).plus(Point.UP, level + 0.12 * Math.sin(t * 5.0 + this.time * 0.2));
             strip.add(at, width * Math.sin(Math.PI * t), this.palette.at(0.2 + 0.6 * t), 0.7 * fade(t, 0.25, 0.4));
         }
         strip.draw();

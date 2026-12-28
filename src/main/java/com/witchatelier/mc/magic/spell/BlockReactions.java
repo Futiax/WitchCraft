@@ -154,12 +154,12 @@ final class BlockReactions {
 
     /** Snow settles on what the frost hits, but not over a drawing. */
     private void snow(ServerLevel level, BlockPos pos, BlockState state, double moisture) {
-        if (level.getRandom().nextDouble() * RARELY > 1.0 + moisture) {
+        if (level.getRandom().nextDouble() * RARELY > 1.0 + 4.0 * moisture) {
             return;
         }
         if (state.is(Blocks.SNOW)) {
             int layers = state.getValue(SnowLayerBlock.LAYERS);
-            if (layers < Math.min(SnowLayerBlock.MAX_HEIGHT - 1, DEEPEST_SNOW + Math.round(moisture))) {
+            if (layers < Math.min(SnowLayerBlock.MAX_HEIGHT - 1, DEEPEST_SNOW + Math.round(2.0 * moisture))) {
                 level.setBlockAndUpdate(pos, state.setValue(SnowLayerBlock.LAYERS, layers + 1));
             }
             return;

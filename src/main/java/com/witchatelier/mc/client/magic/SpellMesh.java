@@ -19,6 +19,23 @@ public final class SpellMesh {
 
     private final Vertices glowing = new Vertices();
     private final Vertices covering = new Vertices();
+    private double fogStart = Double.MAX_VALUE;
+    private double fogEnd = Double.MAX_VALUE;
+
+    /** What is drawn from now on fades away between these distances from the origin, which must then be the eye. */
+    void fog(double start, double end) {
+        this.fogStart = start;
+        this.fogEnd = end;
+    }
+
+    private int faded(Vec3 at, int color) {
+        double far = at.length();
+        if (far <= this.fogStart) {
+            return color;
+        }
+        double left = far >= this.fogEnd ? 0.0 : (this.fogEnd - far) / (this.fogEnd - this.fogStart);
+        return (int) Math.round((color >>> 24) * left) << 24 | color & 0xFFFFFF;
+    }
 
     private static final class Vertices {
         private float[] positions = new float[12 * 1024];
@@ -72,7 +89,7 @@ public final class SpellMesh {
                 time, strength, ground, toLocal(face, eye.subtract(center)), new Sheet(center, face, eye, at -> true));
     }
 
-    private static SpellVisual.Point toLocal(Direction face, Vec3 at) {
+    static SpellVisual.Point toLocal(Direction face, Vec3 at) {
         return new SpellVisual.Point(at.dot(FaceProjection.uAxis(face)), at.dot(FaceProjection.normal(face)), at.dot(FaceProjection.vAxis(face)));
     }
 
@@ -103,10 +120,10 @@ public final class SpellMesh {
             Vec3 pd = this.center.add(toWorld(this.face, d));
             // Only one side of a quad is drawn: turn it to the eye
             boolean front = pc.subtract(pa).cross(pd.subtract(pb)).dot(pa.subtract(this.eye)) < 0.0;
-            vertices.add(pa, colorA);
-            vertices.add(front ? pb : pd, front ? colorB : colorD);
-            vertices.add(pc, colorC);
-            vertices.add(front ? pd : pb, front ? colorD : colorB);
+            vertices.add(pa, faded(pa, colorA));
+            vertices.add(front ? pb : pd, front ? faded(pb, colorB) : faded(pd, colorD));
+            vertices.add(pc, faded(pc, colorC));
+            vertices.add(front ? pd : pb, front ? faded(pd, colorD) : faded(pb, colorB));
         }
     }
 

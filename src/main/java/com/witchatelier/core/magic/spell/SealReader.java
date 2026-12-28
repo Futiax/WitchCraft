@@ -73,7 +73,7 @@ public final class SealReader {
     }
 
     /** What a group of parts was read as: an element, a sign, or neither for a symbol that does nothing. */
-    private record Reading(double score, @Nullable SpellElement element, Seal.@Nullable Sign sign, Part ink) {
+    private record Reading(double score, @Nullable SpellElement element, Seal.@Nullable Sign sign, Part ink, double angle) {
     }
 
     /**
@@ -401,7 +401,7 @@ public final class SealReader {
         SpellElement none = read > 0 && read >= CLEAR * content.stream().mapToInt(p -> p.pixels().length).sum() ? SpellElement.BEARER : null;
         return new Seal(ringPixels, inside, ring.centerU(), ring.centerV(), side,
                 sigil == null ? none : sigil.element(), sigil == null ? 0.0 : sigil.score(),
-                sigil == null ? 0.0 : Math.max(sigil.ink().width(), sigil.ink().height()),
+                sigil == null ? 0.0 : Math.max(sigil.ink().width(), sigil.ink().height()), sigil == null ? 0.0 : sigil.angle(),
                 List.copyOf(signs), content.isEmpty(), 1, ringScore(ringPixels, ring, thickness, width));
     }
 
@@ -450,7 +450,7 @@ public final class SealReader {
             }
             // What may be either is a sigil in the middle, and a sign anywhere else
             if (element != null && !worn && (distance <= SIGIL_ZONE || holds && sign == null)) {
-                readings.add(new Reading(read.score(), element, null, ink));
+                readings.add(new Reading(read.score(), element, null, ink, read.angle()));
             } else if (sign != null) {
                 int angle = snapped((int) Math.round(read.angle() / (2.0 * Math.PI) * Turn.FULL), ink, ring);
                 // Expansion looks the same however it is turned: what matters is where its corners are
@@ -458,7 +458,7 @@ public final class SealReader {
                 readings.add(reading(sign, angle, read.score(), ink, width));
             } else {
                 // A sigil among the signs, or a sign in the middle: it has no power there, but it is nothing else either
-                readings.add(new Reading(read.score(), null, null, ink));
+                readings.add(new Reading(read.score(), null, null, ink, 0.0));
             }
         }
         return readings;
@@ -484,7 +484,7 @@ public final class SealReader {
         double dirU = Turn.u(way);
         double dirV = Turn.v(way);
         double length = dirU == 0.0 ? ink.height() : dirV == 0.0 ? ink.width() : length(ink, dirU, dirV, width);
-        return new Reading(score, null, new Seal.Sign(sign, ink.centerU(), ink.centerV(), dirU, dirV, length, score), ink);
+        return new Reading(score, null, new Seal.Sign(sign, ink.centerU(), ink.centerV(), dirU, dirV, length, score), ink, 0.0);
     }
 
     private static double length(Part ink, double dirU, double dirV, int width) {

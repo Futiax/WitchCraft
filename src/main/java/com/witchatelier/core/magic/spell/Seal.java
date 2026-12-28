@@ -17,16 +17,17 @@ import org.jspecify.annotations.Nullable;
  * @param side     mean of the ring's width and height
  * @param sigilScore how well the sigil is drawn (0..100)
  * @param sigilSide  largest side of the sigil
+ * @param sigilAngle how far the sigil is turned clockwise from upright, in radians
  * @param empty    nothing at all is drawn inside
  * @param linked   how many seals of the same element are linked together, this one included; 0 if it is only inside one of them
  * @param ringScore how round, or square, the ring is (0..100)
  */
 public record Seal(int[] ring, int[] content, double centerU, double centerV, double side,
-                   @Nullable SpellElement element, double sigilScore, double sigilSide,
+                   @Nullable SpellElement element, double sigilScore, double sigilSide, double sigilAngle,
                    List<Sign> signs, boolean empty, int linked, double ringScore) {
-    /** Size at which a symbol has its nominal strength, relative to the ring: 7 pixels in a one-block ring. */
     /** Of a cloud of dust or sand: 64 grains in each block of space. */
     public static final double CLOUD_DENSITY = 1.0 / 64.0;
+    /** Size at which a symbol has its nominal strength, relative to the ring: 7 pixels in a one-block ring. */
     private static final double NOMINAL_SHARE = 7.0 / 32.0;
     /** Precision that is as good as perfect, and what is left of the strength of a scribble. */
     private static final double NEAT = 95.0;
@@ -39,6 +40,8 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
     /** Share of its reach that a spell loses when it does nothing but whirl. */
     private static final double WHIRLING_LOSS = 0.4;
     private static final double NEGLIGIBLE = 0.08;
+    /** How far from straight a sigil still counts as straight. */
+    private static final double ASKEW = Math.toRadians(15.0);
     /** How much stronger one of two opposite spells may be before it wins. */
     private static final double MAX_IMBALANCE = 1.25;
 
@@ -54,7 +57,7 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
     }
 
     Seal linkedTo(int alike) {
-        return new Seal(this.ring, this.content, this.centerU, this.centerV, this.side, this.element, this.sigilScore, this.sigilSide, this.signs, this.empty, alike, this.ringScore);
+        return new Seal(this.ring, this.content, this.centerU, this.centerV, this.side, this.element, this.sigilScore, this.sigilSide, this.sigilAngle, this.signs, this.empty, alike, this.ringScore);
     }
 
     /** This seal with the signs, and their ink, of a ring around it. */
@@ -64,7 +67,7 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
             // As seen from the middle of their own ring
             all.add(new Sign(sign.type(), sign.u() - outer.centerU + this.centerU, sign.v() - outer.centerV + this.centerV, sign.dirU(), sign.dirV(), sign.length(), sign.score()));
         }
-        return new Seal(this.ring, join(this.content, outer.content), this.centerU, this.centerV, this.side, this.element, this.sigilScore, this.sigilSide,
+        return new Seal(this.ring, join(this.content, outer.content), this.centerU, this.centerV, this.side, this.element, this.sigilScore, this.sigilSide, this.sigilAngle,
                 List.copyOf(all), this.empty, this.linked, this.ringScore);
     }
 
@@ -244,6 +247,14 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
             case LAUNCH, PROJECTION, PIERCING -> true;
             default -> false;
         };
+    }
+
+    /** Unit vector to the top of the sigil, to the closest quarter turn if it was meant to stand straight. */
+    public double[] top() {
+        double quarter = Math.PI / 2.0;
+        double straight = quarter * Math.round(this.sigilAngle / quarter);
+        double angle = Math.abs(this.sigilAngle - straight) <= ASKEW ? straight : this.sigilAngle;
+        return new double[]{Math.sin(angle), -Math.cos(angle)};
     }
 
     /** Where {@link SpellSign#REGIONS} signs let the spell act, seen from the middle of the seal. */

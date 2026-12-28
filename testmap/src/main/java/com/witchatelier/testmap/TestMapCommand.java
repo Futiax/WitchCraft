@@ -56,8 +56,10 @@ public final class TestMapCommand {
     private static final int COLUMNS = 8;
     /** How far a player can be from the farthest stand. */
     private static final int REACH = 512;
-    /** How far from the middle of a stand a player still means that one. */
-    private static final double NEAR = 24.0;
+    /** How far from a stand a player still means that one, in blocks. */
+    private static final double NEAR = 5.0;
+    /** Of the way in front of a console, in blocks. */
+    private static final double FRONT = 6.0;
     private static final int TESTS_WEST = 180;
     private static final int TEST_PITCH_X = 18;
     private static final int TEST_PITCH_Z = 24;
@@ -112,8 +114,8 @@ public final class TestMapCommand {
     private static int judge(CommandContext<CommandSourceStack> ctx, TestVerdicts.Verdict verdict, String comment) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         ServerLevel level = player.level();
-        BlockPos place = places(level, player).stream().min(Comparator.comparingDouble(pos -> middle(pos).distToCenterSqr(player.position()))).orElse(null);
-        if (place == null || middle(place).distToCenterSqr(player.position()) > NEAR * NEAR
+        BlockPos place = places(level, player).stream().min(Comparator.comparingDouble(pos -> far(pos, player.position()))).orElse(null);
+        if (place == null || far(place, player.position()) > NEAR
                 || !(level.getBlockEntity(place) instanceof TestInstanceBlockEntity stand) || !TestVerdicts.isStand(stand)) {
             ctx.getSource().sendFailure(TestMapMod.text(TEXT + "verdict.no_stand"));
             return 0;
@@ -121,9 +123,11 @@ public final class TestMapCommand {
         return TestVerdicts.say(level, stand, verdict, player, comment) ? 1 : 0;
     }
 
-    /** Of a stand, from its test instance block. */
-    private static BlockPos middle(BlockPos place) {
-        return place.offset(SIZE / 2, 0, SIZE / 2);
+    /** From a stand, with the way in front of its console, to someone: 0 when they are at it. The way belongs to the stand it leads to. */
+    private static double far(BlockPos place, Vec3 at) {
+        double x = Math.max(Math.abs(at.x - place.getX() - SIZE / 2.0) - SIZE / 2.0, 0.0);
+        double z = Math.max(Math.max(place.getZ() - FRONT - at.z, at.z - place.getZ() - CONSOLE - 1 - SIZE), 0.0);
+        return Math.hypot(x, z);
     }
 
     /** Test instance blocks around, in the order of the map. */

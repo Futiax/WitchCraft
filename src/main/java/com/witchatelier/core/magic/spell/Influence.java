@@ -46,7 +46,7 @@ public record Influence(double force, int temperature, double humidity, double c
     private static final double SLOWS = 1.0;
     private static final double PINS_DOWN = 5.0;
     /** Weight of water that was gathered, for each time there is more of it than usual. It never holds anyone still. */
-    private static final double DRAGS = 0.7;
+    private static final double DRAGS = 1.5;
     private static final double HEAVIEST_WATER = 4.9;
     private static final double DAZZLES = 0.5;
     private static final double BLINDS = 1.0;
@@ -221,7 +221,10 @@ public record Influence(double force, int temperature, double humidity, double c
                 mix.growth = 1.0;
                 mix.humidity = 1.0;
             }
-            case WATER_ROSE -> mix.humidity = 1.0;
+            case WATER_ROSE -> {
+                mix.growth = 1.0;
+                mix.humidity = 1.0;
+            }
             case GUIDANCE, CALLING, BRIDGE, DOORWAY, REPETITION, SELECTION, SHELTER, CONCEALMENT, BEARER -> {
                 // What they do is no quantity
             }

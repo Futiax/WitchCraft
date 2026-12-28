@@ -330,7 +330,9 @@ def all_stands():
      .give("minecraft:shears").give("minecraft:glass_bottle").entity("bee", 7, 2, 9).entity("bee", 9, 3, 7)
      .item("salmon", 3, 7.5, 1.3, 8.5, NoGravity=Byte(1)))
     Stand("mud", "minecraft:dirt", up("water rain:inwards")).block(10, 1, 8, "minecraft:sponge").block(6, 1, 8, "minecraft:dried_ghast")
-    Stand("cloud", grass, up("billow levitation:inwards"))
+    cloud = Stand("cloud", grass, up("billow levitation:inwards")).fill(8, 1, 11, 8, 3, 11, "minecraft:oak_log")
+    for y in 1, 2, 3:
+        cloud.block(8, y, 10, "minecraft:ladder[facing=north]")
     (Stand("undead", STONE, up("light 40")).fill(3, 7, 3, 13, 7, 13, STONE).entity("zombie", 10.5, 1, 8.5, **still).entity("skeleton", 6.5, 1, 8.5, **still)
      .entity("zombie", 8.5, 1, 10.5, equipment={"head": {"id": "minecraft:iron_helmet", "count": 1}}, **still))
     (Stand("lightning", STONE, up("lightning 60")).entity("pig", 10.5, 1, 8.5, **still).entity("villager", 6.5, 1, 8.5, **still).entity("creeper", 8.5, 1, 10.5, **still)
@@ -338,10 +340,12 @@ def all_stands():
     Stand("sand", "minecraft:sand", up("sand 40")).block(9, 1, 8, "minecraft:stone").block(7, 1, 8, "minecraft:stone_bricks").block(8, 1, 9, "minecraft:mossy_cobblestone")
     (Stand("mixed_ground", STONE, up("earth 40 partition:outwards")).fill(8, 0, 0, 16, 0, 16, "minecraft:sand").fill(0, 0, 9, 16, 0, 16, "minecraft:dirt"))
     Stand("sand_clouds", "minecraft:sand", up("sand 40", 4), up("sand 40 gathering:inwards", 12))
-    # The same pillar twice, too far from the sand for the one that does not gather
+    # The same pillar twice, too far from the sand for the one that does not gather, and from the sandstone paths around the stand
     pillar = " ".join("columns:inwards@%d/8" % i for i in range(0, 8, 2))
-    (Stand("gathering", STONE, up("sand 56 " + pillar, 2), up("sand 56 " + pillar + " " + " ".join("gathering:inwards@%d/8" % i for i in range(1, 8, 2)), 14))
-     .fill(8, 0, 2, 8, 0, 14, "minecraft:sand"))
+    (Stand("gathering", STONE, up("sand 56 " + pillar, 4), up("sand 56 " + pillar + " " + " ".join("gathering:inwards@%d/8" % i for i in range(1, 8, 2)), 12))
+     .fill(2, 0, 14, 14, 0, 14, "minecraft:sand")
+     # There is sandstone under the map too
+     .start("fill <0,-7,%d> <16,-1,%d> minecraft:oak_planks" % (CONSOLE, CONSOLE + 16)))
 
     Stand("rain_cloud", "minecraft:dirt", up("billow 40", 4), up("billow 40 gathering:inwards", 12))
     Stand("heavy_water", grass, up("water 40", 4), up("water 40 gathering:inwards", 12)).fill(16, 0, 0, 16, 0, 16, "minecraft:water")
@@ -374,12 +378,15 @@ def alone(name, drawing):
               "spell_integration": "minecraft:stone", "spell_boulder_stretch_rope": "minecraft:stone"}.get(name, "minecraft:grass_block")
     if name == "element_bridging":
         # From one platform to the other: it only builds over what is empty
-        stand = Stand(name, ground, ((8, 4, 3), "up", drawing)).fill(6, 4, 1, 10, 4, 5, STONE).fill(6, 4, 12, 10, 4, 15, STONE)
+        stand = Stand(name, ground, ((8, 4, 13), "up", drawing)).fill(6, 4, 1, 10, 4, 4, STONE).fill(6, 4, 11, 10, 4, 15, STONE)
         for x in 3, 4, 5:
-            stand.fill(x, 1, 2, x, x - 2, 4, STONE).fill(x, x - 2, 2, x, x - 2, 4, "minecraft:stone_brick_stairs[facing=east]")
+            stand.fill(x, 1, 12, x, x - 2, 14, STONE).fill(x, x - 2, 12, x, x - 2, 14, "minecraft:stone_brick_stairs[facing=east]")
         return
     if name == "element_doorways":
         Stand(name, ground, up(drawing, 4), up(drawing, 12)).entity("chicken", 6.5, 1, 8.5)
+        return
+    if name == "spell_wall_floatglow_lamp":
+        Stand(name, ground, ((8, 5, 10), "north", drawing)).fill(3, 1, 10, 13, 9, 10, STONE)
         return
     stand = Stand(name, ground, up({"element_guidance": "guidance 40 columns:outwards@2/4", "element_selection": "selection 40 levitation:inwards"}.get(name, drawing)))
     around = [(6, 8), (10, 8), (8, 6), (8, 10)]
@@ -408,6 +415,9 @@ def alone(name, drawing):
         stand.entity("pig", 8.5, 1, 8.5).entity("chicken", 7.5, 1, 8.5)
     elif name == "element_sand":
         stand.entity("pig", 7.5, 1, 8.5, **still)
+    elif name == "element_lightning":
+        for piece in "helmet", "chestplate", "leggings", "boots":
+            stand.give("minecraft:iron_" + piece)
     elif name == "element_smoke":
         stand.entity("bee", 7, 2, 9).entity("bee", 9, 3, 7)
     elif name == "element_billow":
