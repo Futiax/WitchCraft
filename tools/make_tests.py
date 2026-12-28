@@ -122,11 +122,12 @@ def run(condition, then):
     return "execute %s%s run %s" % (condition, back, then)
 
 
-def test(name, seals, accept, fail=None, message="", blocks=None, setup=(), ground=STONE, wait=0, ticks=600, blocked=()):
-    """accept and fail are conditions of /execute. wait: tenths of 8 ticks between what is awaited and success, for what must not happen."""
+def test(name, seals, accept, fail=None, message="", blocks=None, setup=(), ground=STONE, wait=0, ticks=600, blocked=(), then=None):
+    """accept and fail are conditions of /execute. wait: tenths of 8 ticks between what is awaited and success, for what must not happen.
+    then: a command to repeat all along."""
     a = Arena(ground)
     for at, block in (blocks or {}).items():
-        a.set(at, block)
+        a.set(at, *([block] if isinstance(block, str) else block))
     for at in blocked:
         a.test_block(at, "fail", message)
     a.test_block((0, 1, 0), "start")
@@ -140,6 +141,9 @@ def test(name, seals, accept, fail=None, message="", blocks=None, setup=(), grou
     assert len(accept) == 1 or not fail and len(accept) <= 4, name
     for at, condition in zip([(3, 1, 0), (4, 2, 0), (4, 1, 1), (5, 1, 0)], accept):
         a.command(at, run(condition, "setblock <1,3,0> minecraft:redstone_block"), "repeating_command_block")
+    if then:
+        assert len(accept) < 3, name
+        a.command((4, 1, 1), then, "repeating_command_block")
     for i in range(wait):
         a.set((2 + i, 3, 0), "minecraft:repeater[facing=west,delay=4,locked=false,powered=false]")
     a.test_block((2 + wait, 3, 0), "accept")
@@ -150,6 +154,11 @@ def test(name, seals, accept, fail=None, message="", blocks=None, setup=(), grou
 
 
 MIDDLE = "<4,0,7> up"
+
+
+def waiting(condition, memory=12, block=DETECTOR):
+    """A detector with a condition, as (block, nbt): lines joined by &, choices by |, ! for the contrary."""
+    return block, {"id": DETECTOR, "condition": condition, "memory": memory}
 
 
 def felt(at):
@@ -205,6 +214,21 @@ def all_tests():
     test("lightning_runs_through_pond", [("<6,0,7> up", "lightning 15")], "positioned <<0.5,0,7.5>> if entity @e[type=cow,distance=..2,nbt=!{Health:10.0f}]",
          "positioned <<0.5,1,11.5>> if entity @e[type=cow,distance=..2,nbt=!{Health:10.0f}]", "The cow on dry land was struck",
          blocks=pond, setup=[cow % "0.5,0,7.5", cow % "0.5,1,11.5"])
+
+    # ---- Detectors that wait for something precise
+    fire, water, passing = (pair[0], "fire 40"), (pair[1], "water 40"), DETECTOR + "[open=true]"
+    test("detector_wants_both", [fire, water], felt("4,1,7"), blocks={(4, 1, 7): waiting("fire & water")})
+    test("detector_misses_one", [fire], felt("2,1,8"), felt("2,1,6"), "It did not wait for the water", wait=5,
+         blocks={(2, 1, 8): waiting("fire & !water"), (2, 1, 6): waiting("fire & water")})
+    test("detector_wants_either", [water], felt("6,1,8"), blocks={(6, 1, 8): waiting("fire | water & wets | burns & !crushes")})
+    test("detector_tells_steam", [fire, water], felt("4,1,7"), blocks={(4, 1, 7): waiting("steams", block=passing)})
+    test("detector_tells_carried_flames", [("<0,2,7> east", "wind 24 columns:inwards"), ("<3,0,7> up", "fire 40")], felt("7,2,7"), blocks=wall | {(7, 2, 7): waiting("blazes")})
+    test("detector_tells_setting_water", [(pair[0], "freezing 40"), water], felt("4,1,7"), blocks={(4, 1, 7): waiting("sets", block=passing)})
+    test("detector_tells_conduction", [(pair[0], "lightning 40"), water], felt("4,1,7"), blocks={(4, 1, 7): waiting("conducts", block=passing)})
+    test("detector_tells_crushing", [(MIDDLE, "earth 40 crushing:inwards")], felt("4,-1,7"), felt("0,1,2"), "It felt a crushing from afar", wait=2,
+         blocks={(4, -1, 7): waiting("earth & crushes", 1200), (0, 1, 2): waiting("crushes", 1200)})
+    test("detector_remembers", [(MIDDLE, "light 24")], felt("5,1,7"), blocks={(5, 1, 7): waiting("light & water", 1200), (3, 1, 7): waiting("light")},
+         then="execute %s run atelier seal %s water 24" % (felt("3,1,7"), MIDDLE))
 
 
 # ---------------------------------------------------------------- stands
@@ -277,6 +301,10 @@ def all_stands():
             for y, z in [(y, z) for y in range(1, 4) for z in range(7, 10)]:
                 del box.blocks[5, y, z + CONSOLE]
     Stand("detectors", STONE, up("fire 24 columns:inwards")).block(6, 1, 8, DETECTOR).block(10, 1, 8, DETECTOR).block(8, 3, 8, DETECTOR + "[open=true]").block(8, 5, 8, DETECTOR)
+    several = Stand("conditions", STONE, up("fire 40", 6), up("water 40", 10))
+    for x, condition in (11, "water & !fire"), (8, "steams"), (5, "fire & !water"):
+        # Matters only mix where both get to: a solid one would keep them apart
+        several.set((x, 1, 8 + CONSOLE), *waiting(condition, 100, DETECTOR + "[open=%s]" % str(condition == "steams").lower()))
     door = "minecraft:oak_door[facing=east,half=%s]"
     (Stand("wind", grass, up("wind 40")).block(10, 1, 8, door % "lower").block(10, 2, 8, door % "upper").block(6, 1, 8, "minecraft:oak_fence_gate[facing=west]")
      .block(8, 1, 6, "minecraft:bell[attachment=floor]").block(9, 1, 9, "minecraft:snow").block(7, 1, 9, "minecraft:leaf_litter[segment_amount=4]").block(8, 1, 10, "minecraft:iron_trapdoor"))

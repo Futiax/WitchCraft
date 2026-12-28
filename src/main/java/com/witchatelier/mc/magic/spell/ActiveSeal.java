@@ -2,6 +2,7 @@ package com.witchatelier.mc.magic.spell;
 
 import com.witchatelier.core.magic.spell.Influence;
 import com.witchatelier.core.magic.spell.Seal;
+import com.witchatelier.core.magic.spell.SpellEffect;
 import com.witchatelier.core.magic.spell.SpellElement;
 import com.witchatelier.core.magic.spell.SpellGeometry;
 import com.witchatelier.core.magic.spell.SpellGrains;
@@ -1529,7 +1530,9 @@ public final class ActiveSeal {
                 continue;
             }
             BlockState state = level.getBlockState(pos);
-            if (rebuild) {
+            if (state.is(ModBlocks.SPELL_DETECTOR)) {
+                feltAt(level, pos, rebuild ? SpellEffect.REBUILDS : SpellEffect.CRUSHES);
+            } else if (rebuild) {
                 BlockState before = CrushedBlocks.before(level, pos, state);
                 BlockState packed = before == null ? EarthMatter.packed(state) : before;
                 if (packed != null && this.seal.element().kin() == SpellElement.EARTH) {
@@ -1806,7 +1809,7 @@ public final class ActiveSeal {
     void soak(ServerLevel level, BlockPos pos) {
         if (concerns(pos) && !this.steam.contains(pos)) {
             if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof SpellDetectorBlockEntity detector) {
-                detector.feel(this.seal.element());
+                feltBy(detector);
             }
             if (BlockReactions.blows(this.influence) && level.isLoaded(pos) && level.getBlockState(pos).is(BlockTags.FIRE)
                     && Mixture.fan(level, pos, flow(Vec3.atCenterOf(pos)), this.caster)) {
@@ -1814,6 +1817,24 @@ public final class ActiveSeal {
             }
             this.matter.soak(level, pos, TOUCH_INTERVAL);
             leaveTrace(level, pos);
+        }
+    }
+
+    /** Tells a detector that it reaches what this spell is and does. */
+    void feltBy(SpellDetectorBlockEntity detector) {
+        detector.feel(this.seal.element());
+        if (this.steam.contains(detector.getBlockPos())) {
+            detector.feel(SpellEffect.STEAMS);
+        } else {
+            SpellEffect.of(this.influence).forEach(detector::feel);
+        }
+    }
+
+    /** Same, for something that it does there only. */
+    void feltAt(ServerLevel level, BlockPos pos, SpellEffect effect) {
+        if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof SpellDetectorBlockEntity detector) {
+            detector.feel(this.seal.element());
+            detector.feel(effect);
         }
     }
 

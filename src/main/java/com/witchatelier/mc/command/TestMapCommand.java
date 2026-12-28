@@ -33,7 +33,7 @@ import net.neoforged.neoforge.gametest.GameTestHooks;
 /**
  * {@code /atelier testmap <pos>} lays out all the block-based tests of the mod for good, each on its vanilla test instance block.
  * The stands are for what only eyes can judge: a button runs the test, a text says what should be seen, and two other buttons
- * set off its accept block or its fail block. What a machine can check stands on the west side, with a button for all of it.
+ * set off its accept block or its fail block (see {@link TestVerdicts}). What a machine can check stands on the west side, with a button for all of it.
  * The tests themselves are written by {@code tools/make_tests.py}.
  */
 public final class TestMapCommand {
@@ -47,7 +47,7 @@ public final class TestMapCommand {
     private static final int TEST_PITCH_Z = 24;
     private static final String TEXT = "testmap.witch_atelier.";
     private static final String TAG = "witch_atelier_stand";
-    private static final String STAND = "stand/";
+    static final String STAND = "stand/";
 
     /** Test {@code witch_atelier:stand/<id>}, with the translation keys of its title and of what to look for. */
     private record Stand(String id, String title, String look) {
@@ -63,7 +63,7 @@ public final class TestMapCommand {
 
     private static List<Stand> stands() {
         List<Stand> all = new ArrayList<>();
-        for (String id : new String[]{"closed_box", "open_box", "detectors", "wind", "smoke", "mud", "cloud", "undead", "lightning", "sand", "steam", "blaze", "ice_wall", "pond",
+        for (String id : new String[]{"closed_box", "open_box", "detectors", "conditions", "wind", "smoke", "mud", "cloud", "undead", "lightning", "sand", "steam", "blaze", "ice_wall", "pond",
                 "traces_fire", "traces_frost", "traces_lightning", "traces_water", "traces_wind", "traces_wall"}) {
             all.add(new Stand(id));
         }
@@ -87,11 +87,19 @@ public final class TestMapCommand {
         if (!GameTestHooks.isGametestEnabled() && event.getServer().tickRateManager().runsNormally()) {
             GameTestTicker.SINGLETON.tick();
         }
+        TestVerdicts.tick();
     }
 
     /** Tests that were still running must not go on in the next world. */
     public static void onServerStopping(ServerStoppingEvent event) {
         GameTestTicker.SINGLETON.clear();
+        TestVerdicts.clear();
+    }
+
+    /** What a stand is called, from the path of its test. */
+    static Component title(String path) {
+        return STANDS.stream().filter(stand -> path.equals(STAND + stand.id())).findFirst().<Component>map(stand -> Component.translatable(stand.title()))
+                .orElseGet(() -> Component.literal(path));
     }
 
     private static int build(CommandContext<CommandSourceStack> ctx) {

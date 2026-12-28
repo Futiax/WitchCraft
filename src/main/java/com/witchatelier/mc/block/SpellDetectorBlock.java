@@ -1,6 +1,7 @@
 package com.witchatelier.mc.block;
 
 import com.witchatelier.mc.block.entity.SpellDetectorBlockEntity;
+import com.witchatelier.mc.client.DetectorScreen;
 import com.witchatelier.mc.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,7 +26,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
-/** A tool to test spells: it lights up in the color of the element that reaches it, and gives a redstone signal meanwhile. */
+/** A tool to test spells: it lights up in the color of the element that reaches it, and gives a redstone signal meanwhile.
+ * Its screen makes it wait for some elements or effects only. */
 public class SpellDetectorBlock extends Block implements EntityBlock {
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
     /** Whether spells and creatures go through it. */
@@ -48,13 +50,14 @@ public class SpellDetectorBlock extends Block implements EntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof SpellDetectorBlockEntity detector) {
+        if (level.isClientSide() && !player.isSecondaryUseActive() && level.getBlockEntity(pos) instanceof SpellDetectorBlockEntity detector) {
+            DetectorScreen.open(detector);
+        }
+        if (!level.isClientSide()) {
             if (player.isSecondaryUseActive()) {
                 BlockState turned = state.cycle(OPEN);
                 level.setBlockAndUpdate(pos, turned);
                 player.sendOverlayMessage(Component.translatable("message.witch_atelier.detector." + (turned.getValue(OPEN) ? "open" : "solid")));
-            } else {
-                detector.report().forEach(player::sendSystemMessage);
             }
         }
         return InteractionResult.SUCCESS;

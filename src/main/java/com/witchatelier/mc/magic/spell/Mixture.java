@@ -1,6 +1,7 @@
 package com.witchatelier.mc.magic.spell;
 
 import com.witchatelier.core.magic.spell.Influence;
+import com.witchatelier.core.magic.spell.SpellEffect;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -81,6 +82,12 @@ final class Mixture {
         if (shared.isEmpty()) {
             return;
         }
+        if (ice) {
+            shared.forEach(pos -> one.feltAt(level, pos, SpellEffect.SETS));
+        }
+        if (conducts) {
+            shared.forEach(pos -> one.feltAt(level, pos, SpellEffect.CONDUCTS));
+        }
         if (steam) {
             steam(level, one, other, shared);
         }
@@ -101,6 +108,7 @@ final class Mixture {
     private static void steam(ServerLevel level, ActiveSeal fire, ActiveSeal water, List<BlockPos> shared) {
         fire.steam().addAll(shared);
         water.steam().addAll(shared);
+        shared.forEach(pos -> fire.feltAt(level, pos, SpellEffect.STEAMS));
         for (BlockPos pos : some(level, shared, 10)) {
             level.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 3, 0.4, 0.4, 0.4, 0.02);
         }
@@ -126,7 +134,9 @@ final class Mixture {
             Vec3 way = wind.flow(start);
             double far = SpellPath.length(level, start, way, reach);
             for (double d = 1.0; d <= far + 0.6; d += 1.0) {
-                fire.soak(level, BlockPos.containing(start.add(way.scale(d))));
+                BlockPos carried = BlockPos.containing(start.add(way.scale(d)));
+                fire.soak(level, carried);
+                fire.feltAt(level, carried, SpellEffect.BLAZES);
             }
             Vec3 end = start.add(way.scale(far));
             level.sendParticles(ParticleTypes.FLAME, start.x, start.y, start.z, 0, way.x, way.y, way.z, 0.5);

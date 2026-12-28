@@ -10,7 +10,10 @@ import com.witchatelier.core.magic.InkFaceGrid;
 import com.witchatelier.core.magic.InkType;
 import com.witchatelier.core.magic.MasteryProgress;
 import com.witchatelier.core.magic.SymbolCatalog;
+import com.witchatelier.core.magic.spell.DetectorCondition;
 import com.witchatelier.core.magic.spell.SpellElement;
+import com.witchatelier.mc.block.SpellDetectorBlock;
+import com.witchatelier.mc.block.entity.SpellDetectorBlockEntity;
 import com.witchatelier.core.magic.spell.SpellVisual;
 import com.witchatelier.mc.WitchAtelierMod;
 import com.witchatelier.mc.item.MagicPenItem;
@@ -56,13 +59,14 @@ public final class InkNetwork {
     }
 
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("9");
+        PayloadRegistrar registrar = event.registrar("10");
         registrar.playToServer(InkStrokePayload.TYPE, InkStrokePayload.STREAM_CODEC, InkNetwork::handleInkStroke);
         registrar.playToServer(ClearFaceInkPayload.TYPE, ClearFaceInkPayload.STREAM_CODEC, InkNetwork::handleClearFace);
         registrar.playToServer(SubmitDrawingPayload.TYPE, SubmitDrawingPayload.STREAM_CODEC, InkNetwork::handleSubmitDrawing);
         registrar.playToServer(TraceSymbolPayload.TYPE, TraceSymbolPayload.STREAM_CODEC, InkNetwork::handleTraceSymbol);
         registrar.playToServer(SealPagePayload.TYPE, SealPagePayload.STREAM_CODEC, InkNetwork::handleSealPage);
         registrar.playToServer(JoinFeetPayload.TYPE, JoinFeetPayload.STREAM_CODEC, InkNetwork::handleJoinFeet);
+        registrar.playToServer(SetDetectorPayload.TYPE, SetDetectorPayload.STREAM_CODEC, InkNetwork::handleSetDetector);
         // Client handlers are registered from the client side (WitchAtelierClient), so this class stays dedicated-server safe.
         registrar.playToClient(FaceInkUpdatePayload.TYPE, FaceInkUpdatePayload.STREAM_CODEC);
         registrar.playToClient(ChunkInkSyncPayload.TYPE, ChunkInkSyncPayload.STREAM_CODEC);
@@ -234,6 +238,23 @@ public final class InkNetwork {
 
         public static final StreamCodec<RegistryFriendlyByteBuf, JoinFeetPayload> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.BOOL, JoinFeetPayload::joined, JoinFeetPayload::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** What the screen of a spell detector was set to. */
+    public record SetDetectorPayload(BlockPos pos, String condition, int memory, boolean open, boolean forget) implements CustomPacketPayload {
+        private static final int LONGEST = 1024;
+
+        public static final Type<SetDetectorPayload> TYPE =
+                new Type<>(Identifier.fromNamespaceAndPath(WitchAtelierMod.MOD_ID, "set_detector"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, SetDetectorPayload> STREAM_CODEC = StreamCodec.composite(
+                BlockPos.STREAM_CODEC, SetDetectorPayload::pos, ByteBufCodecs.stringUtf8(LONGEST), SetDetectorPayload::condition, ByteBufCodecs.VAR_INT, SetDetectorPayload::memory,
+                ByteBufCodecs.BOOL, SetDetectorPayload::open, ByteBufCodecs.BOOL, SetDetectorPayload::forget, SetDetectorPayload::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -550,6 +571,23 @@ public final class InkNetwork {
             } else {
                 JoinedFeet.part(player);
             }
+        }
+    }
+
+    private static void handleSetDetector(SetDetectorPayload payload, IPayloadContext context) {
+        BlockPos pos = payload.pos();
+        DetectorCondition condition = DetectorCondition.parse(payload.condition());
+        if (condition == null || !SpellDetectorBlockEntity.MEMORIES.contains(payload.memory()) || !(context.player() instanceof ServerPlayer player)
+                || !player.level().isLoaded(pos) || !player.isWithinBlockInteractionRange(pos, 4.0) || !player.level().mayInteract(player, pos)
+                || !(player.level().getBlockEntity(pos) instanceof SpellDetectorBlockEntity detector)) {
+            return;
+        }
+        detector.set(condition, payload.memory());
+        if (payload.forget()) {
+            detector.forget();
+        }
+        if (detector.getBlockState().getValue(SpellDetectorBlock.OPEN) != payload.open()) {
+            player.level().setBlockAndUpdate(pos, detector.getBlockState().setValue(SpellDetectorBlock.OPEN, payload.open()));
         }
     }
 

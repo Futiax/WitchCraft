@@ -11,6 +11,7 @@ import com.witchatelier.mc.magic.FaceProjection;
 import com.witchatelier.mc.magic.InkNetwork;
 import com.witchatelier.mc.magic.InkSurface;
 import com.witchatelier.mc.magic.SealBook;
+import com.witchatelier.mc.block.entity.SpellDetectorBlockEntity;
 import com.witchatelier.mc.registry.ModAttachments;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -126,9 +127,10 @@ public final class SealManager {
         return Stream.concat(SEALS.getOrDefault(level, List.of()).stream(), JoinedFeet.seals(level));
     }
 
-    /** Elements of the spells whose matter reaches that block right now. */
-    public static Set<SpellElement> reaching(ServerLevel level, BlockPos pos) {
-        return everySeal(level).filter(seal -> isLoaded(level, seal) && seal.reaches(pos)).map(seal -> seal.seal().element()).collect(Collectors.toSet());
+    /** Lets a detector feel the spells whose matter reaches it right now. */
+    public static void feel(ServerLevel level, SpellDetectorBlockEntity detector) {
+        BlockPos pos = detector.getBlockPos();
+        everySeal(level).filter(seal -> isLoaded(level, seal) && seal.reaches(pos)).toList().forEach(seal -> seal.feltBy(detector));
     }
 
     /** The closest other running seal of the same caster that fits, loaded or not. */
