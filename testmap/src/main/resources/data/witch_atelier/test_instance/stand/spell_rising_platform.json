@@ -2,7 +2,6 @@
   "type": "minecraft:block_based",
   "environment": "minecraft:default",
   "structure": "witch_atelier:test/stand/spell_rising_platform",
-  "max_ticks": 72000,
-  "manual_only": true,
+  "max_ticks": 800,
   "sky_access": true
 }

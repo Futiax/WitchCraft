@@ -6,15 +6,20 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.witchatelier.core.magic.spell.ReferenceSpell;
 import com.witchatelier.core.magic.spell.SpellElement;
 import com.witchatelier.mc.WitchAtelierMod;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Queue;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.arguments.blocks.BlockPredicateArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
@@ -35,17 +40,21 @@ import net.minecraft.world.entity.ai.village.poi.PoiTypeIds;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.TestInstanceBlockEntity;
+import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHooks;
+import org.jspecify.annotations.Nullable;
 
 /**
  * {@code /atelier testmap <pos>} lays out all the block-based tests of the mod for good, each on its vanilla test instance block,
  * and {@code /atelier next} takes to the next one to judge.
  * The stands are for what only eyes can judge: a button runs the test, a text says what should be seen, and two other buttons
  * set off its accept block or its fail block (see {@link TestVerdicts}). What a machine can check stands on the west side, with a button for all of it.
+ * Many stands also measure what a command can: a lamp turns green or red, and those with nothing left to look at give their own verdict.
+ * {@code /atelier measure} runs all of the latter, and {@code /atelier count <from> <to> <block>} is one of the things they measure with.
  * The tests themselves are written by {@code tools/make_tests.py}.
  */
 public final class TestMapCommand {
@@ -60,6 +69,10 @@ public final class TestMapCommand {
     private static final double NEAR = 5.0;
     /** Of the way in front of a console, in blocks. */
     private static final double FRONT = 6.0;
+    /** From the ground of a stand to the lamp of its measures, if it has any. */
+    private static final Vec3i LAMP = new Vec3i(15, 2, 1 - CONSOLE);
+    /** Blocks that /atelier count looks at, at most. */
+    private static final int MOST_COUNTED = 32768;
     private static final int TESTS_WEST = 180;
     private static final int TEST_PITCH_X = 18;
     private static final int TEST_PITCH_Z = 24;
@@ -75,6 +88,16 @@ public final class TestMapCommand {
     }
 
     private static final List<Stand> STANDS = stands();
+    /** Stands that /atelier measure has yet to run, and those it runs now. */
+    private static final Queue<BlockPos> TO_MEASURE = new ArrayDeque<>();
+    private static final Set<BlockPos> MEASURING = new HashSet<>();
+    private static final int AT_ONCE = 10;
+    /** For a stand to be laid out and to begin, in ticks. */
+    private static final int LONGEST_START = 200;
+    private static @Nullable ServerLevel measuredIn;
+    /** The last one that was run. */
+    private static @Nullable BlockPos starting;
+    private static long startedAt;
 
     private TestMapCommand() {
     }
@@ -98,6 +121,11 @@ public final class TestMapCommand {
         event.getDispatcher().register(Commands.literal("atelier")
                 .then(Commands.literal("testmap").requires(Commands.<CommandSourceStack>hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
                         .then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(TestMapCommand::build)))
+                .then(Commands.literal("measure").requires(Commands.<CommandSourceStack>hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+                        .executes(TestMapCommand::measure))
+                .then(Commands.literal("count").requires(Commands.<CommandSourceStack>hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+                        .then(Commands.argument("from", BlockPosArgument.blockPos()).then(Commands.argument("to", BlockPosArgument.blockPos())
+                                .then(Commands.argument("block", BlockPredicateArgument.blockPredicate()).executes(TestMapCommand::count)))))
                 // For everyone: visitors of a test server need it
                 .then(Commands.literal("next").executes(TestMapCommand::next))
                 .then(verdict("right", TestVerdicts.Verdict.RIGHT).executes(ctx -> judge(ctx, TestVerdicts.Verdict.RIGHT, "")))
@@ -110,11 +138,86 @@ public final class TestMapCommand {
                 .executes(ctx -> judge(ctx, verdict, StringArgument.getString(ctx, "comment"))));
     }
 
+    /** Runs every stand that gives its own verdict. */
+    private static int measure(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel level = ctx.getSource().getLevel();
+        int run = 0;
+        TO_MEASURE.clear();
+        MEASURING.clear();
+        starting = null;
+        measuredIn = level;
+        for (BlockPos place : places(level, BlockPos.containing(ctx.getSource().getPosition()))) {
+            if (level.getBlockEntity(place) instanceof TestInstanceBlockEntity stand && TestVerdicts.isStand(stand)
+                    && stand.test().flatMap(level.registryAccess().lookupOrThrow(Registries.TEST_INSTANCE)::get).filter(test -> !test.value().manualOnly()).isPresent()) {
+                TO_MEASURE.add(place);
+                run++;
+            }
+        }
+        int all = run;
+        ctx.getSource().sendSuccess(() -> TestMapMod.text(TEXT + "measuring", all), true);
+        return run;
+    }
+
+    /** One after the other: the game forgets a test that was still being laid out when another one starts. */
+    private static void measureNext() {
+        if (measuredIn == null) {
+            return;
+        }
+        ServerLevel level = measuredIn;
+        MEASURING.removeIf(place -> {
+            boolean over = !(level.getBlockEntity(place) instanceof TestInstanceBlockEntity stand) || TestVerdicts.isJudged(level, stand);
+            if (over) {
+                keepLoaded(level, place, false);
+            }
+            return over;
+        });
+        // A test that ends lets go of its chunks, even those of its neighbors
+        MEASURING.forEach(place -> keepLoaded(level, place, true));
+        boolean started = starting == null || level.getGameTime() > startedAt + LONGEST_START
+                || level.getBlockState(starting.offset(0, 1, CONSOLE + 1).offset(LAMP)).is(Blocks.CONCRETE.lightBlue());
+        if (!started || MEASURING.size() >= AT_ONCE) {
+            return;
+        }
+        starting = TO_MEASURE.poll();
+        startedAt = level.getGameTime();
+        if (starting == null) {
+            if (MEASURING.isEmpty()) {
+                measuredIn = null;
+            }
+        } else if (level.getBlockEntity(starting) instanceof TestInstanceBlockEntity stand) {
+            stand.runTest(message -> { });
+            MEASURING.add(starting);
+        }
+    }
+
+    private static void keepLoaded(ServerLevel level, BlockPos place, boolean loaded) {
+        for (int x = place.getX() >> 4; x <= place.getX() + SIZE >> 4; x++) {
+            for (int z = place.getZ() >> 4; z <= place.getZ() + CONSOLE + SIZE >> 4; z++) {
+                level.setChunkForced(x, z, loaded);
+            }
+        }
+    }
+
+    /** How many such blocks there are, for /execute store. */
+    private static int count(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerLevel level = ctx.getSource().getLevel();
+        Predicate<BlockInWorld> wanted = BlockPredicateArgument.getBlockPredicate(ctx, "block");
+        BlockPos from = BlockPosArgument.getLoadedBlockPos(ctx, "from");
+        BlockPos to = BlockPosArgument.getLoadedBlockPos(ctx, "to");
+        if (BlockPos.betweenClosedStream(from, to).limit(MOST_COUNTED + 1).count() > MOST_COUNTED) {
+            ctx.getSource().sendFailure(TestMapMod.text(TEXT + "count.too_many", MOST_COUNTED));
+            return 0;
+        }
+        int found = (int) BlockPos.betweenClosedStream(from, to).filter(pos -> wanted.test(new BlockInWorld(level, pos.immutable(), false))).count();
+        ctx.getSource().sendSuccess(() -> TestMapMod.text(TEXT + "count", found), false);
+        return found;
+    }
+
     /** Verdict of a player on the stand where they are, in their own words. */
     private static int judge(CommandContext<CommandSourceStack> ctx, TestVerdicts.Verdict verdict, String comment) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         ServerLevel level = player.level();
-        BlockPos place = places(level, player).stream().min(Comparator.comparingDouble(pos -> far(pos, player.position()))).orElse(null);
+        BlockPos place = places(level, player.blockPosition()).stream().min(Comparator.comparingDouble(pos -> far(pos, player.position()))).orElse(null);
         if (place == null || far(place, player.position()) > NEAR
                 || !(level.getBlockEntity(place) instanceof TestInstanceBlockEntity stand) || !TestVerdicts.isStand(stand)) {
             ctx.getSource().sendFailure(TestMapMod.text(TEXT + "verdict.no_stand"));
@@ -131,8 +234,8 @@ public final class TestMapCommand {
     }
 
     /** Test instance blocks around, in the order of the map. */
-    private static List<BlockPos> places(ServerLevel level, ServerPlayer player) {
-        return level.getPoiManager().getInRange(type -> type.is(PoiTypeIds.TEST_INSTANCE), player.blockPosition(), REACH, PoiManager.Occupancy.ANY)
+    private static List<BlockPos> places(ServerLevel level, BlockPos around) {
+        return level.getPoiManager().getInRange(type -> type.is(PoiTypeIds.TEST_INSTANCE), around, REACH, PoiManager.Occupancy.ANY)
                 .map(PoiRecord::getPos).sorted(Comparator.<BlockPos>comparingInt(BlockPos::getZ).thenComparingInt(BlockPos::getX)).toList();
     }
 
@@ -141,12 +244,16 @@ public final class TestMapCommand {
         if (!GameTestHooks.isGametestEnabled() && event.getServer().tickRateManager().runsNormally()) {
             GameTestTicker.SINGLETON.tick();
         }
+        measureNext();
         TestVerdicts.tick();
     }
 
     /** Tests that were still running must not go on in the next world. */
     public static void onServerStopping(ServerStoppingEvent event) {
         GameTestTicker.SINGLETON.clear();
+        TO_MEASURE.clear();
+        MEASURING.clear();
+        measuredIn = null;
         TestVerdicts.clear();
     }
 
@@ -180,7 +287,7 @@ public final class TestMapCommand {
     private static int next(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         ServerLevel level = player.level();
-        List<BlockPos> places = places(level, player);
+        List<BlockPos> places = places(level, player.blockPosition());
         // The console is in the middle of the front of its stand
         int here = IntStream.range(0, places.size()).boxed()
                 .min(Comparator.comparingDouble(i -> places.get(i).offset(SIZE / 2, 0, 0).distToCenterSqr(player.position()))).orElse(-1);
@@ -227,7 +334,8 @@ public final class TestMapCommand {
     /** Those that check themselves. */
     private static int tests(CommandSourceStack source, BlockPos corner) {
         List<ResourceKey<GameTestInstance>> tests = source.getLevel().registryAccess().lookupOrThrow(Registries.TEST_INSTANCE).listElements()
-                .filter(test -> !test.value().manualOnly() && test.key().identifier().getNamespace().equals(WitchAtelierMod.MOD_ID))
+                .filter(test -> !test.value().manualOnly() && test.key().identifier().getNamespace().equals(WitchAtelierMod.MOD_ID)
+                        && !test.key().identifier().getPath().startsWith(STAND))
                 .map(test -> test.key()).sorted((a, b) -> a.identifier().compareTo(b.identifier())).toList();
         int placed = 0;
         for (ResourceKey<GameTestInstance> test : tests) {
@@ -256,6 +364,9 @@ public final class TestMapCommand {
         run(source, front, text(6.5, 2.1, 0.4, translated(TEXT + "right"), "green", 1.0));
         run(source, front, text(4.5, 2.1, 0.4, translated(TEXT + "wrong"), "red", 1.0));
         titles(source, front, stand.title(), stand.look());
+        if (source.getLevel().getBlockState(corner.offset(LAMP)).is(Blocks.CONCRETE.yellow())) {
+            run(source, front, text(LAMP.getX() + 0.5, 3.4, 0.4, translated(TEXT + "measured"), "yellow", 1.0));
+        }
     }
 
     /** @param at the row of command blocks, that has its buttons on the north side */

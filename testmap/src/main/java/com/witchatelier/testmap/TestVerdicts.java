@@ -41,6 +41,9 @@ public final class TestVerdicts {
     /** Where every verdict is kept, in the folder of the world. */
     private static final String FILE = "witch_atelier_verdicts.tsv";
 
+    /** How the messages of the blocks that a stand sets off by itself begin. */
+    private static final String MEASURED = "Measured";
+
     /** To improve: it works, so it counts as right, but someone has an idea. */
     enum Verdict {
         RIGHT, WRONG, IMPROVE;
@@ -74,6 +77,10 @@ public final class TestVerdicts {
             return;
         }
         TestInstanceBlockEntity.Status status = status(level, stand);
+        // Command blocks may insist, but one measure is one verdict
+        if (button.getMessage().startsWith(MEASURED) && (status == TestInstanceBlockEntity.Status.FINISHED || PRESSES.stream().anyMatch(press -> press.stand().equals(stand.getBlockPos())))) {
+            return;
+        }
         if (status == TestInstanceBlockEntity.Status.CLEARED) {
             tell(level, TestMapMod.text("testmap.witch_atelier.verdict.not_run", name(stand)).withStyle(ChatFormatting.YELLOW));
         } else {
@@ -134,17 +141,21 @@ public final class TestVerdicts {
                     : TestMapMod.text(key + ".by", name(stand), press.by(), press.message()))
                     .withStyle(wrong ? ChatFormatting.RED : press.verdict() == Verdict.IMPROVE ? ChatFormatting.GOLD : ChatFormatting.GREEN));
         }
-        if (wrong && press.by() == null) {
+        if (wrong && press.by() == null && !isMeasured(press)) {
             Component link = TestMapMod.text("testmap.witch_atelier.verdict.why").withStyle(style -> style.withColor(ChatFormatting.AQUA).withUnderlined(true)
                     .withClickEvent(new ClickEvent.SuggestCommand("/atelier wrong ")));
             near(press.level(), stand).forEach(player -> player.sendSystemMessage(link));
         }
     }
 
+    private static boolean isMeasured(Press press) {
+        return press.by() == null && press.message().startsWith(MEASURED);
+    }
+
     /** One line for each verdict: when, who, which stand, what, and why. */
     private static void write(Press press, TestInstanceBlockEntity stand) {
         String test = stand.test().map(key -> key.identifier().getPath()).orElse("");
-        String line = String.join("\t", Instant.now().truncatedTo(ChronoUnit.SECONDS).toString(), press.by() == null ? "(button)" : press.by(), test, press.verdict().key(),
+        String line = String.join("\t", Instant.now().truncatedTo(ChronoUnit.SECONDS).toString(), press.by() != null ? press.by() : isMeasured(press) ? "(measured)" : "(button)", test, press.verdict().key(),
                 press.message().replaceAll("\\s+", " ")) + "\n";
         try {
             Files.writeString(press.level().getServer().getWorldPath(LevelResource.ROOT).resolve(FILE), line, StandardOpenOption.CREATE, StandardOpenOption.APPEND);

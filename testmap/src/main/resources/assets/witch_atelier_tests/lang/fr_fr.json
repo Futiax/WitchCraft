@@ -143,5 +143,9 @@
   "testmap.witch_atelier.verdict.wrong.by": "%1$s : c'est raté, dit %2$s. %3$s",
   "testmap.witch_atelier.verdict.improve.by": "%1$s : ça marche, mais %2$s propose mieux. %3$s",
   "testmap.witch_atelier.verdict.why": "[Clique ici pour dire pourquoi]",
-  "testmap.witch_atelier.verdict.no_stand": "Approche-toi d'abord d'un stand"
+  "testmap.witch_atelier.verdict.no_stand": "Approche-toi d'abord d'un stand",
+  "testmap.witch_atelier.measured": "Mesures",
+  "testmap.witch_atelier.measuring": "%s stands se mesurent",
+  "testmap.witch_atelier.count": "%s blocs",
+  "testmap.witch_atelier.count.too_many": "Pas plus de %s blocs à la fois"
 }

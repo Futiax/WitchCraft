@@ -143,5 +143,9 @@
   "testmap.witch_atelier.verdict.wrong.by": "%1$s: %2$s says it looks wrong. %3$s",
   "testmap.witch_atelier.verdict.improve.by": "%1$s: works, but %2$s would improve it. %3$s",
   "testmap.witch_atelier.verdict.why": "[Click here to say why]",
-  "testmap.witch_atelier.verdict.no_stand": "Come closer to a stand first"
+  "testmap.witch_atelier.verdict.no_stand": "Come closer to a stand first",
+  "testmap.witch_atelier.measured": "Measured",
+  "testmap.witch_atelier.measuring": "%s stands measure themselves",
+  "testmap.witch_atelier.count": "%s blocks",
+  "testmap.witch_atelier.count.too_many": "No more than %s blocks at once"
 }
