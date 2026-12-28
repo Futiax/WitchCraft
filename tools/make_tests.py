@@ -336,6 +336,12 @@ def all_stands():
     (Stand("lightning", STONE, up("lightning 60")).entity("pig", 10.5, 1, 8.5, **still).entity("villager", 6.5, 1, 8.5, **still).entity("creeper", 8.5, 1, 10.5, **still)
      .item("iron_ingot", 5, 11.5, 1.2, 10.5).item("gold_ingot", 5, 5.5, 1.2, 10.5))
     Stand("sand", "minecraft:sand", up("sand 40")).block(9, 1, 8, "minecraft:stone").block(7, 1, 8, "minecraft:stone_bricks").block(8, 1, 9, "minecraft:mossy_cobblestone")
+    (Stand("mixed_ground", STONE, up("earth 40 partition:outwards")).fill(8, 0, 0, 16, 0, 16, "minecraft:sand").fill(0, 0, 9, 16, 0, 16, "minecraft:dirt"))
+    Stand("sand_clouds", "minecraft:sand", up("sand 40", 4), up("sand 40 gathering:inwards", 12))
+    # The same pillar twice, too far from the sand for the one that does not gather
+    pillar = " ".join("columns:inwards@%d/8" % i for i in range(0, 8, 2))
+    (Stand("gathering", STONE, up("sand 56 " + pillar, 2), up("sand 56 " + pillar + " " + " ".join("gathering:inwards@%d/8" % i for i in range(1, 8, 2)), 14))
+     .fill(8, 0, 2, 8, 0, 14, "minecraft:sand"))
 
     Stand("steam", STONE, up("fire 40", 6), up("water 40", 10))
     (Stand("blaze", grass, ((4, 2, 8), "east", "wind 24 columns:inwards"), up("fire 40", 7)).fill(4, 1, 7, 4, 3, 9, "minecraft:stone")

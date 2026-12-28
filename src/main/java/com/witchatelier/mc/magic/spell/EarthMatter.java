@@ -1,5 +1,6 @@
 package com.witchatelier.mc.magic.spell;
 
+import com.witchatelier.core.magic.spell.Grains;
 import com.witchatelier.core.magic.spell.SpellElement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,29 +16,47 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The spells of Earth and Sand make no matter, they move what is there: stone rises from stone and dirt from dirt.
- * Ground down, stone becomes gravel and then sand.
+ * Where several lie behind the seal, what rises is their mix. Ground down, stone becomes gravel and then sand.
  */
 public final class EarthMatter {
-    /** How far behind the surface they feel for it, in blocks: enough for a floor laid over the ground. */
-    private static final int DEPTH = 4;
+    /** How far they reach around the ring, in blocks: enough for a floor laid over the ground. */
+    private static final double REACH = 3.5;
+    /** However large the seal and however much it gathers. */
+    private static final double MAX_REACH = 12.0;
 
     private EarthMatter() {
     }
 
-    /** What the spell would raise from behind the seal, or null if there is nothing for it there. */
-    public static @Nullable BlockState under(BlockGetter level, Vec3 center, Direction side, SpellElement element, boolean hard) {
+    /**
+     * What the spell makes: the mix of all that answers it in the half sphere behind the seal, which stays as it is.
+     *
+     * @param radius    of the ring
+     * @param gathering how many times further than usual it reaches, see {@link com.witchatelier.core.magic.spell.Seal#gathering()}
+     */
+    public static Grains<BlockState> under(BlockGetter level, Vec3 center, Direction side, double radius, double gathering, SpellElement element, boolean hard) {
+        Grains<BlockState> grains = new Grains<>();
+        double reach = Math.min(MAX_REACH, (REACH + radius) * gathering);
+        int r = (int) Math.ceil(reach);
         BlockPos surface = BlockPos.containing(center.subtract(side.getUnitVec3().scale(0.5)));
-        for (int depth = 0; depth < DEPTH; depth++) {
-            BlockPos pos = surface.relative(side.getOpposite(), depth);
-            if (level instanceof Level world && !world.isLoaded(pos)) {
-                return null;
-            }
-            BlockState raised = raised(level.getBlockState(pos), element, hard);
-            if (raised != null) {
-                return raised;
+        Direction.Axis axis = side.getAxis();
+        for (int depth = 0; depth <= r; depth++) {
+            for (int u = -r; u <= r; u++) {
+                for (int v = -r; v <= r; v++) {
+                    BlockPos pos = surface.relative(side.getOpposite(), depth).offset(axis == Direction.Axis.X ? 0 : u, axis == Direction.Axis.Y ? 0 : axis == Direction.Axis.X ? u : v, axis == Direction.Axis.Z ? 0 : v);
+                    if (Vec3.atCenterOf(pos).distanceTo(center) > reach || level instanceof Level world && !world.isLoaded(pos)) {
+                        continue;
+                    }
+                    BlockState state = level.getBlockState(pos);
+                    BlockState raised = raised(state, element, hard);
+                    if (raised != null) {
+                        // A path or a field is a little lower than a full block
+                        double height = Math.clamp(state.getShape(level, pos).max(Direction.Axis.Y), 0.0, 1.0);
+                        grains.add(raised, Math.round(height * Grains.PER_BLOCK));
+                    }
+                }
             }
         }
-        return null;
+        return grains;
     }
 
     /** Loose matter that would fall is packed. Nothing precious is copied: ore, metal and the like do not answer. */

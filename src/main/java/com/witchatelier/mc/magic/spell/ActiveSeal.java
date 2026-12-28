@@ -1,5 +1,6 @@
 package com.witchatelier.mc.magic.spell;
 
+import com.witchatelier.core.magic.spell.Grains;
 import com.witchatelier.core.magic.spell.Influence;
 import com.witchatelier.core.magic.spell.Seal;
 import com.witchatelier.core.magic.spell.SpellEffect;
@@ -153,8 +154,8 @@ public final class ActiveSeal {
     private final Set<BlockPos> steam = new HashSet<>();
     /** Creatures that its lightning turned into something else. */
     private final Set<UUID> transformed = new HashSet<>();
-    /** What a spell of Earth or Sand has to work with, see {@link EarthMatter}. */
-    private @Nullable BlockState matterBehind;
+    /** What a spell of Earth or Sand has to work with, see {@link EarthMatter}. Null for the others, which make their own. */
+    private @Nullable Grains<BlockState> matterBehind;
     /** There is none of it here. */
     private boolean barren;
     /** Layers of crystals already out. */
@@ -374,9 +375,9 @@ public final class ActiveSeal {
     private void wake(ServerLevel level) {
         this.asleep = false;
         if (this.seal.element().kin() == SpellElement.EARTH) {
-            this.matterBehind = EarthMatter.under(level, this.center, this.side, this.seal.element(), this.influence.hardness() > 0.0);
+            this.matterBehind = EarthMatter.under(level, this.center, this.side, this.radius, this.seal.gathering(), this.seal.element(), this.influence.hardness() > 0.0);
             // Grinding looks at each block by itself
-            this.barren = this.matterBehind == null && this.seal.form() != Seal.Form.CRUSH;
+            this.barren = this.matterBehind.isEmpty() && this.seal.form() != Seal.Form.CRUSH;
             if (this.barren) {
                 return;
             }
@@ -1071,7 +1072,7 @@ public final class ActiveSeal {
     private void raiseWall(ServerLevel level) {
         for (BlockPos pos : wallBlocks()) {
             if (near(level, new AABB(pos), e -> true).isEmpty()) {
-                conjure(level, pos, ground());
+                build(level, pos);
             }
         }
     }
@@ -1214,7 +1215,7 @@ public final class ActiveSeal {
             BlockPos pos = toWorld(spike.get(this.spikeRow));
             boolean rooted = this.spikeRow == 0 || this.conjured.containsKey(toWorld(spike.get(this.spikeRow - 1)));
             if (rooted && near(level, new AABB(pos), e -> true).isEmpty()) {
-                conjure(level, pos, ground());
+                build(level, pos);
             }
         }
         this.spikeRow++;
@@ -1748,7 +1749,7 @@ public final class ActiveSeal {
             }
         }
         if (this.influence.slows()) {
-            living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, this.influence.pinsDown() ? 15 : 40, this.influence.pinsDown() ? 6 : 0, true, false));
+            living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, this.influence.pinsDown() ? 15 : 40, this.influence.slowness(), true, false));
         }
         if (this.influence.pinsDown()) {
             living.setDeltaMovement(0.0, Math.min(0.0, living.getDeltaMovement().y), 0.0);
@@ -1955,9 +1956,11 @@ public final class ActiveSeal {
         if (!liftFrom(level, new AABB(pos))) {
             return;
         }
-        conjure(level, pos, ground());
+        BlockState raised = build(level, pos);
         this.layers++;
-        level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(ground()));
+        if (raised != null) {
+            level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(raised));
+        }
     }
 
     /** Puts whoever is there on top. Returns false if that would bury someone. */
@@ -1999,14 +2002,25 @@ public final class ActiveSeal {
                 return;
             }
         }
-        layer.forEach(pos -> conjure(level, pos, ground()));
+        layer.forEach(pos -> build(level, pos));
         this.layers++;
-        level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, middle, Block.getId(ground()));
+        level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, middle, Block.getId(level.getBlockState(middle)));
     }
 
-    /** What its pillars and platforms are made of. */
-    BlockState ground() {
-        return this.matterBehind != null ? this.matterBehind : switch (this.seal.element()) {
+    /** One more block of its walls, pillars and platforms. Returns null if it could not be there. */
+    @Nullable BlockState build(ServerLevel level, BlockPos pos) {
+        BlockState block = this.matterBehind == null ? madeOf() : this.matterBehind.next();
+        if (block == null || !conjure(level, pos, block)) {
+            return null;
+        }
+        if (this.matterBehind != null) {
+            this.matterBehind.made(block);
+        }
+        return block;
+    }
+
+    private BlockState madeOf() {
+        return switch (this.seal.element()) {
             case BRIDGE -> Blocks.GLASS.defaultBlockState();
             case CLOUD -> ModBlocks.CLOUD.get().defaultBlockState();
             default -> Blocks.PACKED_ICE.defaultBlockState();
@@ -2018,12 +2032,13 @@ public final class ActiveSeal {
         int r = (int) Math.min(4, Math.floor(this.power));
         for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(middle).offset(-r, 0, -r), BlockPos.containing(middle).offset(r, 0, r))) {
             if (near(level, new AABB(pos), e -> true).isEmpty()) {
-                conjure(level, pos, ground());
+                build(level, pos);
             }
         }
     }
 
-    void conjure(ServerLevel level, BlockPos pos, BlockState state) {
+    /** Returns false if there is no room for it. */
+    boolean conjure(ServerLevel level, BlockPos pos, BlockState state) {
         BlockState before = level.isLoaded(pos) ? level.getBlockState(pos) : null;
         if (before != null && before.isAir() && level.isInWorldBounds(pos) && covers(Vec3.atCenterOf(pos)) && level.mayInteract(this.caster, pos)) {
             // There may have been water before the spell made room for air
@@ -2031,7 +2046,9 @@ public final class ActiveSeal {
             this.conjured.put(pos.immutable(), new BlockState[]{state, earlier == null ? before : earlier[1]});
             ConjuredBlocks.remember(level, pos, state, earlier == null ? before : earlier[1]);
             level.setBlockAndUpdate(pos, state);
+            return true;
         }
+        return false;
     }
 
     /** Pulling only affects matter akin to the sigil. */
@@ -2062,7 +2079,7 @@ public final class ActiveSeal {
             case FIRE -> ParticleTypes.FLAME;
             case WATER, WAVES, WATER_DRAGON_FLOWER, WATER_ROSE -> ParticleTypes.SPLASH;
             case WIND, AIR, UPDRAFT, WHIRLWIND, CLOUD -> ParticleTypes.CLOUD;
-            case EARTH -> new BlockParticleOption(ParticleTypes.BLOCK, this.matterBehind != null ? this.matterBehind : Blocks.COARSE_DIRT.defaultBlockState());
+            case EARTH -> new BlockParticleOption(ParticleTypes.BLOCK, this.matterBehind != null && !this.matterBehind.isEmpty() ? this.matterBehind.pick(Math.random()) : Blocks.COARSE_DIRT.defaultBlockState());
             case SAND -> new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SAND.defaultBlockState());
             case SMOKE -> ParticleTypes.LARGE_SMOKE;
             case LIGHT, FLICKER, GUIDANCE, BRIDGE -> ParticleTypes.END_ROD;

@@ -95,6 +95,10 @@ public record Influence(double force, int temperature, double humidity, double c
         Mix mix = new Mix();
         if (seal.element() != null) {
             element(mix, seal.element(), strength);
+            if (seal.element().isGround() && seal.density() < 1.0) {
+                // The thicker the cloud, the harder it is to walk through
+                mix.weight *= seal.density() / Seal.CLOUD_DENSITY;
+            }
         }
         if (seal.element() == SpellElement.BEARER && seal.form() != Seal.Form.RAW) {
             // There is no matter to push, only what bears the seal
@@ -239,6 +243,11 @@ public record Influence(double force, int temperature, double humidity, double c
 
     public boolean slows() {
         return this.weight >= SLOWS;
+    }
+
+    /** Level of slowness, from 0. */
+    public int slowness() {
+        return pinsDown() ? 6 : (int) Math.clamp(this.weight / SLOWS - 1.0, 0.0, 5.0);
     }
 
     public boolean pinsDown() {

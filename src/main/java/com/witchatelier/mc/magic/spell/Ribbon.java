@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -117,10 +118,12 @@ final class Ribbon {
         if (!ActiveSeal.near(level, new AABB(pos), e -> true).isEmpty()) {
             return; // it waits for them to move
         }
-        this.seal.conjure(level, pos, this.seal.ground());
+        BlockState built = this.seal.build(level, pos);
         this.laid.add(pos);
         this.at = next;
-        level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(this.seal.ground()));
+        if (built != null) {
+            level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(built));
+        }
     }
 
     /** Straight out of a wall or a ceiling; along a floor, to the side of the signs or where the caster looks. */

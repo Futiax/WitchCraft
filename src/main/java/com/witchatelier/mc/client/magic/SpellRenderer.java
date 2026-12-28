@@ -18,7 +18,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -93,8 +92,8 @@ public final class SpellRenderer {
             this.shape = payload.shape();
             measure();
             this.previousSize = this.size;
-            BlockState matter = this.shape.element() == SpellElement.EARTH ? EarthMatter.under(level, this.center, this.face, SpellElement.EARTH, false) : null;
-            this.ground = matter == null ? -1 : EarthMatter.color(matter);
+            this.ground = this.shape.element() == SpellElement.EARTH
+                    ? EarthMatter.under(level, this.center, this.face, this.shape.ring(), 1.0, SpellElement.EARTH, false).color(EarthMatter::color) : -1;
         }
 
         /** Where it is in between two ticks. */

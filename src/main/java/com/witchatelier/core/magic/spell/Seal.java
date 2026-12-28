@@ -25,6 +25,8 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
                    @Nullable SpellElement element, double sigilScore, double sigilSide,
                    List<Sign> signs, boolean empty, int linked, double ringScore) {
     /** Size at which a symbol has its nominal strength, relative to the ring: 7 pixels in a one-block ring. */
+    /** Of a cloud of dust or sand: 64 grains in each block of space. */
+    public static final double CLOUD_DENSITY = 1.0 / 64.0;
     private static final double NOMINAL_SHARE = 7.0 / 32.0;
     /** Precision that is as good as perfect, and what is left of the strength of a scribble. */
     private static final double NEAT = 95.0;
@@ -387,6 +389,27 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
     /** Strength of the matter itself: strengthening changes its state, not how far the spell goes. */
     public double intensity() {
         return power() * (1.0 + 0.25 * Math.min(4, count(SpellSign.STRENGTHENING)));
+    }
+
+    /** How many times further it finds the matter it works with: four signs of Gathering bring it from twice as far. */
+    public double gathering() {
+        return 1.0 + 0.25 * count(SpellSign.GATHERING);
+    }
+
+    /**
+     * Share of the space it fills that is matter, up to 1 for a solid block, for the sigils that move the ground. A cloud of
+     * sand holds very little of it. What comes from twice as far is eight times as much, in the same space.
+     */
+    public double density() {
+        if (this.element == null || !this.element.isGround()) {
+            return 0.0;
+        }
+        double usual = switch (form()) {
+            case COLUMN, LEVITATION, PARTITION -> 1.0;
+            case CONVERGENCE -> 2.0 * CLOUD_DENSITY;
+            default -> CLOUD_DENSITY;
+        };
+        return Math.min(1.0, usual * Math.pow(gathering(), 3.0));
     }
 
     /** How much wider the spell spreads. */
