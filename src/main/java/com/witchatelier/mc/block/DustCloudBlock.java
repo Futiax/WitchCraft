@@ -3,6 +3,7 @@ package com.witchatelier.mc.block;
 import com.witchatelier.mc.magic.spell.EarthMatter;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.Entity;
@@ -10,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -21,7 +23,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Cloud of ground matter, packed enough to lie on. It sinks under a weight; only the spell gives it its shape back. */
-public class DustCloudBlock extends Block {
+public class DustCloudBlock extends TransparentBlock {
     /** What the ground was crushed into. */
     public enum Matter implements StringRepresentable {
         SAND, RED_SAND, DIRT, GRAVEL;
@@ -58,10 +60,23 @@ public class DustCloudBlock extends Block {
         return SHAPES[state.getValue(SUNK)];
     }
 
+    /** From all sides, unlike {@link CloudBlock}: one climbs on it instead of walking into it. */
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        VoxelShape shape = SHAPES[state.getValue(SUNK)];
-        return context.isAbove(shape, pos, true) && !context.isDescending() ? shape : Shapes.empty();
+        return SHAPES[state.getValue(SUNK)];
+    }
+
+    /** Only the outside of the whole cloud is seen. */
+    @Override
+    protected boolean skipRendering(BlockState state, BlockState neighbor, Direction direction) {
+        if (!neighbor.is(this)) {
+            return super.skipRendering(state, neighbor, direction);
+        }
+        return switch (direction) {
+            case UP -> state.getValue(SUNK) == 0;
+            case DOWN -> neighbor.getValue(SUNK) == 0;
+            default -> neighbor.getValue(SUNK) <= state.getValue(SUNK);
+        };
     }
 
     @Override

@@ -1,6 +1,9 @@
 {
   "parent": "witch_atelier:block/dust_cloud_3",
   "textures": {
-    "all": "minecraft:block/sand"
+    "all": {
+      "force_translucent": true,
+      "sprite": "witch_atelier:block/dust_cloud_sand"
+    }
   }
 }
