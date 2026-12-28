@@ -2,6 +2,7 @@ package com.witchatelier.mc.magic.spell;
 
 import com.witchatelier.core.magic.spell.Grains;
 import com.witchatelier.core.magic.spell.SpellElement;
+import com.witchatelier.mc.block.DustCloudBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
@@ -112,6 +113,12 @@ public final class EarthMatter {
             return Blocks.COBBLESTONE.defaultBlockState();
         }
         return loose.is(Blocks.COBBLESTONE) ? Blocks.STONE.defaultBlockState() : null;
+    }
+
+    /** What a cloud of it is made of. */
+    public static DustCloudBlock.Matter dust(BlockState raised) {
+        return raised.is(Blocks.SANDSTONE) ? DustCloudBlock.Matter.SAND : raised.is(Blocks.RED_SANDSTONE) ? DustCloudBlock.Matter.RED_SAND
+                : isDirt(raised) ? DustCloudBlock.Matter.DIRT : DustCloudBlock.Matter.GRAVEL;
     }
 
     public static int color(BlockState matter) {

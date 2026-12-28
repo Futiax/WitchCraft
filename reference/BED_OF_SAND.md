@@ -1,7 +1,7 @@
 # Serpent's Bed of Sand: what it says about nested and linked seals
 
 The only spell of the manga made of three other known spells, so the best witness of how seals work together.
-Nothing here is in the game yet: the rules at the end are proposals.
+The rules at the end are in the game since 0.2.49. What they do not cover yet is said there.
 
 Sources: chapter 7 of the manga; the [spell's page](https://witchhatatelier.telepedia.net/wiki/Serpent%27s_Bed_of_Sand),
 [Magic](https://witchhatatelier.telepedia.net/wiki/Magic), [Billow Cluster](https://witchhatatelier.telepedia.net/wiki/Billow_Cluster),
@@ -19,10 +19,14 @@ Sources: chapter 7 of the manga; the [spell's page](https://witchhatatelier.tele
 All three agree on the rest: an outer band with 4 Repetition, 4 Convergence and 8 Columns, and everything else inside a second ring.
 
 - C is a fan's reading of B. The corners of the sheet reach towards the discs, which may be where the strokes come from. This is a guess.
-- The mod draws a fourth version: a single ring, no strokes, and the Wall Breakers at the top, right, bottom and left instead of on the diagonals.
+- The mod used to draw a fourth version: a single ring, and the Wall Breakers at the top, right, bottom and left. Since 0.2.49 it draws C.
 - Our own drawing in `reference/sorts` had the inner strokes of C but not the outer ones. It now has both.
 
-**Open question, asked to the community: which one is right, and are the strokes in the manga at all?**
+**Asked to the community: which one is right, and are the strokes in the manga at all?** One answer so far: C, because the wiki checks a lot of things before it
+uploads anything. The mod follows it, though nobody is sure. The mod reads A and B as the same spell.
+
+The same answer gives a hypothesis on why this seal both nests and links, which is rare: *linking makes seals produce at the same time, nesting adds properties to
+a seal*. Mixing both would be like drawing a Repetition Seal for each single seal, then linking those.
 
 ## What each part does
 
@@ -53,7 +57,7 @@ Two more hints:
 | 4 | Linked seals that are alike get stronger, more than one large seal in the same space | ch. 10 p. 16, Raincleaver |
 | 5 | Linked seals that differ combine their effects | wiki: Sealchair; Water Cage, where a small seal probably pulls the target into the large one |
 
-## What the mod does today
+## What the mod did before
 
 Measured with the engine of 0.2.47.
 
@@ -76,34 +80,45 @@ right signs. With the strokes of C, the Wall Breakers count as 4 linked seals an
 4. **Repetition brings back broken blocks**, not the shape of what the spell made. On each Wall Breaker, it would even undo the crushing.
 5. **Links only count for the same element.** The stroke between a Wall Breaker and the Billow does nothing.
 
-## Proposed rules
+## Rules
 
-They hold for A, B and C alike, as nesting alone is enough. The answer about the strokes only decides whether rule 4 is needed for this spell.
+They hold for A, B and C alike, as nesting alone is enough.
 
-1. **One closed outer ring, one spell.** The seals inside start and stop together, and never erase each other's ink nor their own.
-2. **Matter is handed over.** A seal with Collection takes what its partners make, before it reaches the world. With no partner, it takes what lies around. A sigil
-   without matter of its own, like Billow, takes that of what it gets: sand gives a cloud of sand, water one of mist.
-3. **Outer signs act on the result.** The signs of a ring without a sigil apply once, to what comes out of the whole, not to each seal. Here: Convergence packs the
-   cloud, Repetition gives it its shape back, Columns hold it up evenly.
-4. **A stroke does what nesting does, without a common ring.** Alike: stronger, as today. Different: they hand over their matter, as in rule 2.
-5. **Repetition restores the result.** What the spell made returns to its first shape. What it used up stays used.
+1. **A spell has an inventory of grains.** Seals that an outer ring holds together, or that strokes link, share it. A block is 4096 grains.
+2. **The one that places decides, the one that takes out follows.** When a seal that takes matter out (a Wall Breaker) works with one that makes something, it takes
+   out no more than what the other needs. Alone, it crushes everything it reaches, as before.
+3. **Collection receives.** A sigil without matter of its own, like Billow, is made of what it gets, in the shares of the ground. Without anything to take, there is no cloud.
+4. **Outer signs act on the result.** The signs of a ring without a sigil go to the seal that receives, not to those that give. Convergence packs the cloud, from 64
+   to 128 grains per block; Repetition gives it its shape back; Columns hold it up, without a jet.
+5. **A stroke does what nesting does, without a common ring.** Alike: stronger, as before. Different: they hand over their matter.
+6. **They live and die together.** If one is broken, the others stop and are read again.
 
-The ground is still only measured, not dug, as already decided: the bed takes its mix of sand from what lies under the Wall Breakers, at the density of a
-cloud, twice that with Convergence.
+For the bed: about 30 blocks of cloud at 128 grains each, so 3,700 grains, less than one block. The Wall Breakers reach 24 blocks, 98,000 grains. Each block gives
+a few percent of itself, the surface first, so none is dug and the ink on them stays. Only when something needs whole blocks are some removed, the deepest first, never under the drawing.
+
+### Another reading of rule 4
+
+In the hypothesis above, each seal gets the outer signs, Wall Breakers included. The mod gives them to the Billow only. For this spell the difference should not show,
+as the Wall Breakers dig nothing here that Repetition could bring back. Another spell that nests and links would be needed to tell.
+
+### Not covered yet
+
+- Only Billow with Collection receives. Water to mist, and other sigils, still follow the old rules.
+- Only a crushing seal of Earth, Sand or Ice gives.
 
 ### Checked against the other combined seals
 
 | Spell | Rules | Fits? |
 |---|---|---|
-| Vapor Bubble | 2, 3 | yes: the inner seal makes the water, the outer ring shapes it |
-| Remote Cloak | 1 | yes: independent effects under one ring |
-| Water Cage | 4 | yes, if the pull is what is handed over |
-| Raincleaver | 4 | yes: alike, so stronger |
+| Vapor Bubble | 3, 4 | yes, once water can be handed over: the inner seal makes it, the outer ring shapes it |
+| Remote Cloak | 6 | yes: independent effects under one ring |
+| Water Cage | 5 | yes, if the pull is what is handed over |
+| Raincleaver | 5 | yes: alike, so stronger |
 | Mirror Cloak | none | overlaid seals: not covered |
 | Pouch Guidance | none | the inner seals seem to name a target, not to make anything: not covered |
 
 ### Still open
 
-- Which drawing is right, and whether the strokes exist.
+- Whether the strokes exist in the manga. The mod follows the wiki.
 - What the Columns are for. "Hold it up evenly" is a guess, from their being balanced and no jet being seen.
 - Whether separate sheets laid together (drawing B) should make one seal in the game.

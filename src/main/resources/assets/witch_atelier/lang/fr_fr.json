@@ -293,11 +293,11 @@
   "codex.witch_atelier.effect.sand": "Il lui faut du sable. Aveugle et ralentit les créatures. Avec Levitation, une plateforme de grès ; avec Crushing, rend le grès au sable.",
   "codex.witch_atelier.effect.smoke": "Aveugle ceux qui la traversent : les monstres perdent leur cible.",
   "codex.witch_atelier.effect.flickering_light": "Éclaire en vacillant. Les monstres éblouis perdent leur cible.",
-  "codex.witch_atelier.effect.billow": "Un nuage : il adoucit les chutes, humidifie et éteint les petits feux. Avec Levitation, on monte dessus.",
+  "codex.witch_atelier.effect.billow": "Un nuage : il adoucit les chutes, humidifie et éteint les petits feux. Avec Levitation, on monte dessus. Avec Collecte et un Brise-mur dans le même anneau, ou relié à lui, c'est un lit fait du sol, et rien n'est creusé : il n'en prend que quelques grains.",
   "codex.witch_atelier.effect.refuse": "Trie ce qui est gâté ou inutile, et l'emmène là où il pointe : dans le sceau, au loin ou d'un seul côté. Dessiné sur un coffre, il l'y range.",
   "codex.witch_atelier.effect.launch": "Projette ceux qui marchent sur le sceau, vers là où pointent les signes.",
   "codex.witch_atelier.effect.projection": "L'élément éclate au loin, sans rien toucher entre le sceau et sa cible.",
-  "codex.witch_atelier.effect.collection": "Attire de loin les objets et l'expérience. Sur un tonneau ou un autre conteneur, il y range les objets.",
+  "codex.witch_atelier.effect.collection": "Attire de loin les objets et l'expérience. Sur un tonneau ou un autre conteneur, il y range les objets. Avec Nuage, prend le sol que broient les sceaux reliés, ou ceux du même anneau.",
   "codex.witch_atelier.effect.glaives": "Le sort coupe : il blesse les créatures et fauche feuilles, herbes, toiles et récoltes mûres.",
   "codex.witch_atelier.effect.piercing": "L'élément part en traits, un par signe. Chacun s'arrête sur la première chose qu'il touche.",
   "codex.witch_atelier.effect.stillness": "Le sort ne pousse plus rien. Flèches, objets et blocs qui tombent y restent suspendus.",
@@ -908,5 +908,7 @@
   "spell.witch_atelier.effect.sets": "Eau prise",
   "spell.witch_atelier.effect.sets.tooltip": "Le gel rencontre l'eau d'un autre sort. Un détecteur qui laisse passer les sorts la sent mieux.",
   "spell.witch_atelier.effect.conducts": "Conduit",
-  "spell.witch_atelier.effect.conducts.tooltip": "La foudre rencontre l'eau d'un autre sort. Mieux senti par un détecteur qui laisse passer les sorts."
+  "spell.witch_atelier.effect.conducts.tooltip": "La foudre rencontre l'eau d'un autre sort. Mieux senti par un détecteur qui laisse passer les sorts.",
+  "block.witch_atelier.dust_cloud": "Nuage moelleux",
+  "spell.witch_atelier.bed": "Lit de poussière moelleux"
 }

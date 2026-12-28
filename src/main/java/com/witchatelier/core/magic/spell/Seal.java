@@ -434,6 +434,33 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
         return Math.min(1.0, usual * gathered());
     }
 
+    // ------------------------------------------------------------------ matter that seals hand over
+
+    /** Whether it takes matter out of the ground, which another seal may ask for. */
+    public boolean givesMatter() {
+        return this.element != null && this.element.isGround() && form() == Form.CRUSH && !reversed() && count(SpellSign.DIAMOND) == 0;
+    }
+
+    /** Whether it has no matter of its own and collects some: a cloud is made out of what it is given. */
+    public boolean takesMatter() {
+        return this.element == SpellElement.CLOUD && count(SpellSign.COLLECTION) > 0 && count(SpellSign.DIAMOND) == 0;
+    }
+
+    /** Whether it makes something out of the ground. */
+    public boolean placesMatter() {
+        return takesMatter() || this.element != null && this.element.isGround() && !reversed() && density() >= 1.0;
+    }
+
+    /** Whether some of them work on what others give. */
+    public static boolean workTogether(List<Seal> seals) {
+        return seals.stream().anyMatch(Seal::givesMatter) && seals.stream().anyMatch(Seal::placesMatter);
+    }
+
+    /** Share of a cloud packed enough to lie on that is matter: Convergence makes it more compact. */
+    public double packedDensity() {
+        return count(SpellSign.CONVERGENCE) > 0 ? 2.0 * CLOUD_DENSITY : CLOUD_DENSITY;
+    }
+
     /** How many times more matter it brings into the same space, if there is some all around. */
     public double gathered() {
         return Math.pow(gathering(), 3.0);

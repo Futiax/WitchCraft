@@ -293,11 +293,11 @@
   "codex.witch_atelier.effect.sand": "It needs sand. Blinds and slows creatures. With Levitation, a sandstone platform; with Crushing, turns sandstone back to sand.",
   "codex.witch_atelier.effect.smoke": "Blinds those who walk through it: monsters lose their target.",
   "codex.witch_atelier.effect.flickering_light": "Lights up, wavering. Dazzled monsters lose their target.",
-  "codex.witch_atelier.effect.billow": "A cloud: it softens falls, moistens and puts out small fires. With Levitation, you can ride it.",
+  "codex.witch_atelier.effect.billow": "A cloud: it softens falls, moistens and puts out small fires. With Levitation, you can ride it. With Collection and a Wall Breaker in the same ring, or linked to it, it is a bed made of the ground, and nothing is dug: it only takes a few grains.",
   "codex.witch_atelier.effect.refuse": "Sorts out what is spoiled or useless and takes it where it points: into the seal, away, or to one side. Drawn on a chest, it stores it there.",
   "codex.witch_atelier.effect.launch": "Throws those who step on the seal, the way the signs point.",
   "codex.witch_atelier.effect.projection": "The element bursts out far away, touching nothing between the seal and its target.",
-  "codex.witch_atelier.effect.collection": "Draws items and experience from afar. On a barrel or another container, it stores the items inside.",
+  "codex.witch_atelier.effect.collection": "Draws items and experience from afar. On a barrel or another container, it stores the items inside. With Billow, takes the ground that linked seals, or those in the same ring, crush.",
   "codex.witch_atelier.effect.glaives": "The spell cuts: it hurts creatures and mows leaves, grass, cobwebs and ripe crops.",
   "codex.witch_atelier.effect.piercing": "The element leaves in bolts, one for each sign. Each stops at the first thing it hits.",
   "codex.witch_atelier.effect.stillness": "The spell no longer pushes anything. Arrows, items and falling blocks hang still in it.",
@@ -908,5 +908,7 @@
   "spell.witch_atelier.effect.sets": "Water sets",
   "spell.witch_atelier.effect.sets.tooltip": "Frost meets the water of another spell. A detector that lets spells through feels it better.",
   "spell.witch_atelier.effect.conducts": "Conducted",
-  "spell.witch_atelier.effect.conducts.tooltip": "Lightning meets the water of another spell. A detector that lets spells through feels it better."
+  "spell.witch_atelier.effect.conducts.tooltip": "Lightning meets the water of another spell. A detector that lets spells through feels it better.",
+  "block.witch_atelier.dust_cloud": "Soft Cloud",
+  "spell.witch_atelier.bed": "Soft bed of dust"
 }

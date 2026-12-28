@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "matter=sand,sunk=0": {
+      "model": "witch_atelier:block/dust_cloud_sand_0"
+    },
+    "matter=red_sand,sunk=0": {
+      "model": "witch_atelier:block/dust_cloud_red_sand_0"
+    },
+    "matter=dirt,sunk=0": {
+      "model": "witch_atelier:block/dust_cloud_dirt_0"
+    },
+    "matter=gravel,sunk=0": {
+      "model": "witch_atelier:block/dust_cloud_gravel_0"
+    },
+    "matter=sand,sunk=1": {
+      "model": "witch_atelier:block/dust_cloud_sand_1"
+    },
+    "matter=red_sand,sunk=1": {
+      "model": "witch_atelier:block/dust_cloud_red_sand_1"
+    },
+    "matter=dirt,sunk=1": {
+      "model": "witch_atelier:block/dust_cloud_dirt_1"
+    },
+    "matter=gravel,sunk=1": {
+      "model": "witch_atelier:block/dust_cloud_gravel_1"
+    },
+    "matter=sand,sunk=2": {
+      "model": "witch_atelier:block/dust_cloud_sand_2"
+    },
+    "matter=red_sand,sunk=2": {
+      "model": "witch_atelier:block/dust_cloud_red_sand_2"
+    },
+    "matter=dirt,sunk=2": {
+      "model": "witch_atelier:block/dust_cloud_dirt_2"
+    },
+    "matter=gravel,sunk=2": {
+      "model": "witch_atelier:block/dust_cloud_gravel_2"
+    },
+    "matter=sand,sunk=3": {
+      "model": "witch_atelier:block/dust_cloud_sand_3"
+    },
+    "matter=red_sand,sunk=3": {
+      "model": "witch_atelier:block/dust_cloud_red_sand_3"
+    },
+    "matter=dirt,sunk=3": {
+      "model": "witch_atelier:block/dust_cloud_dirt_3"
+    },
+    "matter=gravel,sunk=3": {
+      "model": "witch_atelier:block/dust_cloud_gravel_3"
+    }
+  }
+}

@@ -3,6 +3,7 @@ package com.witchatelier.mc.registry;
 import com.witchatelier.mc.WitchAtelierMod;
 import com.witchatelier.mc.block.AtelierPlantBlock;
 import com.witchatelier.mc.block.CloudBlock;
+import com.witchatelier.mc.block.DustCloudBlock;
 import com.witchatelier.mc.block.EvaporationFlaskBlock;
 import com.witchatelier.mc.block.InkwellBlock;
 import com.witchatelier.mc.block.SilverwoodBranchMatureBlock;
@@ -132,6 +133,21 @@ public final class ModBlocks {
                     .strength(0.6F)
                     .sound(BlockSoundSets.GLASS)
                     .noOcclusion()
+    );
+
+    /** Same, out of the ground: see {@link DustCloudBlock}. */
+    public static final DeferredBlock<DustCloudBlock> DUST_CLOUD = BLOCKS.registerBlock(
+            "dust_cloud",
+            DustCloudBlock::new,
+            props -> props
+                    .mapColor(MapColor.SAND)
+                    .strength(0.2F)
+                    .sound(BlockSoundSets.SAND)
+                    .noOcclusion()
+                    .fallDistanceReduction(1.0F)
+                    .isValidSpawn((state, level, pos, entityType) -> false)
+                    .isRedstoneConductor((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false)
     );
 
     /** Only spells make it, for as long as they last. */

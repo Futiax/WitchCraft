@@ -20,6 +20,7 @@ import java.util.BitSet;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IntSummaryStatistics;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -182,6 +183,8 @@ public final class SealManager {
             if (seal.isDisturbed() || level.getGameTime() % CHECK_INTERVAL == 0 && !isClosed(level, seal)) {
                 seal.stop(level);
                 seals.remove(seal);
+                // They work as one
+                seal.partners().forEach(ActiveSeal::disturb);
                 if (isWhole(level, seal.side(), seal.ring())) {
                     // Only its symbols, or what it was linked to or nested in, are gone
                     onInkChanged(level, seal.ring().keySet().iterator().next(), seal.side(), seal.caster());
@@ -255,6 +258,9 @@ public final class SealManager {
     private static void read(ServerLevel level, Drawing drawing, ServerPlayer player, List<ActiveSeal> seals) {
         List<SealReader.Found> all = SealReader.find(drawing.ink(), drawing.width(), drawing.height());
         Component news = null;
+        Map<Integer, List<ActiveSeal>> groups = new HashMap<>();
+        Map<ActiveSeal, SealReader.Found> running = new LinkedHashMap<>();
+        Set<ActiveSeal> fresh = new HashSet<>();
         for (SealReader.Found found : all) {
             Seal seal = found.seal();
             Map<BlockPos, BitSet> around = drawing.byBlock(found.around());
@@ -265,6 +271,7 @@ public final class SealManager {
                 if (!found.waiting() && known.seal().sameSpell(seal)) {
                     known.redrawn(ring, content);
                     known.enclose(around);
+                    running.put(known, found);
                     continue;
                 }
                 known.stop(level);
@@ -290,13 +297,37 @@ public final class SealManager {
                     tell(player, Component.translatable("message.witch_atelier.seal.unreadable").withStyle(ChatFormatting.GRAY));
                 }
             } else {
-                active.start(level);
-                if (found.isNested()) {
-                    Deeds.done(player, Deeds.NESTED);
-                }
-                news = describe(active);
-                tell(player, news);
+                running.put(active, found);
+                fresh.add(active);
             }
+        }
+        // None starts before it knows the others
+        running.forEach((seal, found) -> groups.computeIfAbsent(found.group(), k -> new ArrayList<>()).add(seal));
+        Set<ActiveSeal> changed = new HashSet<>();
+        running.forEach((seal, found) -> {
+            if (seal.join(groups.get(found.group()), found.reach() / InkFaceGrid.RESOLUTION) && !fresh.contains(seal)) {
+                changed.add(seal);
+            }
+        });
+        changed.forEach(seal -> seal.startAgain(level));
+        ActiveSeal main = null;
+        for (Map.Entry<ActiveSeal, SealReader.Found> entry : running.entrySet()) {
+            ActiveSeal active = entry.getKey();
+            if (!fresh.contains(active)) {
+                continue;
+            }
+            active.start(level);
+            if (entry.getValue().isNested()) {
+                Deeds.done(player, Deeds.NESTED);
+            }
+            // Of those that work together, the one that makes something tells best what they do
+            if (main == null || !main.laysBed()) {
+                main = active;
+            }
+        }
+        if (main != null) {
+            news = describe(main);
+            tell(player, news);
         }
         if (news != null && !(player instanceof FakePlayer)) {
             List<InkFaceGrid> grids = drawing.blocks().stream().map(pos -> inkOn(level, pos, drawing.side())).filter(Objects::nonNull).toList();
@@ -321,6 +352,9 @@ public final class SealManager {
             return Component.translatable("message.witch_atelier.seal." + (seal.element() == SpellElement.SAND ? "no_sand" : "no_earth")).withStyle(ChatFormatting.GRAY);
         }
         MutableComponent name = Component.translatable("spell.witch_atelier.element." + seal.element().symbolId());
+        if (active.laysBed()) {
+            return active(Component.translatable("spell.witch_atelier.bed"), seal);
+        }
         if (seal.figure() != null && seal.figure() != seal.element()) {
             name.append(" (").append(Component.translatable("spell.witch_atelier.element." + seal.figure().symbolId())).append(")");
         }

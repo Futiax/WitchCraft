@@ -4,6 +4,7 @@ import com.witchatelier.core.magic.SymbolShapes;
 import com.witchatelier.core.magic.spell.SealSketch.Facing;
 import com.witchatelier.core.magic.spell.SealSketch.Nested;
 import com.witchatelier.core.magic.spell.SealSketch.Placed;
+import com.witchatelier.core.magic.spell.SealSketch.Stroke;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -171,15 +172,28 @@ public record ReferenceSpell(String id, SealSketch sketch, boolean exact, List<C
     private static final SealSketch WALL_BREAKER = seal("earth", SMALL, List.of(in("columns", 0, 1, 4), in("columns", 0, 3, 4), in("crushing", 0, 0, 4), in("crushing", 0, 2, 4)));
     private static final SealSketch BILLOW_CLUSTER = seal("billow", SMALL, ring("collection", 0, 0, 1, 4, Facing.INWARDS));
 
+    /** As the wiki redraws it: strokes go from the middle to each Wall Breaker, and on to the ring around them. */
     private static SealSketch bedOfSand() {
+        int away = 31;
+        int ring = 69;
         List<Nested> inside = new ArrayList<>(List.of(new Nested(BILLOW_CLUSTER, 0, 0)));
-        for (int[] at : new int[][]{{0, -42}, {42, 0}, {0, 42}, {-42, 0}}) {
-            inside.add(new Nested(WALL_BREAKER, at[0], at[1]));
+        List<Stroke> strokes = new ArrayList<>();
+        for (int[] way : new int[][]{{1, -1}, {1, 1}, {-1, 1}, {-1, -1}}) {
+            inside.add(new Nested(WALL_BREAKER, way[0] * away, way[1] * away));
+            double middle = Math.hypot(away, away);
+            strokes.add(diagonal(way, BILLOW_CLUSTER.radius(), middle - WALL_BREAKER.radius()));
+            strokes.add(diagonal(way, middle + WALL_BREAKER.radius(), ring));
         }
-        // The ring of the Repetition Seal goes around all of it
-        List<Placed> renewing = all(ring("repetition_sign", 0, 4, 16, Facing.INWARDS, 0.84), ring("columns", 1, 2, 16, Facing.INWARDS, 0.84),
-                ring("convergence", 2, 4, 16, Facing.INWARDS, 0.84));
-        return new SealSketch(null, 0, 92, renewing, true, 0.0, 0, List.copyOf(inside), false);
+        Nested middle = new Nested(new SealSketch(null, 0, ring, List.of(), true, 0.0, 0, List.copyOf(inside), false, List.copyOf(strokes)), 0, 0);
+        // The band of the Repetition Seal goes around all of it
+        List<Placed> renewing = all(ring("repetition_sign", 0, 4, 16, Facing.INWARDS, 0.86), ring("columns", 1, 2, 16, Facing.INWARDS, 0.86),
+                ring("convergence", 2, 4, 16, Facing.INWARDS, 0.86));
+        return new SealSketch(null, 0, 99, renewing, true, 0.0, 0, List.of(middle), false);
+    }
+
+    private static Stroke diagonal(int[] way, double from, double to) {
+        double part = Math.sqrt(0.5);
+        return new Stroke((int) (way[0] * from * part), (int) (way[1] * from * part), (int) (way[0] * to * part), (int) (way[1] * to * part));
     }
 
     /** Eight times two regions that face each other, a little farther and a little closer than the rest. */

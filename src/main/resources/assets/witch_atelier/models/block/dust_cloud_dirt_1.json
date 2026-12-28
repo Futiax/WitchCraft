@@ -1,0 +1,6 @@
+{
+  "parent": "witch_atelier:block/dust_cloud_1",
+  "textures": {
+    "all": "minecraft:block/dirt"
+  }
+}

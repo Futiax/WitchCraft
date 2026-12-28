@@ -577,6 +577,10 @@ def measures():
     for name in "spell_light_beacon", "spell_wall_floatglow_lamp", "spell_floatglow_lamp", "spell_light_tracer", "spell_glowstone_path":
         shines(s[name], "it sheds light").measure(complete=False)
     s["spell_wall_breaker"].see("the stone becomes gravel", block("8,0,8", "gravel")).see("the gravel stays there", "if {t} matches 60.. " + block("8,0,8", "gravel")).measure()
+    cloud = lambda at: "if block <%s> witch_atelier:dust_cloud" % at
+    (s["spell_bed_of_sand"].count("bed", "3,1,3", "13,1,13", "witch_atelier:dust_cloud[matter=sand]").see("a bed of sand", "if {bed} matches 20..")
+     .see("the pig lies on it", by("pig", "8.5,1.7,8.5", 0.4)).at(200, "setblock <10,1,8> minecraft:air").see("it takes its shape again", "if {t} matches 215.. " + cloud("10,1,8"))
+     .never("the ground was dug", "unless " + block("7,0,7", "sand")[3:]).never("gravel", block("7,0,7", "gravel")).measure(hold=300))
     for kind in "iron_ingot", "stick", "string":
         s["spell_integration"].see(kind, by("item", middle, 5, item(kind)))
     s["spell_integration"].see("no sword is left", "if {t} matches 60.. positioned <<8.5,1,8.5>> unless entity @e[type=item,distance=..5,%s]" % item("iron_sword")).measure()
@@ -666,6 +670,8 @@ def alone(name, drawing):
         stand.fill(7, 1, 1, 9, 1, 16, "minecraft:cobblestone_slab[type=bottom,waterlogged=false]")
     elif name == "spell_integration":
         stand.item("iron_sword", 1, 8.5, 1.2, 8.5).item("bow", 1, 9.2, 1.2, 8.5)
+    elif name == "spell_bed_of_sand":
+        stand.entity("pig", 8.5, 1, 8.5)
     elif name == "spell_wind_wall":
         stand.give("minecraft:snowball", 16)
     elif name == "spell_rainflinger":

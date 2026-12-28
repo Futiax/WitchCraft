@@ -131,7 +131,7 @@
   "testmap.witch_atelier.spell_rainflinger.look": "Un vent tiède, qui ne brûle rien : il pousse le cochon, fait fondre la neige et laisse la bougie éteinte.",
   "testmap.witch_atelier.spell_floating_drops.look": "Des gouttes d'eau flottent au-dessus de l'anneau même, et nulle part ailleurs. Marche sur l'anneau : il te soulève. Au milieu, il ne se passe rien.",
   "testmap.witch_atelier.spell_billow_cluster.look": "Les quatre objets se rassemblent sur un petit nuage.",
-  "testmap.witch_atelier.spell_bed_of_sand.look": "Raté connu : il broie le sol, mais le sable ne devient pas encore un nuage moelleux.",
+  "testmap.witch_atelier.spell_bed_of_sand.look": "Un lit de sable moelleux flotte sur le sceau, et le cochon est couché dessus. Le sol n'est pas creusé. Casse un de ses blocs : il revient.",
   "testmap.witch_atelier.spell_borrowshade.look": "Le cochon dans l'anneau disparaît. Prends sa place : toi aussi (F5 pour voir).",
   "testmap.witch_atelier.spell_repetition.look": "Casse les briques avec la pioche donnée : elles reviennent, sans rien lâcher. L'épée abîmée se répare.",
   "testmap.witch_atelier.spell_expansion.look": "Le cochon dans l'anneau grandit. Entre dedans : toi aussi.",

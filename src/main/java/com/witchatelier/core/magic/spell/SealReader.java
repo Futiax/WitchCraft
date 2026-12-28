@@ -81,8 +81,14 @@ public final class SealReader {
      *
      * @param around  other ink it needs whole: closed rings around it, seals it is linked to and the stroke in between
      * @param waiting whether a ring around it is still open
+     * @param reach   half the side of the widest ring around it, or of its own
+     * @param group   the same for all those that a ring holds together, or strokes link
      */
-    public record Found(Seal seal, int[] around, boolean waiting) {
+    public record Found(Seal seal, int[] around, boolean waiting, double reach, int group) {
+        private Found(Seal seal, int[] around, double reach) {
+            this(seal, around, false, reach, 0);
+        }
+
         /** Whether a closed ring goes around it, and it is not merely linked to another seal: that line holds its own ring. */
         public boolean isNested() {
             return this.around.length > 0 && Arrays.stream(this.around).noneMatch(pixel -> pixel == this.seal.ring()[0]);
@@ -151,9 +157,11 @@ public final class SealReader {
             }
         }
         List<Found> all = new ArrayList<>();
+        int[] groups = {0};
         seals.forEach((part, found) -> {
             boolean waiting = isSurrounded(part, loose, width);
-            found.forEach(f -> all.add(new Found(f.seal(), f.around(), waiting)));
+            int group = groups[0]++;
+            found.forEach(f -> all.add(new Found(f.seal(), f.around(), waiting, f.reach(), group)));
         });
         return all;
     }
@@ -196,7 +204,7 @@ public final class SealReader {
         return all.stream().map(f -> {
             int alike = f.around().length > 0 ? 0 : (int) direct.stream().filter(s -> s.element() == f.seal().element()).count();
             int[] around = direct.size() < 2 ? f.around() : IntStream.concat(Arrays.stream(f.around()), Arrays.stream(part.pixels())).distinct().toArray();
-            return new Found(f.seal().linkedTo(alike), around, false);
+            return new Found(f.seal().linkedTo(alike), around, f.reach());
         }).toList();
     }
 
@@ -297,12 +305,13 @@ public final class SealReader {
         List<Found> all = new ArrayList<>();
         // Some symbols are closed shapes too: alone on a wall, they are practice, not a seal
         if (seal.hasSigil() || nested.isEmpty() && !isPractice(ring, seal, ink, width)) {
-            all.add(new Found(seal, new int[0], false));
+            all.add(new Found(seal, new int[0], seal.side() / 2.0));
         }
+        boolean chained = Seal.workTogether(nested.stream().map(Found::seal).toList());
         for (Found found : nested) {
-            // Signs around a seal, without a sigil of their own, add to it
-            boolean shared = !seal.hasSigil() && !seal.signs().isEmpty() && found.seal().hasSigil();
-            all.add(new Found(shared ? found.seal().with(seal) : found.seal(), IntStream.concat(Arrays.stream(seal.ring()), Arrays.stream(found.around())).toArray(), false));
+            // Signs around a seal, without a sigil of their own, add to it. Where one works on what the others give, they act on the result only
+            boolean shared = !seal.hasSigil() && !seal.signs().isEmpty() && found.seal().hasSigil() && !(chained && found.seal().givesMatter());
+            all.add(new Found(shared ? found.seal().with(seal) : found.seal(), IntStream.concat(Arrays.stream(seal.ring()), Arrays.stream(found.around())).toArray(), Math.max(found.reach(), seal.side() / 2.0)));
         }
         return all;
     }

@@ -23,14 +23,29 @@ import org.jspecify.annotations.Nullable;
  * @param seed    which pixels do
  * @param nested  other seals inside the ring
  * @param linked  whether there is no ring at all, only a stroke from each of the others to the next
+ * @param strokes other strokes, from one seal or ring to another
  */
-public record SealSketch(@Nullable String sigil, int size, int radius, List<Placed> signs, boolean closed, double shake, int seed, List<Nested> nested, boolean linked) {
+public record SealSketch(@Nullable String sigil, int size, int radius, List<Placed> signs, boolean closed, double shake, int seed, List<Nested> nested, boolean linked, List<Stroke> strokes) {
+    /** A straight one between two places, in ink pixels from the center. */
+    public record Stroke(int fromU, int fromV, int toU, int toV) {
+        private void draw(List<SymbolTrace.Pixel> ink) {
+            int steps = Math.max(Math.abs(this.toU - this.fromU), Math.abs(this.toV - this.fromV));
+            for (int i = 0; i <= steps; i++) {
+                ink.add(new SymbolTrace.Pixel(this.fromU + Math.round((float) i * (this.toU - this.fromU) / steps), this.fromV + Math.round((float) i * (this.toV - this.fromV) / steps)));
+            }
+        }
+    }
+
     /** Another seal inside this one, {@code u} and {@code v} ink pixels away from its center. */
     public record Nested(SealSketch sketch, int u, int v) {
     }
 
     public SealSketch(@Nullable String sigil, int size, int radius, List<Placed> signs, boolean closed, double shake, int seed) {
         this(sigil, size, radius, signs, closed, shake, seed, List.of(), false);
+    }
+
+    public SealSketch(@Nullable String sigil, int size, int radius, List<Placed> signs, boolean closed, double shake, int seed, List<Nested> nested, boolean linked) {
+        this(sigil, size, radius, signs, closed, shake, seed, nested, linked, List.of());
     }
 
     /** A ring with nothing of its own but other seals. */
@@ -98,6 +113,7 @@ public record SealSketch(@Nullable String sigil, int size, int radius, List<Plac
         for (Nested inner : this.nested) {
             inner.sketch().trace().forEach(pixel -> ink.add(new SymbolTrace.Pixel(inner.u() + pixel.u(), inner.v() + pixel.v())));
         }
+        this.strokes.forEach(stroke -> stroke.draw(ink));
         if (this.linked) {
             for (int i = 1; i < this.nested.size() && this.closed; i++) {
                 Nested from = this.nested.get(i - 1);
@@ -137,7 +153,7 @@ public record SealSketch(@Nullable String sigil, int size, int radius, List<Plac
         while (fitting < SymbolTrace.MAX_RADIUS && !hasRoom(fitting)) {
             fitting++;
         }
-        return new SealSketch(this.sigil, this.size, fitting, this.signs, this.closed, this.shake, this.seed, this.nested, this.linked);
+        return new SealSketch(this.sigil, this.size, fitting, this.signs, this.closed, this.shake, this.seed, this.nested, this.linked, this.strokes);
     }
 
     private boolean hasRoom(int radius) {
@@ -180,7 +196,7 @@ public record SealSketch(@Nullable String sigil, int size, int radius, List<Plac
     /** The same seal by a shaking hand, but still legible: the symbols must be recognized. */
     public SealSketch shaky(double shake) {
         for (int i = 0; i < ATTEMPTS; i++) {
-            SealSketch sketch = new SealSketch(this.sigil, this.size, this.radius, this.signs, this.closed, shake, i, this.nested, this.linked);
+            SealSketch sketch = new SealSketch(this.sigil, this.size, this.radius, this.signs, this.closed, shake, i, this.nested, this.linked, this.strokes);
             Seal seal = sketch.read();
             if (seal != null && seal.element() != null && (this.sigil == null ? !seal.hasSigil() : seal.element().symbolId().equals(this.sigil)) && seal.signs().size() == this.signs.size()) {
                 return sketch;

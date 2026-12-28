@@ -131,7 +131,7 @@
   "testmap.witch_atelier.spell_rainflinger.look": "A warm wind, that burns nothing: it pushes the pig, melts the snow, and leaves the candle out.",
   "testmap.witch_atelier.spell_floating_drops.look": "Drops of water hang over the ring itself, and nowhere else. Step on the ring: it lifts you. In the middle, nothing happens.",
   "testmap.witch_atelier.spell_billow_cluster.look": "The four items gather on a small cloud.",
-  "testmap.witch_atelier.spell_bed_of_sand.look": "Known to be wrong: it crushes the ground, but the sand does not become a soft cloud yet.",
+  "testmap.witch_atelier.spell_bed_of_sand.look": "A soft bed of sand floats over the seal, and the pig lies on it. The ground is not dug. Break a block of it: it comes back.",
   "testmap.witch_atelier.spell_borrowshade.look": "The pig in the ring disappears. Take its place: you do too (F5 to see).",
   "testmap.witch_atelier.spell_repetition.look": "Break the stone bricks with the pickaxe you are given: they come back and drop nothing. The damaged sword mends.",
   "testmap.witch_atelier.spell_expansion.look": "The pig in the ring grows. Step in: you too.",

@@ -25,10 +25,12 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import com.witchatelier.mc.magic.Deeds;
+import com.witchatelier.mc.block.DustCloudBlock;
 import com.witchatelier.mc.registry.ModBlocks;
 import com.witchatelier.mc.registry.ModGameEvents;
 import net.minecraft.core.BlockPos;
@@ -134,6 +136,12 @@ public final class ActiveSeal {
     private Map<BlockPos, BitSet> content;
     /** Rings around this one, or seals linked to it: it only works while they are whole. */
     private Map<BlockPos, BitSet> around = Map.of();
+    /** Those it hands matter to, or gets some from, see {@link Seal#workTogether}. */
+    private List<ActiveSeal> partners = List.of();
+    /** Radius of the widest ring around it, in blocks. */
+    private double span;
+    /** Where it laid a soft bed. */
+    private final List<BlockPos> bed = new ArrayList<>();
     /** Someone else once they died or came back: see {@link #isCaster}. */
     private ServerPlayer caster;
     private final Vec3 normal;
@@ -300,7 +308,7 @@ public final class ActiveSeal {
 
     /** Whether what is broken there comes back. What it is drawn on does not: there must be a way to stop it. */
     boolean renews(BlockPos pos) {
-        return this.seal.renews() && this.wearer == null && !this.asleep && !this.undone && !this.barren && !this.disturbed && this.seal.count(SpellSign.DIAMOND) == 0
+        return this.seal.renews() && !laysBed() && this.wearer == null && !this.asleep && !this.undone && !this.barren && !this.disturbed && this.seal.count(SpellSign.DIAMOND) == 0
                 && !isOn(pos, this.side) && Vec3.atCenterOf(pos).distanceTo(this.center) <= renewalReach();
     }
 
@@ -318,6 +326,34 @@ public final class ActiveSeal {
 
     void enclose(Map<BlockPos, BitSet> around) {
         this.around = around;
+    }
+
+    /** @return whether it no longer does the same thing, and must start again */
+    boolean join(List<ActiveSeal> group, double span) {
+        boolean gave = gives();
+        boolean lay = laysBed();
+        this.span = span;
+        this.partners = Seal.workTogether(group.stream().map(ActiveSeal::seal).toList()) ? group.stream().filter(seal -> seal != this).toList() : List.of();
+        return gave != gives() || lay != laysBed();
+    }
+
+    List<ActiveSeal> partners() {
+        return this.partners;
+    }
+
+    void startAgain(ServerLevel level) {
+        stop(level);
+        start(level);
+    }
+
+    /** Whether what it takes out of the ground is for another seal, which decides how much that is. */
+    private boolean gives() {
+        return this.seal.givesMatter() && this.partners.stream().anyMatch(partner -> partner.seal().placesMatter());
+    }
+
+    /** Whether it makes a bed out of what others take out of the ground. */
+    boolean laysBed() {
+        return this.seal.takesMatter() && this.partners.stream().anyMatch(partner -> partner.seal().givesMatter());
     }
 
     Map<BlockPos, BitSet> content() {
@@ -398,6 +434,11 @@ public final class ActiveSeal {
                 return;
             }
         }
+        if (laysBed() && !layBed(level)) {
+            this.barren = true;
+            return;
+        }
+        this.barren = false;
         this.ribbon.start();
         level.playSound(null, BlockPos.containing(this.center), sound(), SoundSource.BLOCKS, 0.8F, 1.0F);
         level.gameEvent(this.caster, ModGameEvents.SPELL, this.center);
@@ -405,6 +446,9 @@ public final class ActiveSeal {
         show(level);
         if (this.seal.count(SpellSign.DIAMOND) > 0) {
             return; // nothing of it comes out of the container
+        }
+        if (laysBed()) {
+            return;
         }
         switch (this.seal.form()) {
             case CRUSH -> crush(level);
@@ -515,6 +559,15 @@ public final class ActiveSeal {
         if (this.wearer != null) {
             shelter(this.wearer);
         }
+        if (gives()) {
+            return true;
+        }
+        if (laysBed()) {
+            if (this.age % TOUCH_INTERVAL == 0 && this.seal.renews()) {
+                reshapeBed(level);
+            }
+            return true;
+        }
         this.tricks.everyTick(level);
         this.resizing.tick(level);
         this.ribbon.tick(level);
@@ -615,6 +668,7 @@ public final class ActiveSeal {
             ConjuredBlocks.takeBack(level, blocks.get(i).getKey(), blocks.get(i).getValue()[0], blocks.get(i).getValue()[1]);
         }
         this.conjured.clear();
+        this.bed.clear();
         this.bridgeRow = 0;
         this.spikeRow = 0;
         this.layers = 0;
@@ -647,6 +701,9 @@ public final class ActiveSeal {
     }
 
     private SpellVisual.Shape shape() {
+        if (laysBed()) {
+            return new SpellVisual.Shape(SpellVisual.Kind.HALO, SpellElement.EARTH, this.span, this.span, this.power, 0.0, 0.0, new SpellVisual.Point(0.0, 1.0, 0.0), false, null);
+        }
         SpellVisual.Point aim = new SpellVisual.Point(this.aim.dot(this.uAxis), this.aim.dot(this.normal), this.aim.dot(this.vAxis));
         SpellVisual.Shape shape = this.geometry.shape(aim, this.influence);
         if (this.wearer == null) {
@@ -1548,8 +1605,8 @@ public final class ActiveSeal {
     /** Grinds the matter of the sigil behind the seal, each time one step finer; reversed, packs loose matter together until the spell ends. */
     private void crush(ServerLevel level) {
         boolean rebuild = this.seal.reversed();
-        this.done = !rebuild;
-        for (BlockPos pos : crushed(0)) {
+        this.done = !rebuild && !gives();
+        for (BlockPos pos : gives() ? askedFor(level) : crushed(0)) {
             if (!level.isLoaded(pos) || !level.mayInteract(this.caster, pos) || !covers(Vec3.atCenterOf(pos))) {
                 continue;
             }
@@ -1580,6 +1637,124 @@ public final class ActiveSeal {
                 if (finer != state) {
                     Deeds.done(this.caster, Deeds.GRIND);
                 }
+            }
+        }
+    }
+
+    /**
+     * The whole blocks that the seals it gives matter to need: most often none, as a cloud only takes a few grains out of
+     * each. The deepest go first, and never those it is drawn on.
+     */
+    private List<BlockPos> askedFor(ServerLevel level) {
+        double grains = 0.0;
+        for (ActiveSeal partner : this.partners) {
+            if (partner.seal().placesMatter()) {
+                grains += partner.grainsNeeded() / partner.partners().stream().filter(other -> other.seal().givesMatter()).count();
+            }
+        }
+        List<BlockPos> blocks = crushed(0).stream().filter(pos -> !isOn(pos, this.side) && level.isLoaded(pos) && givesFrom(level, pos)).toList().reversed();
+        return blocks.subList(0, (int) Math.min(blocks.size(), Math.floor(grains / Grains.PER_BLOCK)));
+    }
+
+    /** What it makes, in grains. */
+    private double grainsNeeded() {
+        if (this.seal.takesMatter()) {
+            return bedPlaces().size() * this.seal.packedDensity() * Grains.PER_BLOCK;
+        }
+        double wide = Math.floor(this.power);
+        double blocks = switch (this.seal.form()) {
+            case COLUMN -> Math.PI * this.geometry.plateauRadius() * this.geometry.plateauRadius() * this.geometry.pillarHeight();
+            case LEVITATION -> Math.pow(2.0 * Math.min(4.0, wide) + 1.0, 2.0);
+            default -> this.geometry.wall().size();
+        };
+        return blocks * this.seal.density() * Grains.PER_BLOCK;
+    }
+
+    private boolean givesFrom(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return isGround(state) && isSoftEnough(level, pos, state) && level.mayInteract(this.caster, pos) && EarthMatter.raised(state, this.seal.element(), false) != null;
+    }
+
+    /** Right over the drawing, as wide as the ring that holds it all, from the middle outwards. */
+    private List<BlockPos> bedPlaces() {
+        List<BlockPos> places = new ArrayList<>();
+        BlockPos middle = BlockPos.containing(this.center.add(this.normal.scale(0.5)));
+        int r = (int) Math.ceil(this.span);
+        int layers = (int) Math.clamp(Math.round(this.span / 3.0), 1, 3);
+        for (int layer = 0; layer < layers; layer++) {
+            for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-r, -r, -r), middle.offset(r, r, r))) {
+                Vec3 from = Vec3.atCenterOf(pos).subtract(this.center);
+                double height = from.dot(this.normal);
+                if (height > layer && height < layer + 1.0 && from.subtract(this.normal.scale(height)).length() <= Math.max(0.75, this.span)) {
+                    places.add(pos.immutable());
+                }
+            }
+        }
+        places.sort(Comparator.comparingDouble(pos -> Vec3.atCenterOf(pos).distanceTo(this.center)));
+        return places;
+    }
+
+    /**
+     * Makes a cloud to lie on out of a few grains of each block that its partners reach. They keep at least half of it, so
+     * that the ground they are drawn on holds, and what is close to the surface goes first.
+     *
+     * @return false if they reach nothing it could be made of
+     */
+    private boolean layBed(ServerLevel level) {
+        Map<Long, Set<BlockPos>> layers = new TreeMap<>();
+        Map<BlockPos, BlockState> matters = new HashMap<>();
+        for (ActiveSeal partner : this.partners) {
+            if (!partner.seal().givesMatter()) {
+                continue;
+            }
+            for (BlockPos pos : partner.crushed(0)) {
+                if (!matters.containsKey(pos) && level.isLoaded(pos) && partner.givesFrom(level, pos)) {
+                    matters.put(pos, EarthMatter.raised(level.getBlockState(pos), partner.seal().element(), false));
+                    layers.computeIfAbsent(Math.round(this.center.subtract(Vec3.atCenterOf(pos)).dot(this.normal)), k -> new LinkedHashSet<>()).add(pos);
+                }
+            }
+        }
+        List<BlockPos> places = bedPlaces();
+        long each = Math.round(this.seal.packedDensity() * Grains.PER_BLOCK);
+        Grains<BlockState> given = new Grains<>();
+        long offered = 0L;
+        for (Set<BlockPos> layer : layers.values()) {
+            // No need to dig deeper than that
+            if (offered >= each * places.size()) {
+                break;
+            }
+            for (BlockPos pos : layer) {
+                given.add(matters.get(pos), Grains.PER_BLOCK / 2);
+                offered += Grains.PER_BLOCK / 2;
+            }
+        }
+        this.bed.clear();
+        for (BlockPos pos : places) {
+            if (offered < each) {
+                break;
+            }
+            BlockState matter = given.next();
+            if (liftFrom(level, new AABB(pos)) && conjure(level, pos, ModBlocks.DUST_CLOUD.get().of(matter))) {
+                given.made(matter);
+                offered -= each;
+                this.bed.add(pos);
+            }
+        }
+        return !given.isEmpty();
+    }
+
+    /** What Repetition does for it: it is made of the same grains again, wherever it was pressed down or scattered. */
+    private void reshapeBed(ServerLevel level) {
+        for (BlockPos pos : this.bed) {
+            BlockState[] made = this.conjured.get(pos);
+            if (made == null || !level.isLoaded(pos)) {
+                continue;
+            }
+            BlockState now = level.getBlockState(pos);
+            if (now.is(ModBlocks.DUST_CLOUD)) {
+                DustCloudBlock.rise(level, pos, now);
+            } else if (now.isAir() && liftFrom(level, new AABB(pos))) {
+                conjure(level, pos, made[0]);
             }
         }
     }
@@ -1704,9 +1879,14 @@ public final class ActiveSeal {
     }
 
     private boolean canCrush(ServerLevel level, BlockPos pos, BlockState state) {
+        return isSoftEnough(level, pos, state) && SpellMatter.mayBreak(level, pos, state, this.caster);
+    }
+
+    /** Same, without announcing that it is about to break: that takes the ink off it. */
+    private static boolean isSoftEnough(ServerLevel level, BlockPos pos, BlockState state) {
         float hardness = state.getDestroySpeed(level, pos);
         return !state.isAir() && hardness >= 0.0F && hardness < 25.0F && !state.hasBlockEntity() && state.getFluidState().isEmpty()
-                && !ConjuredBlocks.isConjured(level, pos, state) && SpellMatter.mayBreak(level, pos, state, this.caster);
+                && !ConjuredBlocks.isConjured(level, pos, state);
     }
 
     // ------------------------------------------------------------------ elements
