@@ -963,5 +963,9 @@
   "testmap.witch_atelier.conditions.look": "De gauche à droite : eau sans feu, vapeur, feu sans eau. Les trois s'allument. Clic droit sur l'un d'eux pour changer ce qu'il attend.",
   "testmap.witch_atelier.verdict.right": "%s : c'est bon",
   "testmap.witch_atelier.verdict.wrong": "%s : c'est raté. %s",
-  "testmap.witch_atelier.verdict.not_run": "%s : appuie d'abord sur Lancer"
+  "testmap.witch_atelier.verdict.not_run": "%s : appuie d'abord sur Lancer",
+  "testmap.witch_atelier.next": "Suivant",
+  "testmap.witch_atelier.next.found": "%s",
+  "testmap.witch_atelier.next.none": "Tous les stands ont leur verdict",
+  "testmap.witch_atelier.next.no_map": "Il n'y a pas de map de test par ici"
 }

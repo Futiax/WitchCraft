@@ -6,7 +6,7 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.TestBlockEntity;
 import net.minecraft.world.level.block.entity.TestInstanceBlockEntity;
@@ -89,18 +89,23 @@ public final class TestVerdicts {
     private static @Nullable TestInstanceBlockEntity standOf(ServerLevel level, BlockPos button) {
         for (BlockPos pos : BlockPos.betweenClosed(button.offset(-WIDE, -HIGH, -DEEP), button.offset(0, -1, -1))) {
             if (level.getBlockEntity(pos) instanceof TestInstanceBlockEntity instance && instance.getStructureBoundingBox().isInside(button)
-                    && instance.test().filter(test -> isStand(test.identifier())).isPresent()) {
+                    && isStand(instance)) {
                 return instance;
             }
         }
         return null;
     }
 
-    private static boolean isStand(Identifier test) {
-        return test.getNamespace().equals(WitchAtelierMod.MOD_ID) && test.getPath().startsWith(TestMapCommand.STAND);
+    static boolean isStand(TestInstanceBlockEntity instance) {
+        return instance.test().map(ResourceKey::identifier)
+                .filter(test -> test.getNamespace().equals(WitchAtelierMod.MOD_ID) && test.getPath().startsWith(TestMapCommand.STAND)).isPresent();
     }
 
-    private static Component name(TestInstanceBlockEntity stand) {
+    static boolean isJudged(ServerLevel level, TestInstanceBlockEntity stand) {
+        return status(level, stand) == TestInstanceBlockEntity.Status.FINISHED;
+    }
+
+    static Component name(TestInstanceBlockEntity stand) {
         return stand.test().map(test -> TestMapCommand.title(test.identifier().getPath())).orElseGet(stand::getTestName);
     }
 

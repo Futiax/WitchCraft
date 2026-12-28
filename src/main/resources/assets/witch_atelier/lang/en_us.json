@@ -963,5 +963,9 @@
   "testmap.witch_atelier.conditions.look": "From left to right: water without fire, steam, fire without water. All three light up. Right-click one to change what it waits for.",
   "testmap.witch_atelier.verdict.right": "%s: looks right",
   "testmap.witch_atelier.verdict.wrong": "%s: looks wrong. %s",
-  "testmap.witch_atelier.verdict.not_run": "%s: press Run first"
+  "testmap.witch_atelier.verdict.not_run": "%s: press Run first",
+  "testmap.witch_atelier.next": "Next",
+  "testmap.witch_atelier.next.found": "%s",
+  "testmap.witch_atelier.next.none": "Every stand has its verdict",
+  "testmap.witch_atelier.next.no_map": "There is no test map around"
 }

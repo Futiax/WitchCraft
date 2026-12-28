@@ -1,12 +1,16 @@
 package com.witchatelier.mc.command;
 
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.witchatelier.core.magic.spell.ReferenceSpell;
 import com.witchatelier.core.magic.spell.SpellElement;
 import com.witchatelier.mc.WitchAtelierMod;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.IntStream;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
@@ -19,8 +23,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
+import net.minecraft.world.entity.ai.village.poi.PoiRecord;
+import net.minecraft.world.entity.ai.village.poi.PoiTypeIds;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.TestInstanceBlockEntity;
@@ -31,7 +39,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHooks;
 
 /**
- * {@code /atelier testmap <pos>} lays out all the block-based tests of the mod for good, each on its vanilla test instance block.
+ * {@code /atelier testmap <pos>} lays out all the block-based tests of the mod for good, each on its vanilla test instance block,
+ * and {@code /atelier next} takes to the next one to judge.
  * The stands are for what only eyes can judge: a button runs the test, a text says what should be seen, and two other buttons
  * set off its accept block or its fail block (see {@link TestVerdicts}). What a machine can check stands on the west side, with a button for all of it.
  * The tests themselves are written by {@code tools/make_tests.py}.
@@ -42,6 +51,8 @@ public final class TestMapCommand {
     private static final int CONSOLE = 3;
     private static final int PITCH = 26;
     private static final int COLUMNS = 8;
+    /** How far a player can be from the farthest stand. */
+    private static final int REACH = 512;
     private static final int TESTS_WEST = 180;
     private static final int TEST_PITCH_X = 18;
     private static final int TEST_PITCH_Z = 24;
@@ -79,7 +90,9 @@ public final class TestMapCommand {
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("atelier")
                 .then(Commands.literal("testmap").requires(Commands.<CommandSourceStack>hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
-                        .then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(TestMapCommand::build))));
+                        .then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(TestMapCommand::build)))
+                // For everyone: visitors of a test server need it
+                .then(Commands.literal("next").executes(TestMapCommand::next)));
     }
 
     /** Outside of a development environment, NeoForge lets /test start tests but never moves them forward. */
@@ -120,6 +133,28 @@ public final class TestMapCommand {
         int laid = stands;
         source.sendSuccess(() -> Component.translatable(TEXT + "built", laid, tests), true);
         return stands;
+    }
+
+    /** Takes the player to the stand after the closest one that nobody judged yet, in the order of the map. */
+    private static int next(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        ServerLevel level = player.level();
+        List<BlockPos> places = level.getPoiManager().getInRange(type -> type.is(PoiTypeIds.TEST_INSTANCE), player.blockPosition(), REACH, PoiManager.Occupancy.ANY)
+                .map(PoiRecord::getPos).sorted(Comparator.<BlockPos>comparingInt(BlockPos::getZ).thenComparingInt(BlockPos::getX)).toList();
+        // The console is in the middle of the front of its stand
+        int here = IntStream.range(0, places.size()).boxed()
+                .min(Comparator.comparingDouble(i -> places.get(i).offset(SIZE / 2, 0, 0).distToCenterSqr(player.position()))).orElse(-1);
+        for (int i = 1; i <= places.size(); i++) {
+            BlockPos place = places.get((here + i) % places.size());
+            // Only loads those on the way
+            if (level.getBlockEntity(place) instanceof TestInstanceBlockEntity stand && TestVerdicts.isStand(stand) && !TestVerdicts.isJudged(level, stand)) {
+                player.teleportTo(level, place.getX() + SIZE / 2 + 0.5, place.getY() + 2, place.getZ() - 4.5, Set.of(), 0.0F, 0.0F, true);
+                ctx.getSource().sendSuccess(() -> Component.translatable(TEXT + "next.found", TestVerdicts.name(stand)), false);
+                return 1;
+            }
+        }
+        ctx.getSource().sendFailure(Component.translatable(TEXT + (places.isEmpty() ? "next.no_map" : "next.none")));
+        return 0;
     }
 
     private static ResourceKey<GameTestInstance> id(String name) {
@@ -176,6 +211,7 @@ public final class TestMapCommand {
         front(source, front);
         button(source, front, 12, "run", "gold", "test runclosest");
         button(source, front, 10, "reset", "gray", "test resetclosest");
+        button(source, front, 8, "next", "aqua", "execute as @p run atelier next");
         // Their buttons are part of the test, just behind
         run(source, front, text(6.5, 2.1, 0.4, "translate:\"" + TEXT + "right\"", "green", 1.0));
         run(source, front, text(4.5, 2.1, 0.4, "translate:\"" + TEXT + "wrong\"", "red", 1.0));
