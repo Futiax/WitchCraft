@@ -2,7 +2,7 @@
 
 Reference document gathering the vision, the rules of magic adapted to Minecraft, the inventory of the inspiration base (`inspiration/`), and the roadmap by milestone.
 
-Status on 27 December 2026: version **0.2.40**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
+Status on 27 December 2026: version **0.2.41**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
 
 ---
 
@@ -148,6 +148,7 @@ None of this could be looked at by the automatic tests, which run on the server 
 - [x] **Verdicts at any time** (0.2.38): the buttons of a stand on the test map work after other stands were run and after the world was closed, and can change a verdict.
 - [x] **To the next stand** (0.2.39): `/atelier next`, or the Next button of a stand, takes anyone to the next stand of the test map without a verdict.
 - [x] **Along with Xaero's maps** (0.2.40): Xaero's Minimap and World Map no longer stop the world as soon as someone joins.
+- [x] **Test stands that show their spell** (0.2.41): each one has what its spell acts on, hands out the tools it takes, and says what should happen; the spiral of a slanted jet winds around it
 - [ ] **Remaining gaps with the bible**: target limits by silhouette (rule 13), which need the removed animal sigils.
 - [x] **Mage skins** (0.2.16): each mage wears a player's skin, taken from a list of 221 identifiers (`mage_skins.txt`).
 - [x] **Atelier in the forest**: a small, isolated witch's house, with its garden of Silver Trees.

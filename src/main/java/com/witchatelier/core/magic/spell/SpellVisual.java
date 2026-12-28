@@ -1010,12 +1010,37 @@ public final class SpellVisual {
 
     /** Streaks going round what whirls. */
     private void eddies() {
+        if (this.shape.kind() == Kind.JET) {
+            coils();
+            return;
+        }
         double wide = switch (this.shape.kind()) {
             case SPREAD, HALO, RAIN, BALL -> this.shape.size() * this.opening;
             default -> this.shape.ring() * 1.6;
         };
         for (int i = 0; i < 6; i++) {
             whirl(wide, 0.25 + 0.3 * i, TURN * i / 6.0, 0.3 * this.shape.spin(), 2.2, 0.07 + 0.02 * wide);
+        }
+    }
+
+    /** The same around a jet, whichever way it goes. */
+    private void coils() {
+        Point aim = this.shape.aim();
+        Point side = sideOf(aim);
+        Point other = aim.cross(side);
+        double length = this.shape.size() * this.opening;
+        double wide = this.shape.ring() * 1.1;
+        double turns = Math.max(TURN, 0.9 * length / Math.max(0.5, wide));
+        for (int i = 0; i < 3; i++) {
+            Strip strip = new Strip(48);
+            for (int k = 0; k <= 48; k++) {
+                double t = k / 48.0;
+                double around = this.shape.spin() * (TURN * i / 3.0 + turns * t - 0.3 * this.time);
+                double far = wide * (0.7 + 0.3 * t);
+                Point at = aim.times(0.1 + length * t).plus(side, far * Math.cos(around)).plus(other, far * Math.sin(around));
+                strip.add(at, (0.07 + 0.03 * wide) * (0.3 + 0.7 * Math.sin(Math.PI * t)), this.palette.at(0.2 + 0.6 * t), 0.75 * fade(t, 0.1, 0.3));
+            }
+            strip.draw();
         }
     }
 

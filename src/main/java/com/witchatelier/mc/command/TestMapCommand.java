@@ -79,10 +79,10 @@ public final class TestMapCommand {
             all.add(new Stand(id));
         }
         for (SpellElement element : SpellElement.DRAWN) {
-            all.add(new Stand("element_" + element.symbolId(), "spell.witch_atelier.element." + element.symbolId(), TEXT + "element.look"));
+            all.add(new Stand("element_" + element.symbolId(), "spell.witch_atelier.element." + element.symbolId(), TEXT + "element_" + element.symbolId() + ".look"));
         }
         for (ReferenceSpell spell : ReferenceSpell.ALL) {
-            all.add(new Stand("spell_" + spell.id(), "reference.witch_atelier.spell." + spell.id(), TEXT + "spell.look"));
+            all.add(new Stand("spell_" + spell.id(), "reference.witch_atelier.spell." + spell.id(), TEXT + "spell_" + spell.id() + ".look"));
         }
         return List.copyOf(all);
     }

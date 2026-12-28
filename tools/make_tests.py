@@ -255,11 +255,25 @@ class Stand(Structure):
                     "fill <-1,1,-1> <%d,%d,%d> minecraft:air replace minecraft:barrier" % (GROUND, HEIGHT, GROUND + CONSOLE),
                     # Way down to the test instance block
                     "setblock <0,0,-1> minecraft:air"]
+        # Climate changes spells: neither dry nor cold here, wherever the map was laid out
+        commands.append("fillbiome <0,0,0> <%d,%d,%d> minecraft:plains" % (GROUND - 1, HEIGHT - 1, GROUND + CONSOLE - 1))
         for (x, y, z), face, drawing in seals:
             commands.append("atelier seal <%d,%d,%d> %s %s" % (x, y, z + CONSOLE, face, drawing))
-        for i, text in enumerate(commands):
-            self.command((1, 2 + i, 1), text, "chain_command_block" if i else "command_block", auto=i > 0)
+        self.started = 0
+        for text in commands:
+            self.start(text)
         STANDS.append((name, self))
+
+    def start(self, text):
+        """One more command when the stand is run."""
+        assert self.started < HEIGHT - 2
+        self.command((1, 2 + self.started, 1), text, "chain_command_block" if self.started else "command_block", auto=self.started > 0)
+        self.started += 1
+        return self
+
+    def give(self, item, count=1):
+        """To whoever runs the stand, unless they still have some."""
+        return self.start("execute as @p[distance=..24] unless items entity @s container.* %s run give @s %s %d" % (re.sub(r"\[.*", "", item), item, count))
 
     def block(self, x, y, z, block):
         self.set((x, y, z + CONSOLE), block)
@@ -277,7 +291,8 @@ class Stand(Structure):
         return self
 
     def item(self, kind, count, x, y, z, **nbt):
-        return self.entity("item", x, y, z, Item={"id": "minecraft:" + kind, "count": count}, **nbt)
+        # Neither picked up by whoever comes to look, nor gone after five minutes
+        return self.entity("item", x, y, z, Item={"id": "minecraft:" + kind, "count": count} | nbt.pop("more", {}), PickupDelay=32767, Age=-32768, **nbt)
 
 
 def up(drawing, x=8):
@@ -293,13 +308,16 @@ def ids(file, pattern):
 def all_stands():
     grass, still = "minecraft:grass_block", {"NoAI": Byte(1)}
     for name in "closed_box", "open_box":
-        box = Stand(name, STONE, up("whorling_wind 40")).fill(5, 1, 5, 11, 5, 11, "minecraft:glass", hollow=True)
-        for x, z in [(x, z) for x in range(6, 11) for z in range(6, 11)]:
+        # As tight as the ring allows: the whirlwind would go well past the glass if nothing held it
+        box = Stand(name, STONE, up("whorling_wind 45 dispersion:outwards")).fill(6, 1, 6, 10, 4, 10, "minecraft:glass", hollow=True)
+        for x, z in [(x, z) for x in range(7, 10) for z in range(7, 10)]:
             del box.blocks[x, 1, z + CONSOLE]
-        box.block(4, 1, 8, DETECTOR).block(12, 1, 8, DETECTOR).block(8, 1, 4, DETECTOR).block(8, 6, 8, DETECTOR)
+        for x, z in (5, 8), (11, 8), (8, 5), (8, 11):
+            # They stay lit for a minute, so that nothing goes unseen
+            box.set((x, 1, z + CONSOLE), *waiting("whirls", 1200, DETECTOR + "[open=true]"))
         if name == "open_box":
             for y, z in [(y, z) for y in range(1, 4) for z in range(7, 10)]:
-                del box.blocks[5, y, z + CONSOLE]
+                del box.blocks[6, y, z + CONSOLE]
     Stand("detectors", STONE, up("fire 24 columns:inwards")).block(6, 1, 8, DETECTOR).block(10, 1, 8, DETECTOR).block(8, 3, 8, DETECTOR + "[open=true]").block(8, 5, 8, DETECTOR)
     several = Stand("conditions", STONE, up("fire 40", 6), up("water 40", 10))
     for x, condition in (11, "water & !fire"), (8, "steams"), (5, "fire & !water"):
@@ -308,7 +326,8 @@ def all_stands():
     door = "minecraft:oak_door[facing=east,half=%s]"
     (Stand("wind", grass, up("wind 40")).block(10, 1, 8, door % "lower").block(10, 2, 8, door % "upper").block(6, 1, 8, "minecraft:oak_fence_gate[facing=west]")
      .block(8, 1, 6, "minecraft:bell[attachment=floor]").block(9, 1, 9, "minecraft:snow").block(7, 1, 9, "minecraft:leaf_litter[segment_amount=4]").block(8, 1, 10, "minecraft:iron_trapdoor"))
-    (Stand("smoke", grass, up("smoke 40")).block(9, 1, 8, "minecraft:beehive[honey_level=5]").entity("bee", 7, 2, 9).entity("bee", 9, 3, 7)
+    (Stand("smoke", grass, up("smoke 40")).block(9, 1, 8, "minecraft:beehive[honey_level=5]").block(7, 1, 8, "minecraft:beehive[honey_level=5]")
+     .give("minecraft:shears").give("minecraft:glass_bottle").entity("bee", 7, 2, 9).entity("bee", 9, 3, 7)
      .item("salmon", 3, 7.5, 1.3, 8.5, NoGravity=Byte(1)))
     Stand("mud", "minecraft:dirt", up("water rain:inwards")).block(10, 1, 8, "minecraft:sponge").block(6, 1, 8, "minecraft:dried_ghast")
     Stand("cloud", grass, up("billow levitation:inwards"))
@@ -333,11 +352,85 @@ def all_stands():
     Stand("traces_wall", grass, up("fire 24 dispersion:outwards")).fill(11, 1, 2, 11, 5, 14, "minecraft:stone_bricks")
     for element in ids("SpellElement.java", r'(?m)^    [A-Z_]+\((.+)\)[,;]'):
         element = element.strip('"') if '"' in element else ids("../SymbolShapes.java", r'%s = "(\w+)"' % element.split(".")[1])[0]
-        if element == "bearer":
-            continue
-        Stand("element_" + element, grass, up(element + " 40"))
+        if element != "bearer":
+            alone("element_" + element, element + " 40")
     for spell in ids("ReferenceSpell.java", r'(?m)^            (?:exact|partial)\("(\w+)"'):
-        Stand("spell_" + spell, grass, up("spell:" + spell))
+        alone("spell_" + spell, "spell:" + spell)
+
+
+def alone(name, drawing):
+    """A single symbol or a known spell, with what it takes to see it at work."""
+    still = {"NoAI": Byte(1)}
+    ground = {"element_sand": "minecraft:sand", "spell_bed_of_sand": "minecraft:sand", "spell_wall_breaker": "minecraft:stone",
+              "spell_integration": "minecraft:stone", "spell_boulder_stretch_rope": "minecraft:stone"}.get(name, "minecraft:grass_block")
+    if name == "element_bridging":
+        # From one platform to the other: it only builds over what is empty
+        stand = Stand(name, ground, ((8, 4, 3), "up", drawing)).fill(6, 4, 1, 10, 4, 5, STONE).fill(6, 4, 12, 10, 4, 15, STONE)
+        for x in 3, 4, 5:
+            stand.fill(x, 1, 2, x, x - 2, 4, STONE).fill(x, x - 2, 2, x, x - 2, 4, "minecraft:stone_brick_stairs[facing=east]")
+        return
+    if name == "element_doorways":
+        Stand(name, ground, up(drawing, 4), up(drawing, 12)).entity("chicken", 6.5, 1, 8.5)
+        return
+    stand = Stand(name, ground, up({"element_guidance": "guidance 40 columns:outwards@2/4", "element_selection": "selection 40 levitation:inwards"}.get(name, drawing)))
+    around = [(6, 8), (10, 8), (8, 6), (8, 10)]
+    if name in ("element_fire", "spell_ring_of_fire", "spell_snugstone"):
+        stand.block(6, 1, 8, "minecraft:candle[candles=3,lit=false]").block(10, 1, 8, "minecraft:snow[layers=2]").item("porkchop", 1, 8.5, 1.3, 10, NoGravity=Byte(1))
+    elif name == "element_water":
+        stand.block(6, 1, 8, "minecraft:candle[candles=3,lit=true]").block(10, 1, 8, "minecraft:cauldron").block(8, 0, 10, "minecraft:farmland[moisture=0]")
+    elif name == "element_wind":
+        stand.entity("pig", 9.5, 1, 8.5).block(6, 1, 8, "minecraft:leaf_litter[segment_amount=4]").block(8, 1, 10, "minecraft:candle[candles=3,lit=true]")
+    elif name in ("element_whorling_wind", "spell_grasping_wind", "spell_grasping_wind_slanted", "spell_flying_puppet", "spell_billow_cluster"):
+        near = [(7, 8), (9, 8), (8, 7), (8, 9)]
+        for (x, z), kind in zip(near if name == "spell_flying_puppet" else around, ("feather", "paper", "stick", "apple")):
+            stand.item(kind, 1, x + 0.5, 1.2, z + 0.5)
+    elif name in ("element_light", "element_flickering_light", "element_concealment"):
+        stand.entity("pig", 6.5, 1, 8.5, **still).entity("cow", 10.5, 1, 8.5, **still)
+    elif name == "element_freezing":
+        stand.fill(9, 0, 6, 11, 0, 10, "minecraft:water").block(6, 1, 8, "minecraft:candle[candles=3,lit=true]")
+    elif name in ("element_purification", "spell_purify"):
+        (stand.block(6, 1, 8, "minecraft:mossy_cobblestone").block(10, 1, 8, "minecraft:infested_stone")
+         .item("poisonous_potato", 3, 8.5, 1.2, 10).item("rotten_flesh", 3, 7.5, 1.2, 9.5).item("diamond", 1, 9.5, 1.2, 9.5))
+    elif name in ("element_aeriforms", "spell_bubble_carriage"):
+        stand.fill(3, 1, 3, 13, 6, 13, "minecraft:glass", hollow=True).fill(4, 1, 4, 12, 5, 12, "minecraft:water")
+        for x, z in [(x, z) for x in range(4, 13) for z in range(4, 13)]:
+            del stand.blocks[x, 6, z + CONSOLE]
+    elif name in ("element_wind_underfoot", "element_undulation", "spell_skysoaring", "spell_sylph_shoes", "spell_rising_platform"):
+        stand.entity("pig", 8.5, 1, 8.5).entity("chicken", 7.5, 1, 8.5)
+    elif name == "element_sand":
+        stand.entity("pig", 7.5, 1, 8.5, **still)
+    elif name == "element_smoke":
+        stand.entity("bee", 7, 2, 9).entity("bee", 9, 3, 7)
+    elif name == "element_billow":
+        stand.block(9, 1, 9, "minecraft:candle[candles=3,lit=true]")
+    elif name == "element_sword":
+        stand.entity("pig", 8.5, 1, 7.5, **still).block(9, 1, 8, "minecraft:cobweb")
+        for x, z in (7, 8), (8, 9):
+            stand.block(x, 0, z, "minecraft:farmland[moisture=7]").block(x, 1, z, "minecraft:wheat[age=7]")
+    elif name in ("element_guidance", "element_calling"):
+        for x, z in ((8, 8), (7, 9), (9, 9)) if name == "element_guidance" else ((2, 2), (14, 2), (2, 14), (14, 14)):
+            stand.entity("cow", x + 0.5, 1, z + 0.5)
+    elif name in ("element_repetition", "spell_repetition"):
+        stand.fill(6, 1, 8, 6, 2, 8, "minecraft:stone_bricks").fill(10, 1, 8, 10, 2, 8, "minecraft:stone_bricks")
+        stand.item("iron_sword", 1, 8.5, 1.2, 8.5, more={"components": {"minecraft:damage": 200}}).give('minecraft:iron_pickaxe[can_break={blocks:"minecraft:stone_bricks"}]')
+    elif name == "spell_magic_cookpot":
+        stand.set((8, 0, 8 + CONSOLE), "minecraft:barrel[facing=down]", {"id": "minecraft:barrel", "Items": [
+            {"Slot": Byte(13), "id": "minecraft:iron_sword", "count": 1, "components": {"minecraft:damage": 200}}]})
+    elif name in ("element_selection", "spell_borrowshade", "spell_expansion", "spell_reduction"):
+        stand.entity("pig", 8.5, 1, 8.5, **({} if name == "element_selection" else still))
+    elif name in ("element_rain_flipped", "spell_rainwarding"):
+        stand.start("weather rain 45s")
+    elif name.startswith("element_flower"):
+        for x, z in around:
+            stand.block(x, 0, z, "minecraft:farmland[moisture=0]").block(x, 1, z, "minecraft:wheat[age=0]")
+    elif name == "spell_glowstone_path":
+        stand.fill(7, 0, 1, 9, 0, 16, "minecraft:cobblestone")
+    elif name == "spell_integration":
+        stand.item("iron_sword", 1, 8.5, 1.2, 8.5).item("bow", 1, 9.2, 1.2, 8.5)
+    elif name == "spell_wind_wall":
+        stand.give("minecraft:snowball", 16)
+    elif name == "spell_rainflinger":
+        stand.block(6, 1, 8, "minecraft:candle[candles=3,lit=false]").block(10, 1, 8, "minecraft:snow[layers=2]").entity("pig", 9.5, 1, 9.5)
 
 
 def instance(name, ticks, **more):

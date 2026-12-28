@@ -88,11 +88,11 @@ public enum TraceKind {
                 double rim = Math.hypot(x - 7.5, y - 7.5) / 11.0 + 0.35 * (patch - 0.5);
                 yield density >= 1.0 || rim < 0.25 + 0.75 * density ? argb(speck < 0.08 ? 170 : 125, speck < 0.08 ? 0x9CC4EE : 0x35588E) : 0;
             }
-            // Blades lie along the picture, their tips lighter
+            // Blades lie along the picture. Pale tips would look like snow on the grass
             case FLATTENED -> {
                 int along = Math.floorMod(y + 5 * (int) (3.0 * noise(x, 0, 60)), 8);
                 yield noise(x, (y + 5 * (int) (3.0 * noise(x, 0, 60))) / 8, 61) < 0.2 + 0.7 * density && along < 6
-                        ? argb(along == 0 ? 150 : 95, along == 0 ? 0xE6EFB0 : along < 3 ? 0xB9CF7C : 0x3E5A26) : 0;
+                        ? argb(along == 0 ? 110 : 95, along == 0 ? 0x86A04E : along < 3 ? 0x5F7F38 : 0x2C4219) : 0;
             }
             default -> 0;
         };
