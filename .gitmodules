@@ -1,0 +1,4 @@
+[submodule "diorama"]
+	path = diorama
+	url = ../Diorama.git
+	branch = main

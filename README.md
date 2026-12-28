@@ -9,7 +9,13 @@ The mod id, the packages and most texts still use its first name, Witch Atelier.
 - [reference/ROADMAP.md](reference/ROADMAP.md): what is done and what is next
 - [recognition-bench](recognition-bench/README.md): the test bench of the recognition
 
+Both mods to put in `mods` are on the [releases page](https://github.com/Futiax/WitchCraft/releases): Witch Craft itself, and [Diorama](https://github.com/Futiax/Diorama), which plays the animated scenes of the codex. A new release comes out with each version.
+
+To build them, Diorama being a submodule:
+
 ```bash
+git clone --recurse-submodules https://github.com/Futiax/WitchCraft.git
+cd WitchCraft
 ./gradlew build
 ```
 

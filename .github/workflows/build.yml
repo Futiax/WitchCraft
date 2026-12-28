@@ -1,0 +1,63 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - run: ./gradlew build
+      - id: version
+        run: echo "version=$(sed -n 's/^mod_version=//p' gradle.properties)" >> "$GITHUB_OUTPUT"
+      - run: mkdir mods && cp build/libs/witch_atelier-*.jar diorama/build/libs/diorama-*.jar mods/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mods
+          path: mods/*.jar
+          if-no-files-found: error
+
+  # One release for each version of the mod: pushes that keep the version only build
+  release:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: release
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - run: gh run download ${{ github.run_id }} --name mods --dir mods
+      - run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "v$VERSION is already out"
+            exit 0
+          fi
+          cat > notes.md <<'NOTES'
+          Put both files in your `mods` folder:
+          - `witch_atelier`: the mod
+          - `diorama`: the animated scenes of the codex, on the player's side only
+
+          Needs Minecraft 26.4.1 and NeoForge.
+          NOTES
+          gh release create "v$VERSION" mods/*.jar --target "$GITHUB_SHA" --title "Witch Craft $VERSION" --notes-file notes.md
