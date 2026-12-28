@@ -65,8 +65,9 @@ public final class TestVerdicts {
     /**
      * @param ran whether the stand was still waiting for a verdict
      * @param by  who typed it, or null for a button
+     * @param who whose verdict it is, if known
      */
-    private record Press(ServerLevel level, BlockPos stand, Verdict verdict, String message, @Nullable String by, boolean ran, long due) {
+    private record Press(ServerLevel level, BlockPos stand, Verdict verdict, String message, @Nullable String by, TestLeaderboard.@Nullable Tester who, boolean ran, long due) {
     }
 
     private static final List<Press> PRESSES = new ArrayList<>();
@@ -95,7 +96,8 @@ public final class TestVerdicts {
         if (status == TestInstanceBlockEntity.Status.CLEARED) {
             tell(level, TestMapMod.text("testmap.witch_atelier.verdict.not_run", name(stand)).withStyle(ChatFormatting.YELLOW));
         } else {
-            PRESSES.add(new Press(level, stand.getBlockPos(), right ? Verdict.RIGHT : Verdict.WRONG, button.getMessage(), null, status == TestInstanceBlockEntity.Status.RUNNING, level.getGameTime() + WAIT));
+            PRESSES.add(new Press(level, stand.getBlockPos(), right ? Verdict.RIGHT : Verdict.WRONG, button.getMessage(), null,
+                    button.getMessage().startsWith(MEASURED) ? null : TestLeaderboard.whoPressed(level, button.getBlockPos()), status == TestInstanceBlockEntity.Status.RUNNING, level.getGameTime() + WAIT));
         }
     }
 
@@ -117,7 +119,7 @@ public final class TestVerdicts {
                 typed = false;
             }
         }
-        PRESSES.add(new Press(level, stand.getBlockPos(), verdict, comment.strip(), player.getGameProfile().name(), false, level.getGameTime() + WAIT));
+        PRESSES.add(new Press(level, stand.getBlockPos(), verdict, comment.strip(), player.getGameProfile().name(), TestLeaderboard.Tester.of(player), false, level.getGameTime() + WAIT));
         return true;
     }
 
@@ -161,6 +163,10 @@ public final class TestVerdicts {
             return;
         }
         write(press, stand);
+        if (press.who() != null) {
+            // What a button says is always the same
+            TestLeaderboard.reward(press.level().getServer(), press.who(), path(stand), press.by() == null ? "" : press.message());
+        }
         GlobalPos place = GlobalPos.of(press.level().dimension(), press.stand());
         if (isMeasured(press)) {
             TO_CUT.add(place);
@@ -208,14 +214,17 @@ public final class TestVerdicts {
 
     /** One line for each verdict: when, who, which stand, what, and why. */
     private static void write(Press press, TestInstanceBlockEntity stand) {
-        String test = stand.test().map(key -> key.identifier().getPath()).orElse("");
-        String line = String.join("\t", Instant.now().truncatedTo(ChronoUnit.SECONDS).toString(), press.by() != null ? press.by() : isMeasured(press) ? "(measured)" : "(button)", test, press.verdict().key(),
+        String line = String.join("\t", Instant.now().truncatedTo(ChronoUnit.SECONDS).toString(), press.who() != null ? press.who().name() : isMeasured(press) ? "(measured)" : "(button)", path(stand), press.verdict().key(),
                 press.message().replaceAll("\\s+", " ")) + "\n";
         try {
             Files.writeString(press.level().getServer().getWorldPath(LevelResource.ROOT).resolve(FILE), line, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException e) {
             LOGGER.warn("Verdict not written: {}", line.strip(), e);
         }
+    }
+
+    private static String path(TestInstanceBlockEntity stand) {
+        return stand.test().map(key -> key.identifier().getPath()).orElse("");
     }
 
     private static List<ServerPlayer> near(ServerLevel level, TestInstanceBlockEntity stand) {

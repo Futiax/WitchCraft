@@ -147,5 +147,9 @@
   "testmap.witch_atelier.measured": "Mesures",
   "testmap.witch_atelier.measuring": "%s stands se mesurent",
   "testmap.witch_atelier.count": "%s blocs",
-  "testmap.witch_atelier.count.too_many": "Pas plus de %s blocs à la fois"
+  "testmap.witch_atelier.count.too_many": "Pas plus de %s blocs à la fois",
+  "testmap.witch_atelier.testers": "Bêta-testeurs",
+  "testmap.witch_atelier.testers.none": "Pas encore de points : appuie sur un bouton de verdict à un stand",
+  "testmap.witch_atelier.testers.gain": "+%s point(s) de test, %s en tout",
+  "testmap.witch_atelier.testers.rules": "Chaque stand compte une fois par version : %s point pour un verdict, %s si tu dis pourquoi avec /atelier right, wrong ou improve"
 }

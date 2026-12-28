@@ -27,6 +27,7 @@ cd WitchCraft
 - `/atelier next` goes to the next stand without a verdict
 - `/atelier measure` runs every stand that gives its own verdict, for operators. Command blocks measure health, effects, speed, blocks and items; a lamp on the stand turns green or red. What only eyes can judge is left to players
 - `/atelier right`, `/atelier wrong` and `/atelier improve`, followed by a comment, judge the stand where you are. They are kept in `witch_atelier_verdicts.tsv`, in the folder of the world
+- `/atelier testers` lists who helped the most, also shown at the side of the screen: one point for each stand judged, three with a reason, once for each version. The points are kept in `witch_atelier_testers.tsv`: copy it to the next world to keep them
 
 ```bash
 ./gradlew :testmap:runGameTestServer

@@ -130,6 +130,7 @@ public final class TestMapCommand {
                                 .then(Commands.argument("block", BlockPredicateArgument.blockPredicate()).executes(TestMapCommand::count)))))
                 // For everyone: visitors of a test server need it
                 .then(Commands.literal("next").executes(TestMapCommand::next))
+                .then(Commands.literal("testers").executes(TestLeaderboard::list))
                 .then(verdict("right", TestVerdicts.Verdict.RIGHT).executes(ctx -> judge(ctx, TestVerdicts.Verdict.RIGHT, "")))
                 .then(verdict("wrong", TestVerdicts.Verdict.WRONG).executes(ctx -> judge(ctx, TestVerdicts.Verdict.WRONG, "")))
                 .then(verdict("improve", TestVerdicts.Verdict.IMPROVE)));

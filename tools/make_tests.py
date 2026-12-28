@@ -308,6 +308,13 @@ class Stand(Structure):
         # Without a spell, it must not succeed
         assert self.checks, self.name
         self.within, self.complete = within, complete
+        # An animal that walks around would get there without any spell. Those that are called do walk
+        measures_speed = any("movement_speed" in text for _, text in self.values)
+        looked = "" if measures_speed or self.name == "element_calling" else " ".join(text for _, text in self.checks + self.nevers if "positioned" in text)
+        for entity in self.entities:
+            kind = entity["nbt"]["id"].removeprefix("minecraft:")
+            if "PersistenceRequired" in entity["nbt"] and re.search(r"type=(minecraft:)?%s\b" % kind, looked):
+                entity["nbt"].setdefault("attributes", []).append({"id": "minecraft:movement_speed", "base": 0.0})
         score = lambda name: "score $%s.%s %s" % (self.name, name, SCORES)
         told = lambda name: "data storage %s %s.%s" % (STORAGE, self.name, name)
         fill = lambda text: re.sub(r"<([-\d.]+,[-\d.]+),([-\d.]+)>", lambda m: "<%s,%g>" % (m.group(1), float(m.group(2)) + CONSOLE),
