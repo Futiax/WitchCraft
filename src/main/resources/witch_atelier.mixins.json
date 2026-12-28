@@ -8,7 +8,8 @@
     "LivingEntityMixin",
     "PistonBaseBlockMixin",
     "StructureUtilsMixin",
-    "TestBlockEntityMixin"
+    "TestBlockEntityMixin",
+    "XaeroPermissionsMixin"
   ],
   "client": [
     "CameraMixin",
