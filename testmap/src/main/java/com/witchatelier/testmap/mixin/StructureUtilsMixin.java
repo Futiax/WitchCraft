@@ -1,4 +1,4 @@
-package com.witchatelier.mc.mixin;
+package com.witchatelier.testmap.mixin;
 
 import com.witchatelier.mc.magic.spell.SealManager;
 import com.witchatelier.mc.magic.spell.Traces;

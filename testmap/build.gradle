@@ -1,0 +1,72 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+// Its stands show the spells of one version of the mod: they go together
+version = rootProject.property('mod_version')
+group = rootProject.property('mod_group_id')
+
+base {
+    archivesName = 'witch_atelier_tests'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+neoForge {
+    version = rootProject.property('neo_version')
+
+    runs {
+        client {
+            client()
+            gameDirectory = rootProject.file('run')
+        }
+
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = rootProject.file('run')
+        }
+
+        configureEach {
+            systemProperty 'neoforge.enabledGameTestNamespaces', rootProject.property('mod_id')
+        }
+    }
+
+    mods {
+        witch_atelier_tests {
+            sourceSet(sourceSets.main)
+        }
+        witch_atelier {
+            sourceSet(project(':').sourceSets.main)
+        }
+        diorama {
+            sourceSet(project(':diorama').sourceSets.main)
+        }
+    }
+}
+
+dependencies {
+    implementation project(':')
+    runtimeOnly project(':diorama')
+}
+
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+            minecraft_version_range: rootProject.property('minecraft_version_range'),
+            neo_version            : rootProject.property('neo_version'),
+            mod_id                 : 'witch_atelier_tests',
+            mod_name               : 'Witch Craft Test Map',
+            mod_license            : rootProject.property('mod_license'),
+            mod_version            : rootProject.property('mod_version'),
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

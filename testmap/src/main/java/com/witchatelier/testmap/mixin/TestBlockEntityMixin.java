@@ -1,6 +1,6 @@
-package com.witchatelier.mc.mixin;
+package com.witchatelier.testmap.mixin;
 
-import com.witchatelier.mc.command.TestVerdicts;
+import com.witchatelier.testmap.TestVerdicts;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.TestBlockEntity;
 import org.spongepowered.asm.mixin.Mixin;

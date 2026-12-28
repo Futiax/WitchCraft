@@ -7,8 +7,6 @@
     "LevelMixin",
     "LivingEntityMixin",
     "PistonBaseBlockMixin",
-    "StructureUtilsMixin",
-    "TestBlockEntityMixin",
     "XaeroPermissionsMixin"
   ],
   "client": [

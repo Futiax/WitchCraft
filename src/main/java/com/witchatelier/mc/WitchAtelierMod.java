@@ -5,7 +5,6 @@ import com.witchatelier.core.magic.reading.SymbolReader;
 import com.witchatelier.mc.command.AtelierMasteryCommand;
 import com.witchatelier.mc.command.ReferenceSpellCommand;
 import com.witchatelier.mc.command.SealCommand;
-import com.witchatelier.mc.command.TestMapCommand;
 import com.witchatelier.mc.magic.AutoTracer;
 import com.witchatelier.mc.magic.SealBook;
 import com.witchatelier.mc.magic.InkNetwork;
@@ -112,9 +111,6 @@ public final class WitchAtelierMod {
         NeoForge.EVENT_BUS.addListener(AtelierMasteryCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(ReferenceSpellCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(SealCommand::onRegisterCommands);
-        NeoForge.EVENT_BUS.addListener(TestMapCommand::onRegisterCommands);
-        NeoForge.EVENT_BUS.addListener(TestMapCommand::onServerTick);
-        NeoForge.EVENT_BUS.addListener(TestMapCommand::onServerStopping);
         // Otherwise the first seal would make the game wait
         NeoForge.EVENT_BUS.addListener(ServerStartingEvent.class, event -> CompletableFuture.runAsync(SymbolReader::prepare, Util.backgroundExecutor()));
 

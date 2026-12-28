@@ -1,5 +1,6 @@
-package com.witchatelier.mc.command;
+package com.witchatelier.testmap;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.witchatelier.core.magic.spell.ReferenceSpell;
@@ -13,12 +14,14 @@ import java.util.Set;
 import java.util.stream.IntStream;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestInstance;
 import net.minecraft.gametest.framework.GameTestTicker;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -53,6 +56,8 @@ public final class TestMapCommand {
     private static final int COLUMNS = 8;
     /** How far a player can be from the farthest stand. */
     private static final int REACH = 512;
+    /** How far from the middle of a stand a player still means that one. */
+    private static final double NEAR = 24.0;
     private static final int TESTS_WEST = 180;
     private static final int TEST_PITCH_X = 18;
     private static final int TEST_PITCH_Z = 24;
@@ -92,7 +97,39 @@ public final class TestMapCommand {
                 .then(Commands.literal("testmap").requires(Commands.<CommandSourceStack>hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
                         .then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(TestMapCommand::build)))
                 // For everyone: visitors of a test server need it
-                .then(Commands.literal("next").executes(TestMapCommand::next)));
+                .then(Commands.literal("next").executes(TestMapCommand::next))
+                .then(verdict("right", TestVerdicts.Verdict.RIGHT).executes(ctx -> judge(ctx, TestVerdicts.Verdict.RIGHT, "")))
+                .then(verdict("wrong", TestVerdicts.Verdict.WRONG).executes(ctx -> judge(ctx, TestVerdicts.Verdict.WRONG, "")))
+                .then(verdict("improve", TestVerdicts.Verdict.IMPROVE)));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> verdict(String name, TestVerdicts.Verdict verdict) {
+        return Commands.literal(name).then(Commands.argument("comment", StringArgument.greedyString())
+                .executes(ctx -> judge(ctx, verdict, StringArgument.getString(ctx, "comment"))));
+    }
+
+    /** Verdict of a player on the stand where they are, in their own words. */
+    private static int judge(CommandContext<CommandSourceStack> ctx, TestVerdicts.Verdict verdict, String comment) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        ServerLevel level = player.level();
+        BlockPos place = places(level, player).stream().min(Comparator.comparingDouble(pos -> middle(pos).distToCenterSqr(player.position()))).orElse(null);
+        if (place == null || middle(place).distToCenterSqr(player.position()) > NEAR * NEAR
+                || !(level.getBlockEntity(place) instanceof TestInstanceBlockEntity stand) || !TestVerdicts.isStand(stand)) {
+            ctx.getSource().sendFailure(TestMapMod.text(TEXT + "verdict.no_stand"));
+            return 0;
+        }
+        return TestVerdicts.say(level, stand, verdict, player, comment) ? 1 : 0;
+    }
+
+    /** Of a stand, from its test instance block. */
+    private static BlockPos middle(BlockPos place) {
+        return place.offset(SIZE / 2, 0, SIZE / 2);
+    }
+
+    /** Test instance blocks around, in the order of the map. */
+    private static List<BlockPos> places(ServerLevel level, ServerPlayer player) {
+        return level.getPoiManager().getInRange(type -> type.is(PoiTypeIds.TEST_INSTANCE), player.blockPosition(), REACH, PoiManager.Occupancy.ANY)
+                .map(PoiRecord::getPos).sorted(Comparator.<BlockPos>comparingInt(BlockPos::getZ).thenComparingInt(BlockPos::getX)).toList();
     }
 
     /** Outside of a development environment, NeoForge lets /test start tests but never moves them forward. */
@@ -131,7 +168,7 @@ public final class TestMapCommand {
         }
         int tests = tests(source, from.west(TESTS_WEST));
         int laid = stands;
-        source.sendSuccess(() -> Component.translatable(TEXT + "built", laid, tests), true);
+        source.sendSuccess(() -> TestMapMod.text(TEXT + "built", laid, tests), true);
         return stands;
     }
 
@@ -139,8 +176,7 @@ public final class TestMapCommand {
     private static int next(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         ServerLevel level = player.level();
-        List<BlockPos> places = level.getPoiManager().getInRange(type -> type.is(PoiTypeIds.TEST_INSTANCE), player.blockPosition(), REACH, PoiManager.Occupancy.ANY)
-                .map(PoiRecord::getPos).sorted(Comparator.<BlockPos>comparingInt(BlockPos::getZ).thenComparingInt(BlockPos::getX)).toList();
+        List<BlockPos> places = places(level, player);
         // The console is in the middle of the front of its stand
         int here = IntStream.range(0, places.size()).boxed()
                 .min(Comparator.comparingDouble(i -> places.get(i).offset(SIZE / 2, 0, 0).distToCenterSqr(player.position()))).orElse(-1);
@@ -149,11 +185,11 @@ public final class TestMapCommand {
             // Only loads those on the way
             if (level.getBlockEntity(place) instanceof TestInstanceBlockEntity stand && TestVerdicts.isStand(stand) && !TestVerdicts.isJudged(level, stand)) {
                 player.teleportTo(level, place.getX() + SIZE / 2 + 0.5, place.getY() + 2, place.getZ() - 4.5, Set.of(), 0.0F, 0.0F, true);
-                ctx.getSource().sendSuccess(() -> Component.translatable(TEXT + "next.found", TestVerdicts.name(stand)), false);
+                ctx.getSource().sendSuccess(() -> TestMapMod.text(TEXT + "next.found", TestVerdicts.name(stand)), false);
                 return 1;
             }
         }
-        ctx.getSource().sendFailure(Component.translatable(TEXT + (places.isEmpty() ? "next.no_map" : "next.none")));
+        ctx.getSource().sendFailure(TestMapMod.text(TEXT + (places.isEmpty() ? "next.no_map" : "next.none")));
         return 0;
     }
 
@@ -213,8 +249,8 @@ public final class TestMapCommand {
         button(source, front, 10, "reset", "gray", "test resetclosest");
         button(source, front, 8, "next", "aqua", "execute as @p run atelier next");
         // Their buttons are part of the test, just behind
-        run(source, front, text(6.5, 2.1, 0.4, "translate:\"" + TEXT + "right\"", "green", 1.0));
-        run(source, front, text(4.5, 2.1, 0.4, "translate:\"" + TEXT + "wrong\"", "red", 1.0));
+        run(source, front, text(6.5, 2.1, 0.4, translated(TEXT + "right"), "green", 1.0));
+        run(source, front, text(4.5, 2.1, 0.4, translated(TEXT + "wrong"), "red", 1.0));
         titles(source, front, stand.title(), stand.look());
     }
 
@@ -227,12 +263,12 @@ public final class TestMapCommand {
     private static void button(CommandSourceStack source, BlockPos at, int x, String name, String color, String command) {
         run(source, at, "setblock ~" + x + " ~1 ~ minecraft:command_block{Command:\"" + command + "\"}");
         run(source, at, "setblock ~" + x + " ~1 ~-1 minecraft:stone_button[face=wall,facing=north]");
-        run(source, at, text(x + 0.5, 2.1, 0.4, "translate:\"" + TEXT + name + "\"", color, 1.0));
+        run(source, at, text(x + 0.5, 2.1, 0.4, translated(TEXT + name), color, 1.0));
     }
 
     private static void titles(CommandSourceStack source, BlockPos at, String title, String look) {
-        run(source, at, text(8.5, 4.6, 0.4, "translate:\"" + title + "\"", "yellow", 2.0));
-        run(source, at, text(8.5, 2.7, 0.4, "translate:\"" + look + "\"", "white", 1.0));
+        run(source, at, text(8.5, 4.6, 0.4, translated(title), "yellow", 2.0));
+        run(source, at, text(8.5, 2.7, 0.4, translated(look), "white", 1.0));
     }
 
     private static void removeTexts(CommandSourceStack source, BlockPos at, int wide, int deep) {
@@ -241,6 +277,10 @@ public final class TestMapCommand {
 
     private static void run(CommandSourceStack source, BlockPos corner, String command) {
         source.getServer().getCommands().performPrefixedCommand(source.withPosition(Vec3.atLowerCornerOf(corner)).withSuppressedOutput(), command);
+    }
+
+    private static String translated(String key) {
+        return "translate:" + StringTag.quoteAndEscape(key) + ",fallback:" + StringTag.quoteAndEscape(TestMapMod.english(key));
     }
 
     private static String text(double x, double y, double z, String content, String color, double scale) {

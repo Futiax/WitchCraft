@@ -5,7 +5,7 @@ Two kinds: those that check themselves, and the stands under stand/, that wait f
 
     python3 tools/make_tests.py
 
-In game, `/test run witch_atelier:*` lays them all out and runs them; `./gradlew runGameTestServer` does it without a client.
+In game, `/test run witch_atelier:*` lays them all out and runs them; `./gradlew :testmap:runGameTestServer` does it without a client.
 They are made of vanilla test blocks and command blocks, so any of them can be opened, changed and run again by hand.
 
 Coordinates are those of the arena: x 0 to 8, z 2 to 12, and y 0 is the ground. The console stands behind the wall at z 0:
@@ -21,7 +21,7 @@ import struct
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "src/main/resources/data/witch_atelier"
+DATA = ROOT / "testmap/src/main/resources/data/witch_atelier"
 CORE = ROOT / "src/main/java/com/witchatelier/core/magic/spell"
 VERSION = 5141
 SIZE = (9, 10, 13)

@@ -19,6 +19,18 @@ cd WitchCraft
 ./gradlew build
 ```
 
+## Test map
+
+[`testmap`](testmap) is a mod of its own, for test servers: a stand for each spell and symbol, and the game tests. Only the server needs it. It is built along with the rest, but left out of the releases.
+
+- `/atelier testmap <pos>` lays the map out, for operators
+- `/atelier next` goes to the next stand without a verdict
+- `/atelier right`, `/atelier wrong` and `/atelier improve`, followed by a comment, judge the stand where you are. They are kept in `witch_atelier_verdicts.tsv`, in the folder of the world
+
+```bash
+./gradlew :testmap:runGameTestServer
+```
+
 ## How drawings are recognized
 
 Ink is a grid of pixels, 32 on each side of a block. The mod has to find out which pixels make which symbol, at any size and any angle, when the hand that drew them was not steady.
