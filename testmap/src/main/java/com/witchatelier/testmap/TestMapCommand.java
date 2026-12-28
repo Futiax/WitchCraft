@@ -79,7 +79,7 @@ public final class TestMapCommand {
 
     private static List<Stand> stands() {
         List<Stand> all = new ArrayList<>();
-        for (String id : new String[]{"closed_box", "open_box", "detectors", "conditions", "wind", "smoke", "mud", "cloud", "undead", "lightning", "sand", "mixed_ground", "sand_clouds", "gathering", "steam", "blaze", "ice_wall", "pond",
+        for (String id : new String[]{"closed_box", "open_box", "detectors", "conditions", "wind", "smoke", "mud", "cloud", "undead", "lightning", "sand", "mixed_ground", "sand_clouds", "gathering", "rain_cloud", "heavy_water", "deep_snow", "steam", "blaze", "ice_wall", "pond",
                 "traces_fire", "traces_frost", "traces_lightning", "traces_water", "traces_wind", "traces_wall"}) {
             all.add(new Stand(id));
         }

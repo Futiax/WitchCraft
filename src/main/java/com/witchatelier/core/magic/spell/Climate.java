@@ -7,9 +7,14 @@ package com.witchatelier.core.magic.spell;
  * @param humidity    of the air: 0 in a desert, 1 in a jungle, and below 0 where the air drinks up any water
  * @param rain        water falling on the spell: 0 dry, 1 a downpour, or under water
  * @param gust        what the weather adds to the wind: 0 still, 1 twice as strong
+ * @param pool        share of the space around that is water, for spells that gather it
  */
-public record Climate(int temperature, double humidity, double rain, double gust) {
+public record Climate(int temperature, double humidity, double rain, double gust, double pool) {
     public static final Climate MILD = new Climate(Influence.AMBIENT, 0.5, 0.0, 0.0);
+    /** Moisture that a humid air holds, next to that of a lake. */
+    private static final double AIR_HOLDS = 0.5;
+    /** Share of water around from which there is as much as a spell can take: that of a shore. */
+    private static final double SHORE = 0.125;
     /** Difference from the usual temperature that nobody notices. */
     private static final int MILDNESS = 10;
     /** What is left of the water of a spell in the air of a desert. */
@@ -18,6 +23,19 @@ public record Climate(int temperature, double humidity, double rain, double gust
     private static final double WATER_FOLLOWS = 0.3;
     private static final double DOUSED = 0.4;
     private static final double CONDUCTED = 0.5;
+
+    public Climate(int temperature, double humidity, double rain, double gust) {
+        this(temperature, humidity, rain, gust, 0.0);
+    }
+
+    public Climate withPool(double pool) {
+        return new Climate(this.temperature, this.humidity, this.rain, this.gust, pool);
+    }
+
+    /** How much there is to gather: 0 where it is all dry, 1 next to a lake. */
+    public double moisture() {
+        return Math.clamp(AIR_HOLDS * Math.max(0.0, this.humidity) + AIR_HOLDS * this.rain + this.pool / SHORE, 0.0, 1.0);
+    }
 
     /** From the temperature of a biome, as the game gives it: it snows below 0.15, plains have 0.8 and deserts 2. */
     public static int degrees(double biome) {

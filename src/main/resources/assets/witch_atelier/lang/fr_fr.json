@@ -276,7 +276,7 @@
   "codex.witch_atelier.effect.expansion": "Élargit le sort ; coins vers le milieu, le réduit. Avec Selection ou Diamond, ce qui est dans l'anneau grandit ou rapetisse. Un demi-tour avant de tracer l'inverse.",
   "codex.witch_atelier.effect.cooling": "Divise la chaleur par deux et retire 30 °C : l'Eau gèle, le Vent devient glacial, le Feu cuit sans fondre.",
   "codex.witch_atelier.effect.immobility": "Cloue sur place les créatures touchées.",
-  "codex.witch_atelier.effect.gathering": "Fait venir la matière de plus loin : à quatre, la Terre et le Sable portent deux fois plus loin, et leurs nuages sont huit fois plus épais. Attire vers le sort les objets au sol. Avec le Feu, il devient un four.",
+  "codex.witch_atelier.effect.gathering": "À quatre, fait venir la matière du sort de deux fois plus loin : un nuage de Terre ou de Sable huit fois plus épais, et toute l'humidité de l'air, de la pluie et des lacs pour Water, Billow et Freezing. En lieu sec, il n'y en a pas. Attire aussi les objets. Avec le Feu, il devient un four.",
   "spell.witch_atelier.element.aeriforms": "Aériformes",
   "spell.witch_atelier.element.wind_underfoot": "Vent sous les pieds",
   "spell.witch_atelier.element.whorling_wind": "Vent tourbillonnant",

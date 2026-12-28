@@ -1,5 +1,6 @@
 package com.witchatelier.mc.magic.spell;
 
+import com.witchatelier.core.magic.spell.Climate;
 import com.witchatelier.core.magic.spell.Grains;
 import com.witchatelier.core.magic.spell.Influence;
 import com.witchatelier.core.magic.spell.Seal;
@@ -94,6 +95,8 @@ import org.jspecify.annotations.Nullable;
  * ({@link #tick}), {@link Influence} what it does to them ({@link #touch}, {@link SpellMatter}).
  */
 public final class ActiveSeal {
+    /** Before looking for water to gather again, in ticks. */
+    private static final int POOL_LASTS = 100;
     /** Blocks and entities are affected twice a second, movement and particles every other tick. */
     private static final int TOUCH_INTERVAL = 10;
     /** Spikes of ice only grow in a bitter cold, where its trace is dense, and are not that many. */
@@ -158,6 +161,9 @@ public final class ActiveSeal {
     private @Nullable Grains<BlockState> matterBehind;
     /** There is none of it here. */
     private boolean barren;
+    /** Water it can gather around, and when it was last looked for. */
+    private double pool = -1.0;
+    private long poolSeen;
     /** Layers of crystals already out. */
     private int spikeRow;
     /** Layers of ground already raised. */
@@ -365,7 +371,15 @@ public final class ActiveSeal {
 
     /** The weather may turn, and whoever wears the seal may go elsewhere. */
     private void feel(ServerLevel level) {
-        Influence now = Influence.of(this.seal, LocalClimate.at(level, BlockPos.containing(this.center.add(this.normal.scale(0.3)))));
+        Climate climate = LocalClimate.at(level, BlockPos.containing(this.center.add(this.normal.scale(0.3))));
+        if (this.seal.gathering() > 1.0 && Influence.of(this.seal).humidity() > 0.0) {
+            if (this.pool < 0.0 || level.getGameTime() - this.poolSeen >= POOL_LASTS) {
+                this.pool = LocalClimate.pool(level, this.center, EarthMatter.reach(this.radius, this.seal.gathering()));
+                this.poolSeen = level.getGameTime();
+            }
+            climate = climate.withPool(this.pool);
+        }
+        Influence now = Influence.of(this.seal, climate);
         if (!now.equals(this.influence)) {
             this.influence = now;
             this.matter.setInfluence(now);

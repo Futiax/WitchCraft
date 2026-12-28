@@ -37,7 +37,7 @@ final class BlockReactions {
     private static final int BELL_INTERVAL = 60;
     /** For a dried ghast to drink one step of the way, in ticks. */
     private static final int GHAST_TICKS = 100;
-    /** Snow that a spell lays, in layers. */
+    /** Snow that a spell lays, in layers, without gathering any moisture. */
     private static final int DEEPEST_SNOW = 3;
     /** A mere mist does not soak the ground. */
     private static final double POURS = 0.5;
@@ -72,10 +72,10 @@ final class BlockReactions {
             blow(level, pos, state);
         }
         if (influence.isWet() && influence.humidity() >= POURS) {
-            drench(level, pos, state, ticks);
+            drench(level, pos, state, ticks, Math.max(1.0, influence.humidity()));
         }
         if (influence.isFreezing()) {
-            snow(level, pos, state);
+            snow(level, pos, state, influence.humidity());
         }
         if (element == SpellElement.SAND) {
             wear(level, pos, state);
@@ -127,16 +127,17 @@ final class BlockReactions {
 
     // ------------------------------------------------------------------ water and frost
 
-    private void drench(ServerLevel level, BlockPos pos, BlockState state, int ticks) {
+    /** @param dense how many times more water than usual */
+    private void drench(ServerLevel level, BlockPos pos, BlockState state, int ticks, double dense) {
         if (state.is(BlockTags.CONVERTIBLE_TO_MUD)) {
-            if (level.getRandom().nextInt(RARELY) == 0) {
+            if (level.getRandom().nextDouble() * RARELY < dense) {
                 level.setBlockAndUpdate(pos, Blocks.MUD.defaultBlockState());
                 level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(Blocks.MUD.defaultBlockState()));
             }
         } else if (state.is(Blocks.SPONGE)) {
             level.setBlockAndUpdate(pos, Blocks.WET_SPONGE.defaultBlockState());
             level.playSound(null, pos, SoundEvents.SPONGE_ABSORB, SoundSource.BLOCKS, 0.6F, 1.0F);
-        } else if (state.is(Blocks.DRIED_GHAST) && this.soaked.merge(pos.immutable(), ticks, Integer::sum) >= GHAST_TICKS) {
+        } else if (state.is(Blocks.DRIED_GHAST) && this.soaked.merge(pos.immutable(), (int) Math.round(ticks * dense), Integer::sum) >= GHAST_TICKS) {
             this.soaked.remove(pos);
             int drunk = state.getValue(DriedGhastBlock.HYDRATION_LEVEL);
             if (drunk < DriedGhastBlock.MAX_HYDRATION_LEVEL) {
@@ -152,13 +153,13 @@ final class BlockReactions {
     }
 
     /** Snow settles on what the frost hits, but not over a drawing. */
-    private void snow(ServerLevel level, BlockPos pos, BlockState state) {
-        if (level.getRandom().nextInt(RARELY) != 0) {
+    private void snow(ServerLevel level, BlockPos pos, BlockState state, double moisture) {
+        if (level.getRandom().nextDouble() * RARELY > 1.0 + moisture) {
             return;
         }
         if (state.is(Blocks.SNOW)) {
             int layers = state.getValue(SnowLayerBlock.LAYERS);
-            if (layers < DEEPEST_SNOW) {
+            if (layers < Math.min(SnowLayerBlock.MAX_HEIGHT - 1, DEEPEST_SNOW + Math.round(moisture))) {
                 level.setBlockAndUpdate(pos, state.setValue(SnowLayerBlock.LAYERS, layers + 1));
             }
             return;

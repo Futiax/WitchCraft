@@ -276,7 +276,7 @@
   "codex.witch_atelier.effect.expansion": "Widens the spell; corners to the middle, narrows it. With Selection or Diamond, what is in the ring grows or shrinks instead. Turn it half around to reverse it.",
   "codex.witch_atelier.effect.cooling": "Halves the heat and takes away 30 °C: Water freezes, Wind turns icy, Fire cooks without melting.",
   "codex.witch_atelier.effect.immobility": "Pins down the creatures it touches.",
-  "codex.witch_atelier.effect.gathering": "Brings matter from further away: with four, Earth and Sand reach twice as far, and their clouds are eight times as thick. Draws nearby items to the spell. With Fire, it becomes a furnace.",
+  "codex.witch_atelier.effect.gathering": "Brings what the spell is made of from twice as far, with four: eight times as thick a cloud of Earth or Sand, and all the moisture of the air, rain and lakes for Water, Billow and Freezing. In a dry place, there is none. Also draws nearby items. With Fire, it becomes a furnace.",
   "spell.witch_atelier.element.aeriforms": "Aeriforms",
   "spell.witch_atelier.element.wind_underfoot": "Wind Underfoot",
   "spell.witch_atelier.element.whorling_wind": "Whorling Wind",

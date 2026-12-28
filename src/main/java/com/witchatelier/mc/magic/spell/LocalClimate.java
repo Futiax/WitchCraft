@@ -7,6 +7,8 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /** The climate of a place: its dimension, its biome, how high it is, and the weather if it is out in the open. */
 final class LocalClimate {
@@ -19,6 +21,28 @@ final class LocalClimate {
     private static final float COLDER = 0.05F / 40.0F;
 
     private LocalClimate() {
+    }
+
+    /** Share of a sphere that is water, but not that of a spell. */
+    static double pool(ServerLevel level, Vec3 center, double reach) {
+        BlockPos middle = BlockPos.containing(center);
+        int r = (int) Math.ceil(reach);
+        int all = 0;
+        int water = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-r, -r, -r), middle.offset(r, r, r))) {
+            // One block in four is enough, spread so that even a narrow canal is seen
+            if (Math.floorMod(pos.getX() + 2 * pos.getY() + pos.getZ() * 3, 4) != 0 || Vec3.atCenterOf(pos).distanceToSqr(center) > reach * reach) {
+                continue;
+            }
+            all++;
+            if (level.isLoaded(pos)) {
+                BlockState state = level.getBlockState(pos);
+                if (state.getFluidState().is(FluidTags.WATER) && !ConjuredBlocks.isConjured(level, pos, state)) {
+                    water++;
+                }
+            }
+        }
+        return all == 0 ? 0.0 : (double) water / all;
     }
 
     static Climate at(ServerLevel level, BlockPos pos) {

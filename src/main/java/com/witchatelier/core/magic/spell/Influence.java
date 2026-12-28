@@ -45,6 +45,9 @@ public record Influence(double force, int temperature, double humidity, double c
     private static final double GALE = 0.9;
     private static final double SLOWS = 1.0;
     private static final double PINS_DOWN = 5.0;
+    /** Weight of water that was gathered, for each time there is more of it than usual. It never holds anyone still. */
+    private static final double DRAGS = 0.7;
+    private static final double HEAVIEST_WATER = 4.9;
     private static final double DAZZLES = 0.5;
     private static final double BLINDS = 1.0;
     private static final double SOFTENS = 0.5;
@@ -113,7 +116,15 @@ public record Influence(double force, int temperature, double humidity, double c
             mix.humidity = Math.max(mix.humidity, 1.0);
         }
         mix.heat = climate.heat(mix.heat, mix.humidity > 0.0);
-        mix.humidity = climate.humidity(mix.humidity);
+        // Moisture is only gathered where there is some
+        double gathered = (seal.gathered() - 1.0) * climate.moisture();
+        mix.humidity = climate.humidity(mix.humidity) * (1.0 + gathered);
+        if (seal.element() == SpellElement.ICE) {
+            // Frost has none of its own: it falls as snow
+            mix.humidity += gathered;
+        } else if (seal.element() == SpellElement.WATER && mix.humidity > 1.0) {
+            mix.weight += Math.min(DRAGS * mix.humidity, HEAVIEST_WATER);
+        }
         mix.charge = climate.charge(mix.charge);
         if (seal.element() != null && seal.element() != SpellElement.BEARER && seal.element().kin() == SpellElement.WIND) {
             mix.force = climate.wind(mix.force);

@@ -409,7 +409,12 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
             case CONVERGENCE -> 2.0 * CLOUD_DENSITY;
             default -> CLOUD_DENSITY;
         };
-        return Math.min(1.0, usual * Math.pow(gathering(), 3.0));
+        return Math.min(1.0, usual * gathered());
+    }
+
+    /** How many times more matter it brings into the same space, if there is some all around. */
+    public double gathered() {
+        return Math.pow(gathering(), 3.0);
     }
 
     /** How much wider the spell spreads. */

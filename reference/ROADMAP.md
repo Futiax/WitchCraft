@@ -2,7 +2,7 @@
 
 Reference document gathering the vision, the rules of magic adapted to Minecraft, the inventory of the inspiration base (`inspiration/`), and the roadmap by milestone.
 
-Status on 27 December 2026: version **0.2.43**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
+Status on 27 December 2026: version **0.2.44**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
 
 ---
 
@@ -151,6 +151,7 @@ None of this could be looked at by the automatic tests, which run on the server 
 - [x] **Test stands that show their spell** (0.2.41): each one has what its spell acts on, hands out the tools it takes, and says what should happen; the spiral of a slanted jet winds around it
 - [x] **Verdicts in one's own words** (0.2.42): `/atelier right`, `wrong` or `improve` followed by a comment, for every player; all of them are kept in a file of the world. The test map is now a mod of its own, that only the server needs
 - [x] **Matter in grains** (0.2.43): a block holds 16 x 16 x 16 grains. Spells of Earth and Sand take the mix found in the half sphere behind the seal as their reference, without digging it. Each has a density: 1/64 for a cloud, full for a wall or a pillar. Four Gathering signs reach twice as far, and make a cloud eight times as dense: nobody walks out of it
+- [x] **Gathering moisture** (0.2.44): with Water, Billow and Freezing, it takes the moisture of the air, of the rain and of the water around, up to eight times as much next to a lake and nothing in the Nether. Dense water soaks faster and slows, a dense cloud rains, frost turns it to deep snow
 - [ ] **Remaining gaps with the bible**: target limits by silhouette (rule 13), which need the removed animal sigils.
 - [x] **Mage skins** (0.2.16): each mage wears a player's skin, taken from a list of 221 identifiers (`mage_skins.txt`).
 - [x] **Atelier in the forest**: a small, isolated witch's house, with its garden of Silver Trees.
@@ -212,7 +213,8 @@ To be decided:
 Rule: Gathering brings what the spell works with from further away, into the same space: the spell is denser. Where there is nothing to bring, it does nothing.
 - [x] **Earth, Sand**: the half sphere of ground they draw from is wider, and their clouds are thicker.
 - [ ] The density of a cloud should also show: more grains on screen.
-- [ ] **Water, Cloud, Ice**: moisture of the air and water around. Next to a lake it is plentiful, in the Nether there is none.
+- [x] **Water, Cloud, Ice** (0.2.44): moisture of the air and water around. Next to a lake it is plentiful, in the Nether there is none. The lake itself is not drained.
+- [ ] *Vapor Bubble* (Water, Gathering, Wind, Columns, Cooling) can now be added to the known spells.
 - [ ] **Fire, Light, Lightning, Wind**: to be decided: heat, light, charge and air around, or nothing at all.
 - [ ] **Collection**: how it differs is not known from the books. For now it sends items into the container under the seal.
 

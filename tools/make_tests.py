@@ -343,6 +343,9 @@ def all_stands():
     (Stand("gathering", STONE, up("sand 56 " + pillar, 2), up("sand 56 " + pillar + " " + " ".join("gathering:inwards@%d/8" % i for i in range(1, 8, 2)), 14))
      .fill(8, 0, 2, 8, 0, 14, "minecraft:sand"))
 
+    Stand("rain_cloud", "minecraft:dirt", up("billow 40", 4), up("billow 40 gathering:inwards", 12))
+    Stand("heavy_water", grass, up("water 40", 4), up("water 40 gathering:inwards", 12)).fill(16, 0, 0, 16, 0, 16, "minecraft:water")
+    Stand("deep_snow", STONE, up("freezing 40", 4), up("freezing 40 gathering:inwards", 12))
     Stand("steam", STONE, up("fire 40", 6), up("water 40", 10))
     (Stand("blaze", grass, ((4, 2, 8), "east", "wind 24 columns:inwards"), up("fire 40", 7)).fill(4, 1, 7, 4, 3, 9, "minecraft:stone")
      .fill(13, 1, 6, 13, 3, 10, "minecraft:hay_block"))

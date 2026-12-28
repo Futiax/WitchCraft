@@ -27,6 +27,11 @@ public final class EarthMatter {
     private EarthMatter() {
     }
 
+    /** How far a spell finds what it works with, in blocks: also water, see {@link LocalClimate#pool}. */
+    static double reach(double radius, double gathering) {
+        return Math.min(MAX_REACH, (REACH + radius) * gathering);
+    }
+
     /**
      * What the spell makes: the mix of all that answers it in the half sphere behind the seal, which stays as it is.
      *
@@ -35,7 +40,7 @@ public final class EarthMatter {
      */
     public static Grains<BlockState> under(BlockGetter level, Vec3 center, Direction side, double radius, double gathering, SpellElement element, boolean hard) {
         Grains<BlockState> grains = new Grains<>();
-        double reach = Math.min(MAX_REACH, (REACH + radius) * gathering);
+        double reach = reach(radius, gathering);
         int r = (int) Math.ceil(reach);
         BlockPos surface = BlockPos.containing(center.subtract(side.getUnitVec3().scale(0.5)));
         Direction.Axis axis = side.getAxis();
