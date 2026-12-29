@@ -37,10 +37,13 @@ import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import com.witchatelier.mc.registry.ModTreePlacers;
 import com.witchatelier.mc.registry.ModVillagers;
 import com.witchatelier.mc.world.structure.MageIslandWardEvents;
+import com.witchatelier.mc.world.structure.ModCompatPalette;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
@@ -50,6 +53,10 @@ public final class WitchAtelierMod {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public WitchAtelierMod(IEventBus modEventBus, ModContainer modContainer) {
+        modContainer.registerConfig(ModConfig.Type.LOCAL, AtelierConfig.SPEC);
+        modEventBus.addListener((ModConfigEvent.Loading event) -> ModCompatPalette.invalidate());
+        modEventBus.addListener((ModConfigEvent.Reloading event) -> ModCompatPalette.invalidate());
+
         ModBlocks.BLOCKS.register(modEventBus);
         ModEntities.ENTITY_TYPES.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);

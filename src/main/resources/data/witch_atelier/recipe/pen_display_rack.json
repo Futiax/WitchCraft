@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "s s",
+    "ppp",
+    "s s"
+  ],
+  "key": {
+    "p": "#minecraft:wooden_slabs",
+    "s": "minecraft:stick"
+  },
+  "result": {
+    "id": "witch_atelier:pen_display_rack",
+    "count": 2
+  }
+}

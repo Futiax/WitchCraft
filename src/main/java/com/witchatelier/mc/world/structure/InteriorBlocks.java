@@ -28,7 +28,8 @@ final class InteriorBlocks {
             case OPENING -> Blocks.AIR.defaultBlockState();
             case STAIRS, CHAIR -> Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, facing);
             case LADDER -> Blocks.LADDER.defaultBlockState();
-            case CHIMNEY, HEARTH_BRICK -> Blocks.BRICKS.defaultBlockState();
+            case CHIMNEY -> ((variant & 1) == 0 ? Blocks.STONE_BRICKS : Blocks.CALCITE).defaultBlockState();
+            case HEARTH_BRICK -> Blocks.BRICKS.defaultBlockState();
             case CHIMNEY_TOP, HEARTH_FIRE, FLASK_FIRE -> Blocks.CAMPFIRE.defaultBlockState();
             case FENCE -> Blocks.SPRUCE_FENCE.defaultBlockState();
             case LANTERN -> Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);

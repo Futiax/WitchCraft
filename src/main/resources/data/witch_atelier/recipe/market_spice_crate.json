@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "s s",
+    "pwp",
+    "ppp"
+  ],
+  "key": {
+    "p": "#minecraft:planks",
+    "s": "#minecraft:wooden_slabs",
+    "w": "minecraft:wheat"
+  },
+  "result": {
+    "id": "witch_atelier:market_spice_crate",
+    "count": 2
+  }
+}

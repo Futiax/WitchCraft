@@ -448,6 +448,26 @@ def all_stands():
             alone("element_" + element, element + " 40")
     for spell in ids("ReferenceSpell.java", r'(?m)^            (?:exact|partial)\("(\w+)"'):
         alone("spell_" + spell, "spell:" + spell)
+    furniture()
+
+
+def furniture():
+    """No spell: the blocks of the workshops, to be looked at. Consoles are to the north, and so is their front."""
+    wood, mod = "minecraft:dark_oak_planks", "witch_atelier:"
+    stand = Stand("furniture", "minecraft:oak_planks").fill(1, 1, 12, 15, 5, 12, wood).fill(1, 5, 9, 15, 5, 11, wood)
+    for filled in range(5):
+        stand.block(2 + filled, 1 + filled % 2, 11, mod + "apothecary_vial_rack[facing=north,filled=%d]" % filled)
+        stand.block(2 + filled, 2 - filled % 2, 11, mod + "apothecary_vial_rack[facing=north,filled=4]")
+    for x in 8, 9:
+        stand.block(x, 2, 11, mod + "pen_display_rack[facing=north]")
+    for variant in range(3):
+        stand.block(11 + variant, 1, 10, mod + "market_spice_crate[facing=north,variant=%d]" % variant)
+    # Each of its sides, the way it is turned in a town
+    for at, facing in ((3, 5), "west"), ((4, 4), "north"), ((5, 5), "east"), ((4, 6), "south"):
+        stand.block(at[0], 1, at[1], mod + "market_spice_crate[facing=%s,variant=0]" % facing)
+    for x in 4, 8, 12:
+        stand.block(x, 4, 10, mod + "atelier_pendant_lamp").block(x + 2, 4, 10, mod + "dried_herb_bundle")
+    stand.fill(9, 1, 5, 13, 4, 5, mod + "atelier_lattice_glass")
 
 
 def by(kind, place, reach, more=""):

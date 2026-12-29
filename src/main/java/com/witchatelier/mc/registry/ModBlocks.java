@@ -1,11 +1,17 @@
 package com.witchatelier.mc.registry;
 
 import com.witchatelier.mc.WitchAtelierMod;
+import com.witchatelier.mc.block.ApothecaryVialRackBlock;
+import com.witchatelier.mc.block.AtelierLatticeGlassBlock;
+import com.witchatelier.mc.block.AtelierPendantLampBlock;
 import com.witchatelier.mc.block.AtelierPlantBlock;
 import com.witchatelier.mc.block.CloudBlock;
+import com.witchatelier.mc.block.DriedHerbBundleBlock;
 import com.witchatelier.mc.block.DustCloudBlock;
 import com.witchatelier.mc.block.EvaporationFlaskBlock;
 import com.witchatelier.mc.block.InkwellBlock;
+import com.witchatelier.mc.block.MarketSpiceCrateBlock;
+import com.witchatelier.mc.block.PenDisplayRackBlock;
 import com.witchatelier.mc.block.SilverwoodBranchMatureBlock;
 import com.witchatelier.mc.block.SilverwoodBranchYoungBlock;
 import com.witchatelier.mc.block.SilverwoodLeavesBlock;
@@ -133,6 +139,81 @@ public final class ModBlocks {
                     .strength(0.6F)
                     .sound(BlockSoundSets.GLASS)
                     .noOcclusion()
+    );
+
+    // Carn & Starry Silverwood Shop Architectural & Apothecary Blocks
+    public static final DeferredBlock<ApothecaryVialRackBlock> APOTHECARY_VIAL_RACK = BLOCKS.registerBlock(
+            "apothecary_vial_rack",
+            ApothecaryVialRackBlock::new,
+            props -> props
+                    .mapColor(MapColor.COLOR_BROWN)
+                    .instrument(NoteBlockInstrument.BASS)
+                    .strength(1.8F, 2.5F)
+                    .sound(BlockSoundSets.WOOD)
+                    .noOcclusion()
+                    .ignitedByLava()
+    );
+
+    public static final DeferredBlock<AtelierLatticeGlassBlock> ATELIER_LATTICE_GLASS = BLOCKS.registerBlock(
+            "atelier_lattice_glass",
+            AtelierLatticeGlassBlock::new,
+            props -> props
+                    .mapColor(MapColor.COLOR_LIGHT_BLUE)
+                    .instrument(NoteBlockInstrument.HAT)
+                    .strength(0.4F)
+                    .sound(BlockSoundSets.GLASS)
+                    .noOcclusion()
+                    .isValidSpawn((state, level, pos, entityType) -> false)
+                    .isRedstoneConductor((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos, aabb) -> false)
+    );
+
+    public static final DeferredBlock<PenDisplayRackBlock> PEN_DISPLAY_RACK = BLOCKS.registerBlock(
+            "pen_display_rack",
+            PenDisplayRackBlock::new,
+            props -> props
+                    .mapColor(MapColor.COLOR_BROWN)
+                    .instrument(NoteBlockInstrument.BASS)
+                    .strength(1.0F)
+                    .sound(BlockSoundSets.WOOD)
+                    .noOcclusion()
+                    .ignitedByLava()
+    );
+
+    public static final DeferredBlock<AtelierPendantLampBlock> ATELIER_PENDANT_LAMP = BLOCKS.registerBlock(
+            "atelier_pendant_lamp",
+            AtelierPendantLampBlock::new,
+            props -> props
+                    .mapColor(MapColor.METAL)
+                    .strength(1.2F)
+                    .sound(BlockSoundSets.LANTERN)
+                    .noOcclusion()
+                    .lightLevel(state -> 15)
+    );
+
+    public static final DeferredBlock<MarketSpiceCrateBlock> MARKET_SPICE_CRATE = BLOCKS.registerBlock(
+            "market_spice_crate",
+            MarketSpiceCrateBlock::new,
+            props -> props
+                    .mapColor(MapColor.WOOD)
+                    .instrument(NoteBlockInstrument.BASS)
+                    .strength(1.5F, 2.0F)
+                    .sound(BlockSoundSets.WOOD)
+                    .noOcclusion()
+                    .ignitedByLava()
+    );
+
+    public static final DeferredBlock<DriedHerbBundleBlock> DRIED_HERB_BUNDLE = BLOCKS.registerBlock(
+            "dried_herb_bundle",
+            DriedHerbBundleBlock::new,
+            props -> props
+                    .mapColor(MapColor.PLANT)
+                    .noCollision()
+                    .instabreak()
+                    .sound(BlockSoundSets.GRASS)
+                    .noOcclusion()
+                    .pushReaction(PushReaction.POPPED)
     );
 
     /** Same, out of the ground: see {@link DustCloudBlock}. */

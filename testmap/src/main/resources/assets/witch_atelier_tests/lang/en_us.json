@@ -162,5 +162,7 @@
   "testmap.witch_atelier.bed.enough": "A bed of %s blocks out of the %s it asks for: %s wide, %s high",
   "testmap.witch_atelier.bed.lacking": "A bed of %s blocks out of the %s it asks for: %s wide, %s high. The ground cannot give more: raise share or lower grains",
   "testmap.witch_atelier.bed.none": "No soft bed in this dimension",
-  "testmap.witch_atelier.bed.most": "A bed of %s blocks out of the %s it asks for: %s wide, %s high. The mod makes none larger"
+  "testmap.witch_atelier.bed.most": "A bed of %s blocks out of the %s it asks for: %s wide, %s high. The mod makes none larger",
+  "testmap.witch_atelier.furniture": "Workshop furniture",
+  "testmap.witch_atelier.furniture.look": "No spell here: say what you think of the looks. An empty hand changes the vials; sneak to change a crate."
 }

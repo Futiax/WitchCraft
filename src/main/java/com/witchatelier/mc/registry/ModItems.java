@@ -40,6 +40,12 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> SILVERWOOD_BRANCH_MATURE = ITEMS.registerSimpleBlockItem(ModBlocks.SILVERWOOD_BRANCH_MATURE);
     public static final DeferredItem<BlockItem> EVAPORATION_FLASK = ITEMS.registerSimpleBlockItem(ModBlocks.EVAPORATION_FLASK);
     public static final DeferredItem<BlockItem> INKWELL = ITEMS.registerSimpleBlockItem(ModBlocks.INKWELL);
+    public static final DeferredItem<BlockItem> APOTHECARY_VIAL_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.APOTHECARY_VIAL_RACK);
+    public static final DeferredItem<BlockItem> ATELIER_LATTICE_GLASS = ITEMS.registerSimpleBlockItem(ModBlocks.ATELIER_LATTICE_GLASS);
+    public static final DeferredItem<BlockItem> PEN_DISPLAY_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.PEN_DISPLAY_RACK);
+    public static final DeferredItem<BlockItem> ATELIER_PENDANT_LAMP = ITEMS.registerSimpleBlockItem(ModBlocks.ATELIER_PENDANT_LAMP);
+    public static final DeferredItem<BlockItem> MARKET_SPICE_CRATE = ITEMS.registerSimpleBlockItem(ModBlocks.MARKET_SPICE_CRATE);
+    public static final DeferredItem<BlockItem> DRIED_HERB_BUNDLE = ITEMS.registerSimpleBlockItem(ModBlocks.DRIED_HERB_BUNDLE);
     public static final DeferredItem<BlockItem> SPELL_DETECTOR = ITEMS.registerSimpleBlockItem(ModBlocks.SPELL_DETECTOR);
 
     // Rare Witch Hat Atelier Plants (placeable; culinary & medicinal varieties are also edible!)

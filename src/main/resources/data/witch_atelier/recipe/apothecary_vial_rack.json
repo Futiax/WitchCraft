@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "ppp",
+    "bgb",
+    "ppp"
+  ],
+  "key": {
+    "p": "#minecraft:planks",
+    "b": "minecraft:glass_bottle",
+    "g": "minecraft:stick"
+  },
+  "result": {
+    "id": "witch_atelier:apothecary_vial_rack",
+    "count": 2
+  }
+}

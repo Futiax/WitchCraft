@@ -116,6 +116,8 @@ public final class TestMapCommand {
         for (ReferenceSpell spell : ReferenceSpell.ALL) {
             all.add(new Stand("spell_" + spell.id(), "reference.witch_atelier.spell." + spell.id(), TEXT + "spell_" + spell.id() + ".look"));
         }
+        // Last, so that the others keep their places
+        all.add(new Stand("furniture"));
         return List.copyOf(all);
     }
 

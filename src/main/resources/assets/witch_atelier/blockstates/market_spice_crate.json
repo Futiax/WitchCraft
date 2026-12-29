@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north,variant=0": { "model": "witch_atelier:block/market_spice_crate_0" },
+    "facing=east,variant=0":  { "model": "witch_atelier:block/market_spice_crate_0", "y": 90 },
+    "facing=south,variant=0": { "model": "witch_atelier:block/market_spice_crate_0", "y": 180 },
+    "facing=west,variant=0":  { "model": "witch_atelier:block/market_spice_crate_0", "y": 270 },
+    "facing=north,variant=1": { "model": "witch_atelier:block/market_spice_crate_1" },
+    "facing=east,variant=1":  { "model": "witch_atelier:block/market_spice_crate_1", "y": 90 },
+    "facing=south,variant=1": { "model": "witch_atelier:block/market_spice_crate_1", "y": 180 },
+    "facing=west,variant=1":  { "model": "witch_atelier:block/market_spice_crate_1", "y": 270 },
+    "facing=north,variant=2": { "model": "witch_atelier:block/market_spice_crate_2" },
+    "facing=east,variant=2":  { "model": "witch_atelier:block/market_spice_crate_2", "y": 90 },
+    "facing=south,variant=2": { "model": "witch_atelier:block/market_spice_crate_2", "y": 180 },
+    "facing=west,variant=2":  { "model": "witch_atelier:block/market_spice_crate_2", "y": 270 }
+  }
+}

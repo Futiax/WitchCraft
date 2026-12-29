@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " c ",
+    "bbb",
+    " g "
+  ],
+  "key": {
+    "c": "minecraft:iron_chain",
+    "b": "minecraft:copper_ingot",
+    "g": "minecraft:glowstone_dust"
+  },
+  "result": {
+    "id": "witch_atelier:atelier_pendant_lamp",
+    "count": 2
+  }
+}

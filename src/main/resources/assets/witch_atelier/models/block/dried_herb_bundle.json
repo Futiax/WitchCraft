@@ -1,0 +1,229 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "witch_atelier:block/dried_herb_bundle_sage",
+    "sage": "witch_atelier:block/dried_herb_bundle_sage",
+    "lavender": "witch_atelier:block/dried_herb_bundle_lavender"
+  },
+  "elements": [
+    {
+      "from": [
+        3.2,
+        2,
+        8
+      ],
+      "to": [
+        12.8,
+        16,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            0,
+            13,
+            14
+          ],
+          "texture": "#sage"
+        },
+        "south": {
+          "uv": [
+            3,
+            0,
+            13,
+            14
+          ],
+          "texture": "#sage"
+        }
+      }
+    },
+    {
+      "from": [
+        3.2,
+        2,
+        8
+      ],
+      "to": [
+        12.8,
+        16,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 135
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            0,
+            13,
+            14
+          ],
+          "texture": "#sage"
+        },
+        "south": {
+          "uv": [
+            3,
+            0,
+            13,
+            14
+          ],
+          "texture": "#sage"
+        }
+      }
+    },
+    {
+      "from": [
+        3.5,
+        3.2,
+        8
+      ],
+      "to": [
+        12.5,
+        16,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 0
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            0,
+            13,
+            14
+          ],
+          "texture": "#lavender"
+        },
+        "south": {
+          "uv": [
+            3,
+            0,
+            13,
+            14
+          ],
+          "texture": "#lavender"
+        }
+      }
+    },
+    {
+      "from": [
+        3.5,
+        3.2,
+        8
+      ],
+      "to": [
+        12.5,
+        16,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 90
+      },
+      "shade_direction_override": "up",
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            0,
+            13,
+            14
+          ],
+          "texture": "#lavender"
+        },
+        "south": {
+          "uv": [
+            3,
+            0,
+            13,
+            14
+          ],
+          "texture": "#lavender"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        11.2,
+        7
+      ],
+      "to": [
+        9,
+        12.2,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6,
+            4,
+            10,
+            5
+          ],
+          "texture": "#sage"
+        },
+        "south": {
+          "uv": [
+            6,
+            4,
+            10,
+            5
+          ],
+          "texture": "#sage"
+        },
+        "west": {
+          "uv": [
+            6,
+            4,
+            10,
+            5
+          ],
+          "texture": "#sage"
+        },
+        "east": {
+          "uv": [
+            6,
+            4,
+            10,
+            5
+          ],
+          "texture": "#sage"
+        }
+      }
+    }
+  ]
+}

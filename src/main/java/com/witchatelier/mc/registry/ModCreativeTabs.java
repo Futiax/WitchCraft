@@ -24,6 +24,12 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.CODEX.get());
                         output.accept(ModItems.INKWELL.get());
                         output.accept(ModItems.EVAPORATION_FLASK.get());
+                        output.accept(ModItems.APOTHECARY_VIAL_RACK.get());
+                        output.accept(ModItems.ATELIER_LATTICE_GLASS.get());
+                        output.accept(ModItems.PEN_DISPLAY_RACK.get());
+                        output.accept(ModItems.ATELIER_PENDANT_LAMP.get());
+                        output.accept(ModItems.MARKET_SPICE_CRATE.get());
+                        output.accept(ModItems.DRIED_HERB_BUNDLE.get());
                         output.accept(ModItems.WOOD_BLOOD_STICK.get());
                         output.accept(ModItems.SILVERWOOD_KNIFE.get());
 

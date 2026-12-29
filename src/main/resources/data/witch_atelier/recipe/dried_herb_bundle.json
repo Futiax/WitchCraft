@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " s ",
+    "hhh",
+    " h "
+  ],
+  "key": {
+    "s": "minecraft:string",
+    "h": "minecraft:wheat"
+  },
+  "result": {
+    "id": "witch_atelier:dried_herb_bundle",
+    "count": 2
+  }
+}
