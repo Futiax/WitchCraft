@@ -56,7 +56,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * {@code /atelier testmap <pos>} lays out all the block-based tests of the mod for good, from the multiple of 32 blocks before that place, each on its vanilla test instance block,
  * and {@code /atelier next} takes to the next one to judge.
- * The stands are for what only eyes can judge: a button runs the test, a text says what should be seen, and two other buttons
+ * The stands are for what only eyes can judge: a button runs the test, a line above the hotbar says what should be seen (see {@link TestTask}), and two other buttons
  * set off its accept block or its fail block (see {@link TestVerdicts}). What needs nobody is out of the way, on the floors of a tower to the west,
  * with one button for all of it.
  * Many stands also measure what a command can: a lamp turns green or red, and those with nothing left to look at give their own verdict.
@@ -73,6 +73,8 @@ public final class TestMapCommand {
     private static final int PLOT_WEST = 7;
     private static final int PLOT_NORTH = 12;
     private static final int COLUMNS = 8;
+    /** From anywhere on a plot to its test instance block, at most. */
+    private static final int ACROSS_PLOT = 48;
     /** How far a player can be from the farthest stand. */
     private static final int REACH = 640;
     /** From the ground of a stand to the lamp of its measures, if it has any. */
@@ -307,6 +309,22 @@ public final class TestMapCommand {
                 .filter(place -> level.getBlockEntity(place) instanceof TestInstanceBlockEntity test && TestVerdicts.isStand(test)).findFirst().orElse(null);
     }
 
+    /**
+     * @param place of the stand
+     * @param look  translation key of what to look for
+     */
+    record Task(BlockPos place, String look) {
+    }
+
+    /** What the player has to look at, on the plot where they are. */
+    static @Nullable Task taskOf(ServerPlayer player) {
+        ServerLevel level = player.level();
+        BlockPos place = standAt(level, player, places(level, player.blockPosition(), ACROSS_PLOT));
+        return place == null || !(level.getBlockEntity(place) instanceof TestInstanceBlockEntity test) ? null
+                : test.test().map(key -> key.identifier().getPath()).flatMap(path -> STANDS.stream().filter(stand -> path.equals(STAND + stand.id())).findFirst())
+                .map(stand -> new Task(place, stand.look())).orElse(null);
+    }
+
     /** What belongs to the stand of this test instance block. No two plots overlap. */
     private static AABB plot(BlockPos place) {
         BlockPos corner = place.offset(0, 0, CONSOLE + 1);
@@ -318,7 +336,11 @@ public final class TestMapCommand {
 
     /** Test instance blocks around, in the order of the map: the ground, then each floor of the tower. */
     private static List<BlockPos> places(ServerLevel level, BlockPos around) {
-        return level.getPoiManager().getInRange(type -> type.is(PoiTypeIds.TEST_INSTANCE), around, REACH, PoiManager.Occupancy.ANY)
+        return places(level, around, REACH);
+    }
+
+    private static List<BlockPos> places(ServerLevel level, BlockPos around, int reach) {
+        return level.getPoiManager().getInRange(type -> type.is(PoiTypeIds.TEST_INSTANCE), around, reach, PoiManager.Occupancy.ANY)
                 .map(PoiRecord::getPos).sorted(Comparator.<BlockPos>comparingInt(BlockPos::getY).thenComparingInt(BlockPos::getZ).thenComparingInt(BlockPos::getX)).toList();
     }
 
@@ -329,6 +351,7 @@ public final class TestMapCommand {
         }
         measureNext();
         TestVerdicts.tick(event.getServer());
+        TestTask.tick(event.getServer());
     }
 
     /** Tests that were still running must not go on in the next world. */
@@ -342,6 +365,7 @@ public final class TestMapCommand {
         KEPT.clear();
         measuredIn = null;
         TestVerdicts.clear();
+        TestTask.clear();
     }
 
     /** What a stand is called, from the path of its test. */
@@ -521,7 +545,7 @@ public final class TestMapCommand {
         // Their buttons are part of the test, just behind
         run(source, front, text(6.5, 2.1, 0.4, translated(TEXT + "right"), "green", 1.0));
         run(source, front, text(4.5, 2.1, 0.4, translated(TEXT + "wrong"), "red", 1.0));
-        titles(source, front, stand.title(), stand.look());
+        run(source, front, text(8.5, 3.6, 0.4, translated(stand.title()), "yellow", 2.0));
         if (source.getLevel().getBlockState(corner.offset(LAMP)).is(Blocks.CONCRETE.yellow())) {
             run(source, front, text(LAMP.getX() + 0.5, 3.4, 0.4, translated(TEXT + "measured"), "yellow", 1.0));
         }
@@ -537,11 +561,6 @@ public final class TestMapCommand {
         run(source, at, "setblock ~" + x + " ~1 ~ minecraft:command_block{Command:\"" + command + "\"}");
         run(source, at, "setblock ~" + x + " ~1 ~-1 minecraft:stone_button[face=wall,facing=north]");
         run(source, at, text(x + 0.5, 2.1, 0.4, translated(TEXT + name), color, 1.0));
-    }
-
-    private static void titles(CommandSourceStack source, BlockPos at, String title, String look) {
-        run(source, at, text(8.5, 4.6, 0.4, translated(title), "yellow", 2.0));
-        run(source, at, text(8.5, 2.7, 0.4, translated(look), "white", 1.0));
     }
 
     private static void removeTexts(CommandSourceStack source, BlockPos at, int wide, int deep) {
