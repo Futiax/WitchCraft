@@ -482,34 +482,32 @@ def spiral_stair():
         out.append(box((1.75, low + 1.75, 6.5), (14.25, low + 3.25, 9.5), "tread", ("north", "south", "down"), cull=False))
         return out
 
-    def rail(low, corner):
-        """Up along the west, then along the north where it turns."""
-        out, foot = [], low + 11
-        climb = 4 if corner else 8
+    def rail(low, south, north):
+        """Along the west side: how far each end climbs, from 0 for level with this step to 1 for the next."""
+        out, foot = [], low + 15 + 8 * south
+        climb = 8 * (north - south)
         angle = math.degrees(math.atan(climb / 16))
         length = 16 / math.cos(math.radians(angle))
-        for along_north in (False, True) if corner else (False,):
-            start = foot + (climb if along_north else 0)
-            middle = (8, start + climb / 2, 1) if along_north else (1, start + climb / 2, 8)
-            turn = (middle, "z", round(angle, 3)) if along_north else (middle, "x", round(angle, 3))
-            for strand in (0, math.pi):
-                for i in range(8):
-                    # Two turns over a block, so that the next one takes over where this one ends
-                    a, b = 0.62 * math.sin(strand + i * math.pi / 2 + 0.4), 0.62 * math.cos(strand + i * math.pi / 2 + 0.4)
-                    from_, to = -length / 2 + i * length / 8 - 0.1, -length / 2 + (i + 1) * length / 8 + 0.1
-                    if along_north:
-                        low_, high = (middle[0] + from_, middle[1] + a - 0.65, 1 + b - 0.65), (middle[0] + to, middle[1] + a + 0.65, 1 + b + 0.65)
-                    else:
-                        low_, high = (1 + b - 0.65, middle[1] + a - 0.65, middle[2] - to), (1 + b + 0.65, middle[1] + a + 0.65, middle[2] - from_)
-                    out.append(box(low_, high, "rail", cull=False, turn=turn, uv=[i * 2, strand and 8, i * 2 + 2, (strand and 8) + 2]))
-            for at in (4, 12):
-                up = start + climb * (at / 16 if along_north else 1 - at / 16)
-                out += baluster(*((at, 1) if along_north else (1, at)), low + 8, up)
-        if corner:
-            out.append(box((0, low + 8, 0), (2, foot + climb + 1.2, 2), "side", cull=False))
-            out.append(box((-0.25, low + 8, -0.25), (2.25, low + 9, 2.25), "tread", cull=False, uv=[0, 0, 3, 3]))
-            out.append(box((-0.25, foot + climb + 1.2, -0.25), (2.25, foot + climb + 2, 2.25), "tread", cull=False, uv=[0, 0, 3, 3]))
-            out.append(box((0.4, foot + climb + 2, 0.4), (1.6, foot + climb + 3, 1.6), "tread", cull=False, uv=[4, 0, 6, 2]))
+        middle = (1, foot + climb / 2, 8)
+        for strand in (0, math.pi):
+            for i in range(8):
+                # Two turns over a block, so that the next one takes over where this one ends
+                a, b = 0.62 * math.sin(strand + i * math.pi / 2 + 0.4), 0.62 * math.cos(strand + i * math.pi / 2 + 0.4)
+                from_, to = -length / 2 + i * length / 8 - 0.1, -length / 2 + (i + 1) * length / 8 + 0.1
+                out.append(box((1 + b - 0.65, middle[1] + a - 0.65, 8 - to), (1 + b + 0.65, middle[1] + a + 0.65, 8 - from_), "rail", cull=False,
+                               turn=(middle, "x", round(angle, 3)) if climb else None, uv=[i * 2, strand and 8, i * 2 + 2, (strand and 8) + 2]))
+        for z in (4, 12):
+            out += baluster(1, z, low + 8, foot + climb * (1 - z / 16))
+        return out
+
+    def post(low, climb):
+        """Where the railings of the west and of the north meet."""
+        top = low + 15 + 8 * climb
+        out = [box((0, low + 8, 0), (2, min(top + 1.2, 32), 2), "side", cull=False),
+               box((-0.25, low + 8, -0.25), (2.25, low + 9, 2.25), "tread", cull=False, uv=[0, 0, 3, 3])]
+        if top + 3 <= 32:
+            out.append(box((-0.25, top + 1.2, -0.25), (2.25, top + 2, 2.25), "tread", cull=False, uv=[0, 0, 3, 3]))
+            out.append(box((0.4, top + 2, 0.4), (1.6, top + 3, 1.6), "tread", cull=False, uv=[4, 0, 6, 2]))
         return out
 
     def baluster(x, z, low, high):
@@ -518,10 +516,55 @@ def spiral_stair():
                 for half, a, b in ((0.8, low, low + 0.8), (0.45, low + 0.8, high), (0.7, (low + high) / 2 - 0.4, (low + high) / 2 + 0.4))]
 
     textures = {part: "silverwood_spiral_stair_" + part for part in ("tread", "side", "rail")}
+    # Where a level railing meets one that climbs away from it, each takes half of the slope
+    rails = {"flat": (0, 0), "right": (0, 1), "left": (1, 0), "right_low": (0, 0.5), "right_high": (0.5, 1), "left_low": (0.5, 0), "left_high": (1, 0.5)}
+    posts = {"flat": 0, "half": 0.5, "high": 1}
+    parts = []
+    turns = {"west": 0, "north": 90, "east": 180, "south": 270}
+    sides = list(turns)
+    name = "silverwood_spiral_stair_"
+
+    def part(which, y, when):
+        apply = {"model": "witch_atelier:block/" + name + which}
+        parts.append({"when": when, "apply": dict(apply, y=y) if y else apply})
+
     for half, low in ("bottom", 0), ("top", 8):
-        model(f"silverwood_spiral_stair_{half}", textures, step(low) + rail(low, False), "tread")
-        model(f"silverwood_spiral_stair_corner_{half}", textures, step(low) + rail(low, True), "tread")
-        model(f"silverwood_spiral_stair_open_{half}", {k: v for k, v in textures.items() if k != "rail"}, step(low), "tread")
+        model(f"{name}open_{half}", {k: v for k, v in textures.items() if k != "rail"}, step(low), "tread")
+        for facing, y in ("north", 0), ("east", 90), ("south", 180), ("west", 270):
+            part("open_" + half, y, {"facing": facing, "half": half})
+        for kind, ends in rails.items():
+            model(f"{name}rail_{kind}_{half}", {"rail": textures["rail"]}, rail(low, *ends), "rail")
+        for kind, climb in posts.items():
+            model(f"{name}post_{kind}_{half}", {k: v for k, v in textures.items() if k != "rail"}, post(low, climb), "tread")
+        for i, side in enumerate(sides):
+            y, right, across, left = turns[side], *(sides[(i + n) % 4] for n in (1, 2, 3))
+            for kind, whens in {
+                "right_high": [{side: "right", left: "flat"}],
+                "right": [{side: "right", left: "none|left|right"}],
+                "left_high": [{side: "left", right: "flat", across: "none|flat|left"}],
+                "left": [{side: "left", right: "none|left|right"}, {side: "left", right: "flat", across: "right"}],
+                "right_low": [{side: "flat", right: "right"}],
+                "left_low": [{side: "flat", left: "left", right: "none|flat|left"}],
+                "flat": [{side: "flat", left: "none|flat|right", right: "none|flat|left"}],
+            }.items():
+                for when in whens:
+                    part(f"rail_{kind}_{half}", y, {"half": half, **when})
+            for kind, whens in {
+                "high": [{side: "right", right: "flat|left|right"}, {side: "flat|left", right: "left"}],
+                "half": [{side: "flat", right: "right"}, {side: "left", right: "flat", across: "none|flat|left"}],
+                "flat": [{side: "flat", right: "flat"}, {side: "left", right: "right"}, {side: "left", right: "flat", across: "right"}],
+            }.items():
+                for when in whens:
+                    part(f"post_{kind}_{half}", y, {"half": half, **when})
+    rows = ",\n".join("    " + json.dumps(row) for row in parts)
+    (ASSETS / "blockstates/silverwood_spiral_stair.json").write_text('{\n  "multipart": [\n' + rows + "\n  ]\n}\n")
+
+    # In the hand: a length of it, in the middle
+    held = rail(0, 0, 0)
+    for element in held:
+        for at in element["from"], element["to"]:
+            at[0], at[1] = round(at[0] + 7, 3), round(at[1] - 4, 3)
+    model("../item/silverwood_railing", {"rail": textures["rail"]}, held, "rail")
 
 
 vial_rack()

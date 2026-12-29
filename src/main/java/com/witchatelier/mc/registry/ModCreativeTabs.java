@@ -31,6 +31,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.MARKET_SPICE_CRATE.get());
                         output.accept(ModItems.DRIED_HERB_BUNDLE.get());
                         output.accept(ModItems.SILVERWOOD_SPIRAL_STAIR.get());
+                        output.accept(ModItems.SILVERWOOD_RAILING.get());
                         output.accept(ModItems.MAGE_HAT.get());
                         output.accept(ModItems.MAGE_ROBE.get());
                         output.accept(ModItems.MAGE_LEGGINGS.get());

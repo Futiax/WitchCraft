@@ -1,0 +1,282 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "witch_atelier:block/silverwood_spiral_stair_tread",
+    "tread": "witch_atelier:block/silverwood_spiral_stair_tread",
+    "side": "witch_atelier:block/silverwood_spiral_stair_side"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        16,
+        0
+      ],
+      "to": [
+        2,
+        28.2,
+        2
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            14,
+            -12.2,
+            16,
+            0
+          ],
+          "texture": "#side"
+        },
+        "south": {
+          "uv": [
+            0,
+            -12.2,
+            2,
+            0
+          ],
+          "texture": "#side"
+        },
+        "west": {
+          "uv": [
+            0,
+            -12.2,
+            2,
+            0
+          ],
+          "texture": "#side"
+        },
+        "east": {
+          "uv": [
+            14,
+            -12.2,
+            16,
+            0
+          ],
+          "texture": "#side"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "texture": "#side"
+        },
+        "down": {
+          "uv": [
+            0,
+            14,
+            2,
+            16
+          ],
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.25,
+        16,
+        -0.25
+      ],
+      "to": [
+        2.25,
+        17,
+        2.25
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#tread"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#tread"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#tread"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#tread"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#tread"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#tread"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.25,
+        28.2,
+        -0.25
+      ],
+      "to": [
+        2.25,
+        29.0,
+        2.25
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#tread"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#tread"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#tread"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#tread"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#tread"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "texture": "#tread"
+        }
+      }
+    },
+    {
+      "from": [
+        0.4,
+        29.0,
+        0.4
+      ],
+      "to": [
+        1.6,
+        30.0,
+        1.6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            0,
+            6,
+            2
+          ],
+          "texture": "#tread"
+        },
+        "south": {
+          "uv": [
+            4,
+            0,
+            6,
+            2
+          ],
+          "texture": "#tread"
+        },
+        "west": {
+          "uv": [
+            4,
+            0,
+            6,
+            2
+          ],
+          "texture": "#tread"
+        },
+        "east": {
+          "uv": [
+            4,
+            0,
+            6,
+            2
+          ],
+          "texture": "#tread"
+        },
+        "up": {
+          "uv": [
+            4,
+            0,
+            6,
+            2
+          ],
+          "texture": "#tread"
+        },
+        "down": {
+          "uv": [
+            4,
+            0,
+            6,
+            2
+          ],
+          "texture": "#tread"
+        }
+      }
+    }
+  ]
+}

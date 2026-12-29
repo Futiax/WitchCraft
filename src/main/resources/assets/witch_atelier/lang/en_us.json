@@ -16,6 +16,8 @@
   "block.witch_atelier.market_spice_crate": "Carn Market Spice Crate",
   "block.witch_atelier.dried_herb_bundle": "Dried Herb Bundle",
   "block.witch_atelier.silverwood_spiral_stair": "Silverwood Spiral Staircase",
+  "item.witch_atelier.silverwood_railing": "Silverwood Railing",
+  "item.witch_atelier.silverwood_railing.lore": "Right-click a side of a silverwood step. Sneak with an empty hand to take it back.",
   "block.witch_atelier.azuremoon_flower": "Azuremoon Flower",
   "block.witch_atelier.diadem_herb": "Diadem Herb",
   "block.witch_atelier.guard_briar": "Guard Briar",

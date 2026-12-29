@@ -1,5 +1,8 @@
 package com.witchatelier.mc.registry;
 
+import java.util.List;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.network.chat.Component;
 import com.witchatelier.mc.WitchAtelierMod;
 import com.witchatelier.mc.item.CodexItem;
 import com.witchatelier.mc.item.MagicInkItem;
@@ -48,6 +51,10 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> MARKET_SPICE_CRATE = ITEMS.registerSimpleBlockItem(ModBlocks.MARKET_SPICE_CRATE);
     public static final DeferredItem<BlockItem> DRIED_HERB_BUNDLE = ITEMS.registerSimpleBlockItem(ModBlocks.DRIED_HERB_BUNDLE);
     public static final DeferredItem<BlockItem> SILVERWOOD_SPIRAL_STAIR = ITEMS.registerSimpleBlockItem(ModBlocks.SILVERWOOD_SPIRAL_STAIR);
+    /** Goes on a side of these steps. */
+    public static final DeferredItem<Item> SILVERWOOD_RAILING = ITEMS.registerItem("silverwood_railing", Item::new,
+            props -> props.component(DataComponents.LORE, new ItemLore(List.of(Component.translatable("item.witch_atelier.silverwood_railing.lore")
+                    .withStyle(style -> style.withColor(ChatFormatting.GRAY).withItalic(false))))));
     public static final DeferredItem<BlockItem> SPELL_DETECTOR = ITEMS.registerSimpleBlockItem(ModBlocks.SPELL_DETECTOR);
 
     // Rare Witch Hat Atelier Plants (placeable; culinary & medicinal varieties are also edible!)

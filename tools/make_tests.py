@@ -493,8 +493,10 @@ def attire():
     corners = {3: (-2, -2, "north"), 7: (2, -2, "east")}
     path = around[:3] + [corners[3]] + around[3:6] + [corners[7]] + around[6:]
     for step, (x, z, facing) in enumerate(path):
-        shape = "corner" if step in corners else "open" if step in (0, len(path) - 1) else "straight"
-        stand.block(8 + x, 1 + step // 2, 12 + z, "witch_atelier:silverwood_spiral_stair[facing=%s,half=%s,shape=%s]" % (facing, "top" if step % 2 else "bottom", shape))
+        # The railing is on the outside, on the left of who climbs, and ahead too where the stairs turn
+        outside = {"north": "west", "east": "north", "south": "east"}[facing]
+        rails = "" if step in (0, len(path) - 1) else ",%s=flat,%s=right" % (outside, facing) if step in corners else ",%s=right" % outside
+        stand.block(8 + x, 1 + step // 2, 12 + z, "witch_atelier:silverwood_spiral_stair[facing=%s,half=%s%s]" % (facing, "top" if step % 2 else "bottom", rails))
 
 
 def by(kind, place, reach, more=""):

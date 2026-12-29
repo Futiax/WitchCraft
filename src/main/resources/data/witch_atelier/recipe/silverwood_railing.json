@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "minecraft:dark_oak_fence",
+    "witch_atelier:silverwood_planks"
+  ],
+  "result": {
+    "id": "witch_atelier:silverwood_railing",
+    "count": 4
+  }
+}

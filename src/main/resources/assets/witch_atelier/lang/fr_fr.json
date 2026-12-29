@@ -16,6 +16,8 @@
   "block.witch_atelier.market_spice_crate": "Caisse d'épices de Carn",
   "block.witch_atelier.dried_herb_bundle": "Bouquet d'herbes séchées",
   "block.witch_atelier.silverwood_spiral_stair": "Escalier en colimaçon d'Arbre d'Argent",
+  "item.witch_atelier.silverwood_railing": "Rambarde d'Arbre d'Argent",
+  "item.witch_atelier.silverwood_railing.lore": "Clic droit sur un côté d'une marche d'arbre d'argent. Accroupi, main vide : la reprendre.",
   "block.witch_atelier.azuremoon_flower": "Fleur de Lune Azuree",
   "block.witch_atelier.diadem_herb": "Herbe Diademe",
   "block.witch_atelier.guard_briar": "Ronce de Garde",

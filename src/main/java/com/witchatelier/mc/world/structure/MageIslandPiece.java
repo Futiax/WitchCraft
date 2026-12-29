@@ -23,7 +23,6 @@ import com.witchatelier.mc.block.MarketSpiceCrateBlock;
 import com.witchatelier.mc.block.PenDisplayRackBlock;
 import com.witchatelier.mc.block.SilverwoodBranchBlock;
 import com.witchatelier.mc.block.SilverwoodSpiralStairBlock;
-import com.witchatelier.mc.block.SilverwoodSpiralStairBlock.SpiralShape;
 import com.witchatelier.mc.item.SymbolTomeItem;
 import com.witchatelier.mc.registry.ModBlocks;
 import com.witchatelier.mc.registry.ModEntities;
@@ -1554,12 +1553,13 @@ public final class MageIslandPiece extends StructurePiece {
             Half half = (step & 1) == 0 ? Half.BOTTOM : Half.TOP;
             boolean isCorner = (ringIdx == 1 || ringIdx == 5 || ringIdx == 9 || ringIdx == 13);
             boolean isEntryOrLanding = (step == 0 || step == 9 || step == 19);
-            SpiralShape shape = isEntryOrLanding ? SpiralShape.OPEN : (isCorner ? SpiralShape.CORNER : SpiralShape.STRAIGHT);
-            setIfInside(level, chunkBox, pos.set(sx, sy, sz),
-                    ModBlocks.SILVERWOOD_SPIRAL_STAIR.get().defaultBlockState()
-                            .setValue(SilverwoodSpiralStairBlock.FACING, spiralFacing[ringIdx])
-                            .setValue(SilverwoodSpiralStairBlock.HALF, half)
-                            .setValue(SilverwoodSpiralStairBlock.SHAPE, shape));
+            BlockState bare = ModBlocks.SILVERWOOD_SPIRAL_STAIR.get().defaultBlockState()
+                    .setValue(SilverwoodSpiralStairBlock.FACING, spiralFacing[ringIdx])
+                    .setValue(SilverwoodSpiralStairBlock.HALF, half);
+            BlockState railed = !isEntryOrLanding ? SilverwoodSpiralStairBlock.climbing(bare, isCorner)
+                    // Out to the south from the first landing, to the north from the last one: nobody falls off its east side
+                    : step > 0 ? bare.setValue(SilverwoodSpiralStairBlock.RAILINGS.get(Direction.EAST), SilverwoodSpiralStairBlock.Railing.FLAT) : bare;
+            setIfInside(level, chunkBox, pos.set(sx, sy, sz), railed);
             // Generous 3-block headroom above every spiral step
             for (int clear = 1; clear <= 3; clear++) {
                 if (baseY + 1 + (step / 2) + clear < wallTopY) {
@@ -1586,7 +1586,8 @@ public final class MageIslandPiece extends StructurePiece {
                         continue;
                     }
                     // Keep the landing exit wide open (2-block opening beside exitCell)
-                    if (Math.abs(rp[0] - (tx + exitCell[0])) <= 1 && Math.abs(rp[1] - (tz + exitCell[1])) <= 1) {
+                    boolean besideRailing = deckIdx == 0 && rp[0] == tx + 3 && rp[1] < tz + 3;
+                    if (!besideRailing && Math.abs(rp[0] - (tx + exitCell[0])) <= 1 && Math.abs(rp[1] - (tz + exitCell[1])) <= 1) {
                         continue;
                     }
                     setIfInside(level, chunkBox, pos.set(rp[0], railY, rp[1]), Blocks.DARK_OAK_FENCE.defaultBlockState());
