@@ -2,7 +2,7 @@
 
 Reference document gathering the vision, the rules of magic adapted to Minecraft, the inventory of the inspiration base (`inspiration/`), and the roadmap by milestone.
 
-Status on 29 December 2026: version **0.2.54**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
+Status on 29 December 2026: version **0.2.55**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
 
 ---
 

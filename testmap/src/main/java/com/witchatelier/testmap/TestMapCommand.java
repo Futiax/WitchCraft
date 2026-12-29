@@ -9,8 +9,10 @@ import com.witchatelier.mc.WitchAtelierMod;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
@@ -74,6 +76,8 @@ public final class TestMapCommand {
     private static final double FRONT = 6.0;
     /** From the ground of a stand to the lamp of its measures, if it has any. */
     static final Vec3i LAMP = new Vec3i(15, 2, 1 - CONSOLE);
+    /** From the corner of a test to what powers its commands once it runs. */
+    private static final Vec3i BEGUN = new Vec3i(4, 2, 0);
     /** Blocks that /atelier count looks at, at most. */
     private static final int MOST_COUNTED = 32768;
     /** The tower: floors of 5 x 5 chunks, high enough over the ground for the manual stands to come first in {@link #places}. */
@@ -108,12 +112,14 @@ public final class TestMapCommand {
     private static final List<Stand> STANDS = stands();
     /** Stands that /atelier measure has yet to run, and those it runs now. */
     private static final Queue<BlockPos> TO_MEASURE = new ArrayDeque<>();
-    private static final Set<BlockPos> MEASURING = new HashSet<>();
+    private static final Map<BlockPos, Long> MEASURING = new HashMap<>();
     /** Those whose chunks stay loaded until all is over: nobody moves for a while in a chunk that a neighbor let go of. */
     private static final Set<BlockPos> KEPT = new HashSet<>();
     private static final int AT_ONCE = 10;
     /** For a stand to be laid out and to begin, in ticks. */
     private static final int LONGEST_START = 200;
+    /** For one to answer, in ticks: more than any of them asks for. */
+    private static final int LONGEST_RUN = 3000;
     private static @Nullable ServerLevel measuredIn;
     private static final List<BlockPos> MEASURED = new ArrayList<>();
     /** The last one that was run. */
@@ -190,10 +196,19 @@ public final class TestMapCommand {
             return;
         }
         ServerLevel level = measuredIn;
-        MEASURING.removeIf(place -> !(level.getBlockEntity(place) instanceof TestInstanceBlockEntity stand) || TestVerdicts.isJudged(level, stand));
+        MEASURING.entrySet().removeIf(running -> {
+            if (!(level.getBlockEntity(running.getKey()) instanceof TestInstanceBlockEntity stand) || TestVerdicts.isJudged(level, stand)) {
+                return true;
+            }
+            if (level.getGameTime() < running.getValue() + LONGEST_RUN) {
+                return false;
+            }
+            stand.setErrorMessage(Component.literal("No answer"));
+            return true;
+        });
         // A test that ends lets go of its chunks, even those of its neighbors
         KEPT.forEach(place -> keepLoaded(level, place, true));
-        boolean started = starting == null || level.getGameTime() > startedAt + LONGEST_START || TestVerdicts.isRunningTest(level, starting)
+        boolean started = starting == null || level.getGameTime() > startedAt + LONGEST_START || hasBegun(level, starting)
                 || level.getBlockState(starting.offset(0, 1, CONSOLE + 1).offset(LAMP)).is(Blocks.CONCRETE.lightBlue());
         if (!started || MEASURING.size() >= AT_ONCE) {
             return;
@@ -208,10 +223,36 @@ public final class TestMapCommand {
                 TestVerdicts.sumUp(level, MEASURED);
             }
         } else if (level.getBlockEntity(starting) instanceof TestInstanceBlockEntity stand) {
+            if (!TestVerdicts.isStand(stand)) {
+                // As its last run left it
+                level.setBlockAndUpdate(stand.getStructurePos().offset(BEGUN), Blocks.AIR.defaultBlockState());
+            }
             stand.runTest(message -> { });
-            MEASURING.add(starting);
+            MEASURING.put(starting, startedAt);
             KEPT.add(starting);
         }
+    }
+
+    /** The game only watches the last test that was started: the others have their verdict from here. */
+    static void answer(ServerLevel level, BlockPos testBlock, boolean right, String message) {
+        if (level != measuredIn) {
+            return;
+        }
+        for (BlockPos place : MEASURING.keySet()) {
+            if (level.getBlockEntity(place) instanceof TestInstanceBlockEntity test && !TestVerdicts.isStand(test) && test.getStructureBoundingBox().isInside(testBlock) && !TestVerdicts.isJudged(level, test)) {
+                if (right) {
+                    test.setSuccess();
+                } else {
+                    test.setErrorMessage(Component.literal(message));
+                }
+            }
+        }
+    }
+
+    /** Whether a test that is no stand set its commands off: its status says so too early. */
+    private static boolean hasBegun(ServerLevel level, BlockPos place) {
+        return level.getBlockEntity(place) instanceof TestInstanceBlockEntity test && !TestVerdicts.isStand(test)
+                && level.getBlockState(test.getStructurePos().offset(BEGUN)).is(Blocks.REDSTONE_BLOCK);
     }
 
     /** Whether a test of the mod gives its verdict without anyone. */

@@ -87,6 +87,7 @@ public final class TestVerdicts {
         }
         TestInstanceBlockEntity stand = standOf(level, button.getBlockPos());
         if (stand == null) {
+            TestMapCommand.answer(level, button.getBlockPos(), right, button.getMessage());
             return;
         }
         TestInstanceBlockEntity.Status status = status(level, stand);
@@ -254,11 +255,6 @@ public final class TestVerdicts {
     static boolean isStand(TestInstanceBlockEntity instance) {
         return instance.test().map(ResourceKey::identifier)
                 .filter(test -> test.getNamespace().equals(WitchAtelierMod.MOD_ID) && test.getPath().startsWith(TestMapCommand.STAND)).isPresent();
-    }
-
-    /** Whether a test that is no stand has begun: those have a lamp to tell. */
-    static boolean isRunningTest(ServerLevel level, BlockPos place) {
-        return level.getBlockEntity(place) instanceof TestInstanceBlockEntity test && !isStand(test) && status(level, test) != TestInstanceBlockEntity.Status.CLEARED;
     }
 
     /** Tells how many of these tests pass, and which ones do not. */
