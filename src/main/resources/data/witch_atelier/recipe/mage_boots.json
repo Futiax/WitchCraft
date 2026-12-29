@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "w w",
+    "l l"
+  ],
+  "key": {
+    "w": "#minecraft:wool",
+    "l": "minecraft:leather"
+  },
+  "result": {
+    "id": "witch_atelier:mage_boots"
+  }
+}

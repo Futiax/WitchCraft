@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "f  ",
+    "pp ",
+    "ppp"
+  ],
+  "key": {
+    "p": "witch_atelier:silverwood_planks",
+    "f": "minecraft:dark_oak_fence"
+  },
+  "result": {
+    "id": "witch_atelier:silverwood_spiral_stair",
+    "count": 4
+  }
+}

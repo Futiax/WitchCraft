@@ -22,6 +22,8 @@ import com.witchatelier.mc.block.InkwellBlock;
 import com.witchatelier.mc.block.MarketSpiceCrateBlock;
 import com.witchatelier.mc.block.PenDisplayRackBlock;
 import com.witchatelier.mc.block.SilverwoodBranchBlock;
+import com.witchatelier.mc.block.SilverwoodSpiralStairBlock;
+import com.witchatelier.mc.block.SilverwoodSpiralStairBlock.SpiralShape;
 import com.witchatelier.mc.item.SymbolTomeItem;
 import com.witchatelier.mc.registry.ModBlocks;
 import com.witchatelier.mc.registry.ModEntities;
@@ -1529,21 +1531,35 @@ public final class MageIslandPiece extends StructurePiece {
         setIfInside(level, chunkBox, pos.set(tx + 1, baseY + 14, tz + 2), ModBlocks.SILVERWOOD_BRANCH_YOUNG.get().defaultBlockState().setValue(SilverwoodBranchBlock.FACING, Direction.DOWN));
 
         // =========================================================================
-        // 5. TRUE TIGHT SPIRAL STAIRCASE WRAPPING AROUND THE SILVERWOOD TRUNK (Carn/v1 00:03, 00:16)
+        // 5. CUSTOM SPIRAL STAIRCASE WRAPPING AROUND THE SILVERWOOD TRUNK (Carn/v1 00:03, 00:16)
         // =========================================================================
         int[][] spiralRing = {
                 {-2, -1}, {-2, -2}, {-1, -2}, {0, -2}, {1, -2}, {2, -2}, {2, -1}, {2, 0},
                 {2, 1}, {2, 2}, {1, 2}, {0, 2}, {-1, 2}, {-2, 2}, {-2, 1}, {-2, 0}
         };
-        // 20 smooth half-block slab steps climb 10 full blocks cleanly (Floor 1 -> Floor 2 -> Mansard Attic Floor 3)
+        Direction[] spiralFacing = {
+                Direction.NORTH, Direction.NORTH, Direction.EAST, Direction.EAST,
+                Direction.EAST, Direction.EAST, Direction.SOUTH, Direction.SOUTH,
+                Direction.SOUTH, Direction.SOUTH, Direction.WEST, Direction.WEST,
+                Direction.WEST, Direction.WEST, Direction.NORTH, Direction.NORTH
+        };
+        // 20 smooth custom spiral steps with outer turned railings climb 10 full blocks cleanly
+        // (Floor 1 -> Floor 2 -> Mansard Attic Floor 3)
         for (int step = 0; step < floorH * 4; step++) {
-            int[] cell = spiralRing[step % spiralRing.length];
+            int ringIdx = step % spiralRing.length;
+            int[] cell = spiralRing[ringIdx];
             int sx = tx + cell[0];
             int sy = baseY + 1 + (step / 2);
             int sz = tz + cell[1];
-            SlabType half = (step & 1) == 0 ? SlabType.BOTTOM : SlabType.TOP;
+            Half half = (step & 1) == 0 ? Half.BOTTOM : Half.TOP;
+            boolean isCorner = (ringIdx == 1 || ringIdx == 5 || ringIdx == 9 || ringIdx == 13);
+            boolean isEntryOrLanding = (step == 0 || step == 9 || step == 19);
+            SpiralShape shape = isEntryOrLanding ? SpiralShape.OPEN : (isCorner ? SpiralShape.CORNER : SpiralShape.STRAIGHT);
             setIfInside(level, chunkBox, pos.set(sx, sy, sz),
-                    Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, half));
+                    ModBlocks.SILVERWOOD_SPIRAL_STAIR.get().defaultBlockState()
+                            .setValue(SilverwoodSpiralStairBlock.FACING, spiralFacing[ringIdx])
+                            .setValue(SilverwoodSpiralStairBlock.HALF, half)
+                            .setValue(SilverwoodSpiralStairBlock.SHAPE, shape));
             // Generous 3-block headroom above every spiral step
             for (int clear = 1; clear <= 3; clear++) {
                 if (baseY + 1 + (step / 2) + clear < wallTopY) {
@@ -1551,12 +1567,12 @@ public final class MageIslandPiece extends StructurePiece {
                 }
             }
         }
-        // Iconic gnarled Silverwood branch reaching above the foot of the spiral staircase with a pendant lamp (Carn/v1 00:03!)
-        int branchDir = eastDoor ? -1 : 1;
-        setIfInside(level, chunkBox, pos.set(tx + branchDir, baseY + 4, tz - 1), logX);
-        setIfInside(level, chunkBox, pos.set(tx + branchDir * 2, baseY + 4, tz - 2), logX);
-        setIfAir(level, chunkBox, pos.set(tx + branchDir * 3, baseY + 4, tz - 2), logX);
-        setIfAir(level, chunkBox, pos.set(tx + branchDir * 3, baseY + 3, tz - 2),
+        // Iconic gnarled Silverwood branch reaching above the low foot of the spiral staircase with a pendant lamp (Carn/v1 00:03!)
+        // Placed on the west/low side of the ring (step 1 is at baseY+1, giving 3 full blocks of headroom underneath).
+        setIfInside(level, chunkBox, pos.set(tx - 1, baseY + 4, tz - 1), logX);
+        setIfInside(level, chunkBox, pos.set(tx - 2, baseY + 4, tz - 2), logX);
+        setIfAir(level, chunkBox, pos.set(tx - 3, baseY + 4, tz - 2), logX);
+        setIfAir(level, chunkBox, pos.set(tx - 3, baseY + 3, tz - 2),
                 ModBlocks.ATELIER_PENDANT_LAMP.get().defaultBlockState());
         // Protective dark-oak railings around the compact 5x5 tree stairwell on Floor 2 & Floor 3 (with entry openings!)
         for (int deckIdx = 0; deckIdx < 2; deckIdx++) {
@@ -1630,24 +1646,29 @@ public final class MageIslandPiece extends StructurePiece {
         setIfInside(level, chunkBox, pos.set(cabWallX, baseY + 2, cz), InteriorBlocks.of(Part.POT_PLANT, cabFacing, cz));
 
         // North & South wall-mounted Silverwood pen display racks & gridded vial racks (Carn/v1 00:10, 00:67!)
+        int stairX = eastDoor ? (x1 - 2) : (x0 + 2);
+        int railX = eastDoor ? (x1 - 3) : (x0 + 3);
         for (int wx = x0 + 3; wx <= x1 - 3; wx++) {
             if (Math.abs(wx - cx) <= 1) {
                 continue;
             }
-            setIfInside(level, chunkBox, pos.set(wx, baseY + 1, z0 + 1), darkBarrel);
-            if ((wx & 1) == 0) {
-                setIfInside(level, chunkBox, pos.set(wx, baseY + 2, z0 + 1),
-                        ModBlocks.APOTHECARY_VIAL_RACK.get().defaultBlockState()
-                                .setValue(ApothecaryVialRackBlock.FACING, Direction.SOUTH)
-                                .setValue(ApothecaryVialRackBlock.FILLED, 3 + (wx % 2)));
-            } else {
-                setIfInside(level, chunkBox, pos.set(wx, baseY + 2, z0 + 1),
+            // Keep the top entrance to the basement stairwell completely clear of barrels/racks
+            if (wx != railX && wx != stairX) {
+                setIfInside(level, chunkBox, pos.set(wx, baseY + 1, z0 + 1), darkBarrel);
+                if ((wx & 1) == 0) {
+                    setIfInside(level, chunkBox, pos.set(wx, baseY + 2, z0 + 1),
+                            ModBlocks.APOTHECARY_VIAL_RACK.get().defaultBlockState()
+                                    .setValue(ApothecaryVialRackBlock.FACING, Direction.SOUTH)
+                                    .setValue(ApothecaryVialRackBlock.FILLED, 3 + (wx % 2)));
+                } else {
+                    setIfInside(level, chunkBox, pos.set(wx, baseY + 2, z0 + 1),
+                            ModBlocks.PEN_DISPLAY_RACK.get().defaultBlockState()
+                                    .setValue(PenDisplayRackBlock.FACING, Direction.SOUTH));
+                }
+                setIfInside(level, chunkBox, pos.set(wx, baseY + 3, z0 + 1),
                         ModBlocks.PEN_DISPLAY_RACK.get().defaultBlockState()
                                 .setValue(PenDisplayRackBlock.FACING, Direction.SOUTH));
             }
-            setIfInside(level, chunkBox, pos.set(wx, baseY + 3, z0 + 1),
-                    ModBlocks.PEN_DISPLAY_RACK.get().defaultBlockState()
-                            .setValue(PenDisplayRackBlock.FACING, Direction.SOUTH));
             if (Math.abs(wx - tx) > 2) {
                 setIfInside(level, chunkBox, pos.set(wx, baseY + 1, z1 - 1), darkBarrel);
                 setIfInside(level, chunkBox, pos.set(wx, baseY + 2, z1 - 1),
@@ -1687,8 +1708,17 @@ public final class MageIslandPiece extends StructurePiece {
         // =========================================================================
         // 7. STAIRCASE DOWN INTO THE BASEMENT STORAGE VAULT (Opposite the Apothecary Counter)
         // =========================================================================
-        int stairX = eastDoor ? (x1 - 2) : (x0 + 2);
-        int railX = eastDoor ? (x1 - 3) : (x0 + 3);
+        // Mirror ALL basement X coordinates cleanly with eastDoor so the stairs (d=2) ALWAYS
+        // descend inside the enclosed stairwell (d=1..3), separated by the arched partition
+        // wall (d=4) from the main cellar archive room (d=5..13).
+        java.util.function.IntUnaryOperator bx = d -> eastDoor ? (x1 - d) : (x0 + d);
+        Direction vaultInward = eastDoor ? Direction.EAST : Direction.WEST;
+
+        // Clear unobstructed ground-floor landing at the top of the stairs (z0 + 1)
+        for (int clearY = baseY + 1; clearY <= baseY + 3; clearY++) {
+            setIfInside(level, chunkBox, pos.set(stairX, clearY, z0 + 1), Blocks.AIR.defaultBlockState());
+            setIfInside(level, chunkBox, pos.set(railX, clearY, z0 + 1), Blocks.AIR.defaultBlockState());
+        }
         for (int step = 0; step < 6; step++) {
             int wz = z0 + 2 + step;
             int stepY = baseY - step;
@@ -1708,8 +1738,9 @@ public final class MageIslandPiece extends StructurePiece {
         }
 
         // =========================================================================
-        // 8. BASEMENT ARCHIVE & STORAGE VAULT FURNISHING
+        // 8. BASEMENT ARCHIVE & STORAGE VAULT FURNISHING (Fully mirrored with eastDoor)
         // =========================================================================
+        int partitionX = bx.applyAsInt(4);
         for (int wz = z0 + 1; wz <= z1 - 1; wz++) {
             for (int y = basementFloorY + 1; y <= baseY - 1; y++) {
                 int relY = y - basementFloorY;
@@ -1717,16 +1748,18 @@ public final class MageIslandPiece extends StructurePiece {
                         || (wz == cz && relY == 4);
                 boolean inStairClear = (wz >= z0 + 6 && wz <= z0 + 9 && relY <= 3);
                 if (inArchOpening || inStairClear) {
-                    setIfInside(level, chunkBox, pos.set(x0 + 4, y, wz), Blocks.AIR.defaultBlockState());
+                    setIfInside(level, chunkBox, pos.set(partitionX, y, wz), Blocks.AIR.defaultBlockState());
                 } else if (Math.abs(wz - cz) == 2 || relY == 4) {
-                    setIfInside(level, chunkBox, pos.set(x0 + 4, y, wz), Blocks.STONE_BRICKS.defaultBlockState());
+                    setIfInside(level, chunkBox, pos.set(partitionX, y, wz), Blocks.STONE_BRICKS.defaultBlockState());
                 } else {
-                    setIfInside(level, chunkBox, pos.set(x0 + 4, y, wz), tealPlaster);
+                    setIfInside(level, chunkBox, pos.set(partitionX, y, wz), tealPlaster);
                 }
             }
         }
 
-        for (int wx = x0 + 5; wx <= x1 - 2; wx++) {
+        // South wall archive bookshelves (d = 5..12) + library ladder (d = 9)
+        for (int d = 5; d <= 12; d++) {
+            int wx = bx.applyAsInt(d);
             for (int y = basementFloorY + 1; y <= baseY - 2; y++) {
                 if ((wx + y) % 3 == 0) {
                     placeBookShelf(level, chunkBox, pos.set(wx, y, z1 - 1), stockedShelf(Direction.NORTH, hash(wx, y)), 0.0F, random);
@@ -1735,12 +1768,15 @@ public final class MageIslandPiece extends StructurePiece {
                 }
             }
         }
+        int ladderX = bx.applyAsInt(9);
         for (int y = basementFloorY + 1; y <= baseY - 2; y++) {
-            setIfInside(level, chunkBox, pos.set(cx + 2, y, z1 - 2),
+            setIfInside(level, chunkBox, pos.set(ladderX, y, z1 - 2),
                     Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.NORTH));
         }
 
-        for (int wx = x0 + 5; wx <= x0 + 7; wx++) {
+        // North wall sandstone botanical display alcove (d = 5..7)
+        for (int d = 5; d <= 7; d++) {
+            int wx = bx.applyAsInt(d);
             for (int y = basementFloorY + 1; y <= basementFloorY + 2; y++) {
                 setIfInside(level, chunkBox, pos.set(wx, y, z0 + 1), Blocks.CHISELED_SANDSTONE.defaultBlockState());
                 setIfInside(level, chunkBox, pos.set(wx, y, z0 + 2), Blocks.BIRCH_TRAPDOOR.defaultBlockState()
@@ -1749,10 +1785,11 @@ public final class MageIslandPiece extends StructurePiece {
             }
             setIfInside(level, chunkBox, pos.set(wx, basementFloorY + 3, z0 + 1), Blocks.MOSS_BLOCK.defaultBlockState());
         }
-        setIfInside(level, chunkBox, pos.set(x0 + 5, basementFloorY + 4, z0 + 1), ModBlocks.MILLFLOWER.get().defaultBlockState());
-        setIfInside(level, chunkBox, pos.set(x0 + 6, basementFloorY + 4, z0 + 1), ModBlocks.AZUREMOON_FLOWER.get().defaultBlockState());
-        setIfInside(level, chunkBox, pos.set(x0 + 7, basementFloorY + 4, z0 + 1), ModBlocks.DIADEM_HERB.get().defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(bx.applyAsInt(5), basementFloorY + 4, z0 + 1), ModBlocks.MILLFLOWER.get().defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(bx.applyAsInt(6), basementFloorY + 4, z0 + 1), ModBlocks.AZUREMOON_FLOWER.get().defaultBlockState());
+        setIfInside(level, chunkBox, pos.set(bx.applyAsInt(7), basementFloorY + 4, z0 + 1), ModBlocks.DIADEM_HERB.get().defaultBlockState());
 
+        // North wall apothecary pigment jars & vial racks (d = 8..12)
         Block[] pastelJars = {
                 Blocks.DYED_CANDLE.pink(),
                 Blocks.DYED_CANDLE.purple(),
@@ -1761,36 +1798,40 @@ public final class MageIslandPiece extends StructurePiece {
                 Blocks.DYED_CANDLE.yellow(),
                 Blocks.DYED_CANDLE.magenta()
         };
-        for (int wx = x0 + 8; wx <= x1 - 2; wx++) {
+        for (int d = 8; d <= 12; d++) {
+            int wx = bx.applyAsInt(d);
             setIfInside(level, chunkBox, pos.set(wx, basementFloorY + 1, z0 + 1), darkBarrel);
             setIfInside(level, chunkBox, pos.set(wx, basementFloorY + 2, z0 + 1),
-                    ModCompatPalette.apothecaryJar(wx, candleCluster(pastelJars[(wx - x0) % pastelJars.length], 4)));
+                    ModCompatPalette.apothecaryJar(wx, candleCluster(pastelJars[d % pastelJars.length], 4)));
             setIfInside(level, chunkBox, pos.set(wx, basementFloorY + 3, z0 + 1),
                     ModBlocks.APOTHECARY_VIAL_RACK.get().defaultBlockState()
                             .setValue(ApothecaryVialRackBlock.FACING, Direction.SOUTH)
-                            .setValue(ApothecaryVialRackBlock.FILLED, 3 + (wx & 1)));
+                            .setValue(ApothecaryVialRackBlock.FILLED, 3 + (d & 1)));
         }
 
+        // Far vault wall shelves (d = 13) & loot chests + archive desk (d = 12)
+        int vaultWallX = bx.applyAsInt(13);
+        int vaultChestX = bx.applyAsInt(12);
         for (int wz = z0 + 2; wz <= z1 - 2; wz++) {
-            setIfInside(level, chunkBox, pos.set(x1 - 1, basementFloorY + 1, wz), darkBarrel);
+            setIfInside(level, chunkBox, pos.set(vaultWallX, basementFloorY + 1, wz), darkBarrel);
             if ((wz & 1) == 0) {
-                setIfInside(level, chunkBox, pos.set(x1 - 1, basementFloorY + 2, wz),
+                setIfInside(level, chunkBox, pos.set(vaultWallX, basementFloorY + 2, wz),
                         ModBlocks.APOTHECARY_VIAL_RACK.get().defaultBlockState()
-                                .setValue(ApothecaryVialRackBlock.FACING, Direction.WEST)
+                                .setValue(ApothecaryVialRackBlock.FACING, vaultInward)
                                 .setValue(ApothecaryVialRackBlock.FILLED, 4));
             } else {
-                placeBookShelf(level, chunkBox, pos.set(x1 - 1, basementFloorY + 2, wz), stockedShelf(Direction.WEST, hash(x1 - 1, wz)), 0.0F, random);
+                placeBookShelf(level, chunkBox, pos.set(vaultWallX, basementFloorY + 2, wz), stockedShelf(vaultInward, hash(vaultWallX, wz)), 0.0F, random);
             }
-            setIfInside(level, chunkBox, pos.set(x1 - 1, basementFloorY + 3, wz), Blocks.BOOKSHELF.defaultBlockState());
+            setIfInside(level, chunkBox, pos.set(vaultWallX, basementFloorY + 3, wz), Blocks.BOOKSHELF.defaultBlockState());
         }
-        placeLootChest(level, chunkBox, x1 - 2, basementFloorY + 1, cz - 2, Direction.WEST, SHOP_BASEMENT_LOOT, random);
-        placeLootChest(level, chunkBox, x1 - 2, basementFloorY + 1, cz + 2, Direction.WEST, SHOP_BASEMENT_LOOT, random);
-        int archiveDeskZ = eastDoor ? cz + 4 : cz;
-        setIfInside(level, chunkBox, pos.set(x1 - 2, basementFloorY + 1, archiveDeskZ), darkSlabTop);
-        setIfInside(level, chunkBox, pos.set(x1 - 2, basementFloorY + 2, archiveDeskZ),
+        placeLootChest(level, chunkBox, vaultChestX, basementFloorY + 1, cz - 2, vaultInward, SHOP_BASEMENT_LOOT, random);
+        placeLootChest(level, chunkBox, vaultChestX, basementFloorY + 1, cz + 2, vaultInward, SHOP_BASEMENT_LOOT, random);
+        setIfInside(level, chunkBox, pos.set(vaultChestX, basementFloorY + 1, cz), darkSlabTop);
+        setIfInside(level, chunkBox, pos.set(vaultChestX, basementFloorY + 2, cz),
                 ModBlocks.INKWELL.get().defaultBlockState().setValue(InkwellBlock.LEVEL, 4));
 
-        int bowlX = cx + 2;
+        // Central glowing terrarium chandelier (d = 9) & warm ceiling lanterns
+        int bowlX = bx.applyAsInt(9);
         setIfInside(level, chunkBox, pos.set(bowlX, baseY - 1, cz), Blocks.IRON_CHAIN.defaultBlockState());
         setIfInside(level, chunkBox, pos.set(bowlX, baseY - 2, cz), Blocks.SEA_LANTERN.defaultBlockState());
         setIfInside(level, chunkBox, pos.set(bowlX - 1, baseY - 2, cz), Blocks.STAINED_GLASS.lightBlue().defaultBlockState());
@@ -1798,9 +1839,9 @@ public final class MageIslandPiece extends StructurePiece {
         setIfInside(level, chunkBox, pos.set(bowlX, baseY - 2, cz - 1), Blocks.STAINED_GLASS.lightBlue().defaultBlockState());
         setIfInside(level, chunkBox, pos.set(bowlX, baseY - 2, cz + 1), Blocks.STAINED_GLASS.lightBlue().defaultBlockState());
         setIfInside(level, chunkBox, pos.set(bowlX, baseY - 3, cz), darkSlabTop);
-        setIfInside(level, chunkBox, pos.set(x0 + 2, baseY - 1, cz), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
-        setIfInside(level, chunkBox, pos.set(x1 - 3, baseY - 1, z0 + 3), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
-        setIfInside(level, chunkBox, pos.set(x1 - 3, baseY - 1, z1 - 3), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        setIfInside(level, chunkBox, pos.set(bx.applyAsInt(2), baseY - 1, z1 - 3), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        setIfInside(level, chunkBox, pos.set(bx.applyAsInt(11), baseY - 1, z0 + 3), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        setIfInside(level, chunkBox, pos.set(bx.applyAsInt(11), baseY - 1, z1 - 3), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
 
         // =========================================================================
         // 9. FLOOR 2 FURNISHING (Open L-Shaped Alchemy Mezzanine & Herbarium)

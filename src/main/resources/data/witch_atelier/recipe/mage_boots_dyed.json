@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_dye",
+  "dye": "#minecraft:dyes",
+  "group": "dyed_armor",
+  "result": {
+    "id": "witch_atelier:mage_boots"
+  },
+  "target": "witch_atelier:mage_boots"
+}

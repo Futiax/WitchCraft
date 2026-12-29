@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "witch_atelier:item/mage_hat",
+    "layer1": "witch_atelier:item/mage_hat_overlay"
+  }
+}

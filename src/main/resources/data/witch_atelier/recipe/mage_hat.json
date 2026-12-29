@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " w ",
+    "wgw",
+    "www"
+  ],
+  "key": {
+    "w": "#minecraft:wool",
+    "g": "minecraft:gold_nugget"
+  },
+  "result": {
+    "id": "witch_atelier:mage_hat"
+  }
+}

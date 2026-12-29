@@ -164,5 +164,7 @@
   "testmap.witch_atelier.bed.none": "Aucun lit moelleux dans cette dimension",
   "testmap.witch_atelier.bed.most": "Un lit de %s blocs sur les %s qu'il demande : %s de large, %s de haut. Le mod n'en fait pas de plus grand",
   "testmap.witch_atelier.furniture": "Mobilier d'atelier",
-  "testmap.witch_atelier.furniture.look": "Pas de sort ici : donnez votre avis sur l'aspect. La main vide change les fioles ; accroupi, elle change une caisse."
+  "testmap.witch_atelier.furniture.look": "Pas de sort ici : donnez votre avis sur l'aspect. La main vide change les fioles ; accroupi, elle change une caisse.",
+  "testmap.witch_atelier.attire": "Tenue de mage",
+  "testmap.witch_atelier.attire.look": "Pas de sort ici : mettez la tenue, puis marchez, courez et accroupissez-vous. Quelque chose dépasse ? Montez aussi l'escalier."
 }

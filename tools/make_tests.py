@@ -449,6 +449,7 @@ def all_stands():
     for spell in ids("ReferenceSpell.java", r'(?m)^            (?:exact|partial)\("(\w+)"'):
         alone("spell_" + spell, "spell:" + spell)
     furniture()
+    attire()
 
 
 def furniture():
@@ -468,6 +469,24 @@ def furniture():
     for x in 4, 8, 12:
         stand.block(x, 4, 10, mod + "atelier_pendant_lamp").block(x + 2, 4, 10, mod + "dried_herb_bundle")
     stand.fill(9, 1, 5, 13, 4, 5, mod + "atelier_lattice_glass")
+
+
+def attire():
+    """What mages wear, in several dyes, and to be tried on. Behind, stairs around a trunk as in the shop."""
+    stand = Stand("attire", "minecraft:oak_planks")
+    for i, (cloth, legs, boots) in enumerate(((0xF2ECE1, 0xDFD5C5, 0x4A3A2E), (0x3F8F8E, 0x5A4C46, 0x4A3A2E), (0x6D2E46, 0x4A2535, 0x3A2622), (0x263455, 0x1C253B, 0x2B231E))):
+        worn = {slot: {"id": "witch_atelier:mage_" + piece, "count": 1, "components": {"minecraft:dyed_color": dye}}
+                for slot, piece, dye in (("head", "hat", cloth), ("chest", "robe", cloth), ("legs", "leggings", legs), ("feet", "boots", boots))}
+        stand.entity("armor_stand", 3.5 + 3 * i, 1, 5.5, equipment=worn, ShowArms=Byte(1), Rotation=[180.0, 0.0])
+    for piece in "hat", "robe", "leggings", "boots":
+        stand.give("witch_atelier:mage_" + piece)
+    stand.fill(7, 1, 11, 9, 8, 13, "witch_atelier:silverwood_log[axis=y]")
+    around = [(-2, z, "north") for z in (1, 0, -1)] + [(x, -2, "east") for x in range(-1, 2)] + [(2, z, "south") for z in range(-1, 2)]
+    corners = {3: (-2, -2, "north"), 7: (2, -2, "east")}
+    path = around[:3] + [corners[3]] + around[3:6] + [corners[7]] + around[6:]
+    for step, (x, z, facing) in enumerate(path):
+        shape = "corner" if step in corners else "open" if step in (0, len(path) - 1) else "straight"
+        stand.block(8 + x, 1 + step // 2, 12 + z, "witch_atelier:silverwood_spiral_stair[facing=%s,half=%s,shape=%s]" % (facing, "top" if step % 2 else "bottom", shape))
 
 
 def by(kind, place, reach, more=""):

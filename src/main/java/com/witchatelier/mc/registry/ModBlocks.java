@@ -17,6 +17,7 @@ import com.witchatelier.mc.block.SilverwoodBranchYoungBlock;
 import com.witchatelier.mc.block.SilverwoodLeavesBlock;
 import com.witchatelier.mc.block.SilverwoodLogBlock;
 import com.witchatelier.mc.block.SilverwoodSaplingBlock;
+import com.witchatelier.mc.block.SilverwoodSpiralStairBlock;
 import com.witchatelier.mc.block.SpellDetectorBlock;
 import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
@@ -214,6 +215,18 @@ public final class ModBlocks {
                     .sound(BlockSoundSets.GRASS)
                     .noOcclusion()
                     .pushReaction(PushReaction.POPPED)
+    );
+
+    public static final DeferredBlock<SilverwoodSpiralStairBlock> SILVERWOOD_SPIRAL_STAIR = BLOCKS.registerBlock(
+            "silverwood_spiral_stair",
+            SilverwoodSpiralStairBlock::new,
+            props -> props
+                    .mapColor(MapColor.WOOD)
+                    .instrument(NoteBlockInstrument.BASS)
+                    .strength(2.0F, 3.0F)
+                    .sound(BlockSoundSets.WOOD)
+                    .noOcclusion()
+                    .ignitedByLava()
     );
 
     /** Same, out of the ground: see {@link DustCloudBlock}. */

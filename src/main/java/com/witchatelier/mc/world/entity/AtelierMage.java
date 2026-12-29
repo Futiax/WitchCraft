@@ -4,6 +4,7 @@ import com.witchatelier.mc.registry.ModItems;
 import com.witchatelier.mc.magic.Deeds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,7 +34,9 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -57,17 +60,34 @@ public class AtelierMage extends PathfinderMob implements NeutralMob {
     /** An island has close to two hundred mages: those with nobody around stand still instead of thinking. */
     private static final double WATCH_RANGE = 32.0;
 
+    /** Coordinated Witch Hat Atelier attire palettes: {hat/robe RGB, leggings RGB, boots RGB}. */
+    private static final int[][] ATTIRE_PALETTES = {
+            {0xF2ECE1, 0xDFD5C5, 0x4A3A2E}, // Atelier Ivory (classic pointed-cap mantle)
+            {0x263455, 0x1C253B, 0x2B231E}, // Midnight Indigo
+            {0x4E6E58, 0x3A4E40, 0x4A3728}, // Forest Sage
+            {0x6D2E46, 0x4A2535, 0x3A2622}, // Carn Bordeaux
+            {0x3F5E7A, 0x2F4559, 0x3B312B}, // Slate Cerulean
+            {0xB07D3A, 0x5C4730, 0x3E2D20}, // Ochre Amber
+            {0x534473, 0x3A3152, 0x302624}, // Starlight Violet
+            {0x3D424A, 0x2C3036, 0x26211E}, // Charcoal Slate
+    };
+
     /** What the mage guards: the house, and any annex merged with it. */
     private List<BoundingBox> rooms = List.of();
     private long angerEndTime = -1L;
     private @Nullable EntityReference<LivingEntity> angerTarget;
     private int ticksAwayFromHome;
     private boolean watched = true;
+    private boolean attireEquipped = false;
 
     public AtelierMage(EntityType<? extends AtelierMage> type, Level level) {
         super(type, level);
         this.getNavigation().setCanOpenDoors(true);
         this.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+        this.setDropChance(EquipmentSlot.HEAD, 0.0F);
+        this.setDropChance(EquipmentSlot.CHEST, 0.0F);
+        this.setDropChance(EquipmentSlot.LEGS, 0.0F);
+        this.setDropChance(EquipmentSlot.FEET, 0.0F);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -104,6 +124,30 @@ public class AtelierMage extends PathfinderMob implements NeutralMob {
         this.setHomeTo(door, radius + 2);
         this.setPersistenceRequired();
         this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.MAGIC_PEN.get()));
+        this.equipMageAttire();
+    }
+
+    /** Dresses the mage in a deterministic dyed Atelier mage outfit based on their UUID. */
+    public void equipMageAttire() {
+        int[] palette = ATTIRE_PALETTES[Math.floorMod(this.getUUID().hashCode(), ATTIRE_PALETTES.length)];
+        this.setItemSlot(EquipmentSlot.HEAD, dyedPiece(ModItems.MAGE_HAT.get(), palette[0]));
+        this.setItemSlot(EquipmentSlot.CHEST, dyedPiece(ModItems.MAGE_ROBE.get(), palette[0]));
+        this.setItemSlot(EquipmentSlot.LEGS, dyedPiece(ModItems.MAGE_LEGGINGS.get(), palette[1]));
+        this.setItemSlot(EquipmentSlot.FEET, dyedPiece(ModItems.MAGE_BOOTS.get(), palette[2]));
+        this.attireEquipped = true;
+    }
+
+    private static ItemStack dyedPiece(Item item, int rgb) {
+        ItemStack stack = new ItemStack(item);
+        stack.set(DataComponents.DYED_COLOR, new DyedItemColor(rgb));
+        return stack;
+    }
+
+    private boolean hasAnyArmor() {
+        return !this.getItemBySlot(EquipmentSlot.HEAD).isEmpty()
+                || !this.getItemBySlot(EquipmentSlot.CHEST).isEmpty()
+                || !this.getItemBySlot(EquipmentSlot.LEGS).isEmpty()
+                || !this.getItemBySlot(EquipmentSlot.FEET).isEmpty();
     }
 
     /** For a mage without a house, who strolls around and guards nothing. */
@@ -150,9 +194,18 @@ public class AtelierMage extends PathfinderMob implements NeutralMob {
 
     @Override
     public void tick() {
-        if (!this.level().isClientSide() && (this.tickCount + this.getId()) % 20 == 0) {
-            this.watched = this.isAngry() || !this.isWithinHome() || !this.onGround() || this.isInWater()
-                    || this.level().hasNearbyAlivePlayer(this.getX(), this.getY(), this.getZ(), WATCH_RANGE);
+        if (!this.level().isClientSide()) {
+            if (!this.attireEquipped) {
+                if (!this.hasAnyArmor()) {
+                    this.equipMageAttire();
+                } else {
+                    this.attireEquipped = true;
+                }
+            }
+            if ((this.tickCount + this.getId()) % 20 == 0) {
+                this.watched = this.isAngry() || !this.isWithinHome() || !this.onGround() || this.isInWater()
+                        || this.level().hasNearbyAlivePlayer(this.getX(), this.getY(), this.getZ(), WATCH_RANGE);
+            }
         }
         super.tick();
     }
@@ -199,6 +252,7 @@ public class AtelierMage extends PathfinderMob implements NeutralMob {
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.store("rooms", BoundingBox.CODEC.listOf(), this.rooms);
+        output.putBoolean("attireEquipped", this.attireEquipped);
         this.addPersistentAngerSaveData(output);
     }
 
@@ -209,6 +263,7 @@ public class AtelierMage extends PathfinderMob implements NeutralMob {
                 // Mages saved before houses could be merged
                 .or(() -> input.read("house", BoundingBox.CODEC).map(List::of))
                 .orElse(List.of());
+        this.attireEquipped = input.getBooleanOr("attireEquipped", false);
         this.readPersistentAngerSaveData(this.level(), input);
     }
 

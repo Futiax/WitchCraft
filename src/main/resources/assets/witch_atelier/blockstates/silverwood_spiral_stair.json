@@ -1,0 +1,33 @@
+{
+  "variants": {
+    "facing=north,half=bottom,shape=straight": { "model": "witch_atelier:block/silverwood_spiral_stair_bottom" },
+    "facing=east,half=bottom,shape=straight":  { "model": "witch_atelier:block/silverwood_spiral_stair_bottom", "y": 90 },
+    "facing=south,half=bottom,shape=straight": { "model": "witch_atelier:block/silverwood_spiral_stair_bottom", "y": 180 },
+    "facing=west,half=bottom,shape=straight":  { "model": "witch_atelier:block/silverwood_spiral_stair_bottom", "y": 270 },
+
+    "facing=north,half=top,shape=straight": { "model": "witch_atelier:block/silverwood_spiral_stair_top" },
+    "facing=east,half=top,shape=straight":  { "model": "witch_atelier:block/silverwood_spiral_stair_top", "y": 90 },
+    "facing=south,half=top,shape=straight": { "model": "witch_atelier:block/silverwood_spiral_stair_top", "y": 180 },
+    "facing=west,half=top,shape=straight":  { "model": "witch_atelier:block/silverwood_spiral_stair_top", "y": 270 },
+
+    "facing=north,half=bottom,shape=corner": { "model": "witch_atelier:block/silverwood_spiral_stair_corner_bottom" },
+    "facing=east,half=bottom,shape=corner":  { "model": "witch_atelier:block/silverwood_spiral_stair_corner_bottom", "y": 90 },
+    "facing=south,half=bottom,shape=corner": { "model": "witch_atelier:block/silverwood_spiral_stair_corner_bottom", "y": 180 },
+    "facing=west,half=bottom,shape=corner":  { "model": "witch_atelier:block/silverwood_spiral_stair_corner_bottom", "y": 270 },
+
+    "facing=north,half=top,shape=corner": { "model": "witch_atelier:block/silverwood_spiral_stair_corner_top" },
+    "facing=east,half=top,shape=corner":  { "model": "witch_atelier:block/silverwood_spiral_stair_corner_top", "y": 90 },
+    "facing=south,half=top,shape=corner": { "model": "witch_atelier:block/silverwood_spiral_stair_corner_top", "y": 180 },
+    "facing=west,half=top,shape=corner":  { "model": "witch_atelier:block/silverwood_spiral_stair_corner_top", "y": 270 },
+
+    "facing=north,half=bottom,shape=open": { "model": "witch_atelier:block/silverwood_spiral_stair_open_bottom" },
+    "facing=east,half=bottom,shape=open":  { "model": "witch_atelier:block/silverwood_spiral_stair_open_bottom", "y": 90 },
+    "facing=south,half=bottom,shape=open": { "model": "witch_atelier:block/silverwood_spiral_stair_open_bottom", "y": 180 },
+    "facing=west,half=bottom,shape=open":  { "model": "witch_atelier:block/silverwood_spiral_stair_open_bottom", "y": 270 },
+
+    "facing=north,half=top,shape=open": { "model": "witch_atelier:block/silverwood_spiral_stair_open_top" },
+    "facing=east,half=top,shape=open":  { "model": "witch_atelier:block/silverwood_spiral_stair_open_top", "y": 90 },
+    "facing=south,half=top,shape=open": { "model": "witch_atelier:block/silverwood_spiral_stair_open_top", "y": 180 },
+    "facing=west,half=top,shape=open":  { "model": "witch_atelier:block/silverwood_spiral_stair_open_top", "y": 270 }
+  }
+}

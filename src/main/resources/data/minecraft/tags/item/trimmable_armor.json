@@ -1,0 +1,9 @@
+{
+  "values": [],
+  "remove": [
+    "witch_atelier:mage_hat",
+    "witch_atelier:mage_robe",
+    "witch_atelier:mage_leggings",
+    "witch_atelier:mage_boots"
+  ]
+}

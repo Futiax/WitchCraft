@@ -118,6 +118,7 @@ public final class TestMapCommand {
         }
         // Last, so that the others keep their places
         all.add(new Stand("furniture"));
+        all.add(new Stand("attire"));
         return List.copyOf(all);
     }
 

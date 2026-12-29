@@ -22,6 +22,7 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -46,6 +47,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> ATELIER_PENDANT_LAMP = ITEMS.registerSimpleBlockItem(ModBlocks.ATELIER_PENDANT_LAMP);
     public static final DeferredItem<BlockItem> MARKET_SPICE_CRATE = ITEMS.registerSimpleBlockItem(ModBlocks.MARKET_SPICE_CRATE);
     public static final DeferredItem<BlockItem> DRIED_HERB_BUNDLE = ITEMS.registerSimpleBlockItem(ModBlocks.DRIED_HERB_BUNDLE);
+    public static final DeferredItem<BlockItem> SILVERWOOD_SPIRAL_STAIR = ITEMS.registerSimpleBlockItem(ModBlocks.SILVERWOOD_SPIRAL_STAIR);
     public static final DeferredItem<BlockItem> SPELL_DETECTOR = ITEMS.registerSimpleBlockItem(ModBlocks.SPELL_DETECTOR);
 
     // Rare Witch Hat Atelier Plants (placeable; culinary & medicinal varieties are also edible!)
@@ -165,6 +167,28 @@ public final class ModItems {
             "magic_pen",
             MagicPenItem::new,
             props -> props.stacksTo(1)
+    );
+
+    // Dyeable Atelier Mage Attire (hat, mantle/robe, leggings & boots)
+    public static final DeferredItem<Item> MAGE_HAT = ITEMS.registerItem(
+            "mage_hat",
+            Item::new,
+            props -> props.humanoidArmor(ModArmorMaterials.MAGE_ATTIRE, ArmorType.HELMET)
+    );
+    public static final DeferredItem<Item> MAGE_ROBE = ITEMS.registerItem(
+            "mage_robe",
+            Item::new,
+            props -> props.humanoidArmor(ModArmorMaterials.MAGE_ATTIRE, ArmorType.CHESTPLATE)
+    );
+    public static final DeferredItem<Item> MAGE_LEGGINGS = ITEMS.registerItem(
+            "mage_leggings",
+            Item::new,
+            props -> props.humanoidArmor(ModArmorMaterials.MAGE_ATTIRE, ArmorType.LEGGINGS)
+    );
+    public static final DeferredItem<Item> MAGE_BOOTS = ITEMS.registerItem(
+            "mage_boots",
+            Item::new,
+            props -> props.humanoidArmor(ModArmorMaterials.MAGE_ATTIRE, ArmorType.BOOTS)
     );
 
     public static final DeferredItem<SpawnEggItem> MAGE_SPAWN_EGG = ITEMS.registerItem(

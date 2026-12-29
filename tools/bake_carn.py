@@ -457,9 +457,77 @@ def herb_bundle():
     model("dried_herb_bundle", {"sage": "dried_herb_bundle_sage", "lavender": "dried_herb_bundle_lavender"}, elements, "sage", False)
 
 
+# ---------------------------------------------------------------- the stairs around the Silver Tree
+
+def spiral_stair():
+    """Treads without risers, on carved strings. The handrail is two branches twisted together, as in the shop: it climbs half a
+    block over each step and goes on from one to the next."""
+    wood = rgb(0x6A4529)
+    planks("silverwood_spiral_stair_tread", wood, 4, 51).save()
+    side = planks("silverwood_spiral_stair_side", shade(wood, -0.18), 8, 52)
+    for x in range(16):
+        # A carved wave along the string
+        wave = 2 + round(1.2 * math.sin(x * math.pi / 8))
+        side.set(x, wave, shade(wood, 0.2))
+        side.set(x, wave + 1, shade(wood, -0.45))
+    side.save()
+    planks("silverwood_spiral_stair_rail", rgb(0x3F2B20), 2, 53, contrast=0.8).save()
+
+    def step(low):
+        out = [box((0, low + 6, 0), (16, low + 8, 16), "tread", cull=False), box((0.5, low + 5.25, 0.5), (15.5, low + 6, 15.5), "side", ("north", "south", "west", "east", "down"), [0, 7, 15, 7.75], False)]
+        out += [box((x, low, 0), (x + 1.5, low + 5.25, 16), "side", ("north", "south", "west", "east", "down"),
+                    {"west": [0, 0, 16, 5.25], "east": [0, 0, 16, 5.25], "down": [0, 8, 1.5, 16], "all": [6, 8, 7.5, 13.25]}, False) for x in (0.25, 14.25)]
+        # The corbel under the middle
+        out.append(box((1.75, low + 3.25, 5), (14.25, low + 5.25, 11), "tread", ("north", "south", "down"), cull=False))
+        out.append(box((1.75, low + 1.75, 6.5), (14.25, low + 3.25, 9.5), "tread", ("north", "south", "down"), cull=False))
+        return out
+
+    def rail(low, corner):
+        """Up along the west, then along the north where it turns."""
+        out, foot = [], low + 11
+        climb = 4 if corner else 8
+        angle = math.degrees(math.atan(climb / 16))
+        length = 16 / math.cos(math.radians(angle))
+        for along_north in (False, True) if corner else (False,):
+            start = foot + (climb if along_north else 0)
+            middle = (8, start + climb / 2, 1) if along_north else (1, start + climb / 2, 8)
+            turn = (middle, "z", round(angle, 3)) if along_north else (middle, "x", round(angle, 3))
+            for strand in (0, math.pi):
+                for i in range(8):
+                    # Two turns over a block, so that the next one takes over where this one ends
+                    a, b = 0.62 * math.sin(strand + i * math.pi / 2 + 0.4), 0.62 * math.cos(strand + i * math.pi / 2 + 0.4)
+                    from_, to = -length / 2 + i * length / 8 - 0.1, -length / 2 + (i + 1) * length / 8 + 0.1
+                    if along_north:
+                        low_, high = (middle[0] + from_, middle[1] + a - 0.65, 1 + b - 0.65), (middle[0] + to, middle[1] + a + 0.65, 1 + b + 0.65)
+                    else:
+                        low_, high = (1 + b - 0.65, middle[1] + a - 0.65, middle[2] - to), (1 + b + 0.65, middle[1] + a + 0.65, middle[2] - from_)
+                    out.append(box(low_, high, "rail", cull=False, turn=turn, uv=[i * 2, strand and 8, i * 2 + 2, (strand and 8) + 2]))
+            for at in (4, 12):
+                up = start + climb * (at / 16 if along_north else 1 - at / 16)
+                out += baluster(*((at, 1) if along_north else (1, at)), low + 8, up)
+        if corner:
+            out.append(box((0, low + 8, 0), (2, foot + climb + 1.2, 2), "side", cull=False))
+            out.append(box((-0.25, low + 8, -0.25), (2.25, low + 9, 2.25), "tread", cull=False, uv=[0, 0, 3, 3]))
+            out.append(box((-0.25, foot + climb + 1.2, -0.25), (2.25, foot + climb + 2, 2.25), "tread", cull=False, uv=[0, 0, 3, 3]))
+            out.append(box((0.4, foot + climb + 2, 0.4), (1.6, foot + climb + 3, 1.6), "tread", cull=False, uv=[4, 0, 6, 2]))
+        return out
+
+    def baluster(x, z, low, high):
+        """Turned: a foot, a thin shaft, a ring."""
+        return [box((x - half, a, z - half), (x + half, b, z + half), "rail", ("north", "south", "west", "east", "up", "down"), cull=False)
+                for half, a, b in ((0.8, low, low + 0.8), (0.45, low + 0.8, high), (0.7, (low + high) / 2 - 0.4, (low + high) / 2 + 0.4))]
+
+    textures = {part: "silverwood_spiral_stair_" + part for part in ("tread", "side", "rail")}
+    for half, low in ("bottom", 0), ("top", 8):
+        model(f"silverwood_spiral_stair_{half}", textures, step(low) + rail(low, False), "tread")
+        model(f"silverwood_spiral_stair_corner_{half}", textures, step(low) + rail(low, True), "tread")
+        model(f"silverwood_spiral_stair_open_{half}", {k: v for k, v in textures.items() if k != "rail"}, step(low), "tread")
+
+
 vial_rack()
 lattice_glass()
 pen_rack()
 pendant_lamp()
 crate()
 herb_bundle()
+spiral_stair()

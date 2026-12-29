@@ -1,0 +1,26 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "dyeable": {
+          "color_when_undyed": -856863
+        },
+        "texture": "witch_atelier:mage_attire"
+      },
+      {
+        "texture": "witch_atelier:mage_attire_overlay"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "dyeable": {
+          "color_when_undyed": -856863
+        },
+        "texture": "witch_atelier:mage_attire"
+      },
+      {
+        "texture": "witch_atelier:mage_attire_overlay"
+      }
+    ]
+  }
+}
