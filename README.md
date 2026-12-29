@@ -109,6 +109,6 @@ This covers everything in `core/magic/reading`, `SealReader`, `strokes.txt` and 
 The main sources of the mod, for its symbols and the rules of its magic:
 
 - the [Witch Hat Atelier Discord](https://discord.gg/witchhatatelier)
-- the [Independent Witch Hat Atelier Wiki](https://witchhatatelier.telepedia.net)
+- the [Independent Witch Hat Atelier Wiki](https://witchhatatelier.telepedia.net/wiki/)
 
 Some materials were inspired by Witch Atelier, by HeyNumi and ludwici; code and textures were rewritten from scratch.
