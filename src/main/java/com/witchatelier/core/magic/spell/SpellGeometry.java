@@ -128,7 +128,7 @@ public record SpellGeometry(Seal seal, double power, double radius) {
         if (standsOnRing()) {
             // Drops, if there are any, are easier to see than the wind that holds them
             return new SpellVisual.Shape(SpellVisual.Kind.WALL, influence.isWet() ? SpellElement.WATER : element, this.radius, Math.min(wallHeight(), columnLength()), this.power, 0.0, 0.0,
-                    SpellVisual.Point.UP, false, this.seal.figure());
+                    SpellVisual.Point.UP, false, this.seal.figure(), SpellVisual.Hold.of(this.seal));
         }
         boolean surge = this.seal.carries();
         SpellVisual.Kind kind = element == null ? SpellVisual.Kind.BURST : this.seal.feat() == Seal.Feat.RIBBON ? SpellVisual.Kind.RIBBON : switch (this.seal.overflow()) {
@@ -161,7 +161,7 @@ public record SpellGeometry(Seal seal, double power, double radius) {
             default -> 0.0;
         };
         return new SpellVisual.Shape(kind, element, kind == SpellVisual.Kind.JET && !surge ? beam() : this.radius, size, this.power, spin, inwards,
-                kind == SpellVisual.Kind.WALL ? wallSide() : surge ? SpellVisual.Point.UP : aim, false, this.seal.figure());
+                kind == SpellVisual.Kind.WALL ? wallSide() : surge ? SpellVisual.Point.UP : aim, false, this.seal.figure(), SpellVisual.Hold.of(this.seal));
     }
 
     /** 1 when it whirls clockwise on the drawing, -1 the other way. */

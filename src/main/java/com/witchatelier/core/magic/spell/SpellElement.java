@@ -88,6 +88,11 @@ public enum SpellElement {
         return kin() == WATER || kin() == WIND && this != CONCEALMENT;
     }
 
+    /** Whether there is matter to hold together, that something can be caught in. */
+    boolean sticks() {
+        return hasBody() || kin() == WATER;
+    }
+
     /** Whether it has a physical form, that signs can make supple. */
     boolean hasBody() {
         return isSolid() || this == ICE;

@@ -123,6 +123,11 @@ public final class SealManager {
         return everySeal(level).anyMatch(seal -> seal.shelters(pos));
     }
 
+    /** Whether a spell keeps loose matter from falling there. */
+    public static boolean binds(ServerLevel level, BlockPos pos) {
+        return everySeal(level).anyMatch(seal -> isLoaded(level, seal) && seal.binds(pos));
+    }
+
     /** Lays the soft beds again, after {@link com.witchatelier.core.magic.spell.BedShape} changed. */
     public static void layBedsAgain(ServerLevel level) {
         seals(level).stream().filter(seal -> isLoaded(level, seal) && seal.laysBed()).forEach(seal -> seal.startAgain(level));

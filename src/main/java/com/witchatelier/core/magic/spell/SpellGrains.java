@@ -38,8 +38,9 @@ public final class SpellGrains {
      * @param lift   how far from the surface grains leave
      * @param column how high the element carries things, for a spell that floats
      * @param focus  how high the middle of that element is
+     * @param target who the matter runs over, if it wraps someone
      */
-    public record Frame(Point center, Point right, Point out, Point down, double lift, double column, double focus) {
+    public record Frame(Point center, Point right, Point out, Point down, double lift, double column, double focus, @Nullable Box target) {
         Point turn(Point local) {
             return this.right.times(local.x()).plus(this.out, local.y()).plus(this.down, local.z());
         }
@@ -47,6 +48,10 @@ public final class SpellGrains {
         Point world(Point local) {
             return this.center.plus(turn(local));
         }
+    }
+
+    /** From its least corner to its greatest. */
+    public record Box(Point least, Point most) {
     }
 
     /** One grain on its way: corners of its path, and when it gets to each one. */
@@ -82,6 +87,13 @@ public final class SpellGrains {
     private static final double DENSITY = 4.0;
     private static final int MOST = 24;
     private static final int TURNS = 3;
+    /** How many times longer bound matter stays where it stopped. */
+    private static final int STAYS = 3;
+    /** How far matter runs over what it wraps, in blocks, and in how long steps. */
+    private static final double CLINGS = 5.0;
+    private static final double STEP = 0.6;
+    /** Between that matter and the surface. */
+    private static final double SKIN = 0.06;
     /** How many are remembered to be drawn. */
     private static final int SHOWN = 160;
     private static final Point DOWN = new Point(0.0, -1.0, 0.0);
@@ -214,7 +226,21 @@ public final class SpellGrains {
         double size = shape.size();
         Point aim = frame.turn(shape.aim());
         Point start = frame.center().plus(frame.out(), frame.lift());
-        Flight flight = new Flight(space, shape.element(), now, rush, number);
+        Flight flight = new Flight(space, shape.element(), shape.hold(), now, rush, number);
+        if (frame.target() != null) {
+            flight.start(start);
+            flight.over(frame.target(), a, b);
+            flight.land();
+            return;
+        }
+        if (shape.hold() == SpellVisual.Hold.WRAPPED && (shape.kind() == SpellVisual.Kind.SPREAD || shape.kind() == SpellVisual.Kind.HALO)) {
+            // Nobody there: it runs over what the seal is drawn on
+            double angle = Math.PI * 2.0 * b;
+            flight.start(frame.center().plus(frame.out(), SKIN));
+            flight.crawl(frame.out(), frame.turn(new Point(Math.cos(angle), 0.0, Math.sin(angle))), (shape.ring() + Math.min(2.0 * size, 2.0 * CLINGS)) * Math.sqrt(a));
+            flight.land();
+            return;
+        }
         switch (shape.kind()) {
             case JET -> {
                 Point side = SpellVisual.sideOf(aim);
@@ -286,6 +312,9 @@ public final class SpellGrains {
 
     /** What was thrown out falls back, on the surface or to the ground. */
     private static void settle(Flight flight, Frame frame, double size, int number) {
+        if (flight.hold == SpellVisual.Hold.BOUND) {
+            return;
+        }
         flight.back(0.02);
         Point way = number % 2 == 0 ? frame.out().times(-1.0) : DOWN;
         // No farther than the spell reaches
@@ -301,6 +330,7 @@ public final class SpellGrains {
     /** Works out a path, and leaves its trace. */
     private final class Flight {
         private final Space space;
+        private final SpellVisual.Hold hold;
         private final double pace;
         private final double slide;
         private final int number;
@@ -311,10 +341,11 @@ public final class SpellGrains {
         private double time;
         private boolean stopped;
 
-        private Flight(Space space, SpellElement element, int now, double rush, int number) {
+        private Flight(Space space, SpellElement element, SpellVisual.Hold hold, int now, double rush, int number) {
             this.space = space;
+            this.hold = hold;
             this.pace = rush * pace(element);
-            this.slide = slide(element);
+            this.slide = hold == SpellVisual.Hold.FREE ? slide(element) : 0.0;
             this.number = number;
             // Those of one tick do not leave all together
             this.time = now + spread(number, 0.6180339887498949);
@@ -329,6 +360,14 @@ public final class SpellGrains {
         private void to(Point target, boolean slides) {
             this.stopped = false;
             leg(target);
+            if (slides && this.stopped && this.hold == SpellVisual.Hold.WRAPPED) {
+                Point on = this.normal;
+                back(SKIN);
+                Point side = SpellVisual.sideOf(on);
+                double angle = Math.PI * 2.0 * spread(this.number, 0.7548776662466927);
+                crawl(on, side.times(Math.cos(angle)).plus(on.cross(side), Math.sin(angle)), CLINGS * spread(this.number, 0.5698402909980532));
+                return;
+            }
             double left = this.slide;
             for (int turn = 0; slides && this.stopped && left > 0.2 && turn < TURNS; turn++) {
                 // Along what it met, then on again to where it was going if there is a way round
@@ -351,6 +390,75 @@ public final class SpellGrains {
                     leg(this.at.plus(again.unit(), most));
                 }
             }
+        }
+
+        /** Up one side of someone, and down the other. */
+        private void over(Box box, double a, double b) {
+            Point least = box.least();
+            Point most = box.most();
+            double angle = Math.PI * 2.0 * b;
+            double wide = 0.5 * (most.x() - least.x());
+            double deep = 0.5 * (most.z() - least.z());
+            // On the edge of a square
+            double out = 1.0 / Math.max(Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle)));
+            Point side = new Point(wide * out * Math.cos(angle), 0.0, deep * out * Math.sin(angle));
+            Point foot = new Point(0.5 * (least.x() + most.x()), least.y() + 0.12, 0.5 * (least.z() + most.z()));
+            Point up = new Point(0.0, most.y() - foot.y(), 0.0);
+            Point[] way = {foot.plus(side), foot.plus(side).plus(up), foot.plus(up).plus(side, -a), foot.plus(up, 1.0 - a).plus(side, -1.0)};
+            for (Point corner : way) {
+                this.stopped = false;
+                leg(corner);
+                if (this.stopped) {
+                    return;
+                }
+            }
+        }
+
+        /**
+         * Along a surface, up what stands on it and round its edges.
+         *
+         * @param out unit vector out of the surface
+         * @param way unit vector along it
+         */
+        private void crawl(Point out, Point way, double far) {
+            Point normal = out;
+            Point along = way;
+            for (double left = far; left > 0.05; left -= STEP) {
+                this.stopped = false;
+                leg(this.at.plus(along, Math.min(left, STEP)));
+                if (this.stopped) {
+                    Point up = normal;
+                    normal = this.normal;
+                    back(SKIN);
+                    along = up;
+                    continue;
+                }
+                Hit under = this.space.cast(this.at, this.at.plus(normal, -4.0 * SKIN));
+                if (under != null) {
+                    strike(under, (int) Math.ceil(this.time));
+                    continue;
+                }
+                // Past the edge: down the next side, if there is one
+                Point below = this.at.plus(normal, -4.0 * SKIN);
+                Hit beside = this.space.cast(below, below.plus(along, -1.5 * STEP));
+                if (beside == null) {
+                    return;
+                }
+                leg(below);
+                leg(beside.at().plus(beside.normal(), SKIN));
+                Point down = normal.times(-1.0);
+                normal = beside.normal();
+                along = down;
+            }
+        }
+
+        private void strike(Hit hit, int when) {
+            Point inside = hit.at().plus(hit.normal(), -0.001);
+            SpellGrains.this.struck.add((int) Math.floor(inside.x()), (int) Math.floor(inside.y()), (int) Math.floor(inside.z()), when, when + lasts());
+        }
+
+        private int lasts() {
+            return this.hold == SpellVisual.Hold.BOUND ? STAYS * LASTS : LASTS;
         }
 
         /** A little away from what stopped it. */
@@ -390,7 +498,7 @@ public final class SpellGrains {
                 hy = (int) Math.floor(inside.y());
                 hz = (int) Math.floor(inside.z());
                 int when = (int) Math.ceil(this.time + length / this.pace);
-                SpellGrains.this.struck.add(hx, hy, hz, when, when + LASTS);
+                SpellGrains.this.struck.add(hx, hy, hz, when, when + lasts());
             }
             int x = (int) Math.floor(from.x());
             int y = (int) Math.floor(from.y());
@@ -399,7 +507,7 @@ public final class SpellGrains {
             while (true) {
                 if (hit == null || x != hx || y != hy || z != hz) {
                     int when = (int) Math.ceil(this.time + done * length / this.pace);
-                    SpellGrains.this.passed.add(x, y, z, when, when + LASTS);
+                    SpellGrains.this.passed.add(x, y, z, when, when + lasts());
                 }
                 double nextX = next(from.x(), way.x(), x);
                 double nextY = next(from.y(), way.y(), y);

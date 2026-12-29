@@ -3,10 +3,12 @@ package com.witchatelier.mc.magic.spell;
 import com.witchatelier.core.magic.spell.SpellGrains;
 import com.witchatelier.core.magic.spell.SpellVisual;
 import com.witchatelier.mc.magic.FaceProjection;
+import java.util.Comparator;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -24,6 +26,8 @@ import org.jspecify.annotations.Nullable;
 public record SpellSpace(Level level, Predicate<BlockPos> open) implements SpellGrains.Space {
     /** How many blocks of its own a spell goes through in a row. */
     private static final int THROUGH = 4;
+    /** How far from the ring someone is still wrapped, in blocks. */
+    static final double WRAPS = 2.5;
 
     @Override
     public SpellGrains.@Nullable Hit cast(SpellVisual.Point from, SpellVisual.Point to) {
@@ -95,9 +99,21 @@ public record SpellSpace(Level level, Predicate<BlockPos> open) implements Spell
     }
 
     /** @param lift how far from the surface grains leave; under someone's feet, there is hardly any room */
-    public static SpellGrains.Frame frame(Vec3 center, Direction face, boolean worn, double column, double focus) {
+    public static SpellGrains.Frame frame(Vec3 center, Direction face, boolean worn, double column, double focus, SpellGrains.@Nullable Box target) {
         return new SpellGrains.Frame(point(center), point(FaceProjection.uAxis(face)), point(FaceProjection.normal(face)), point(FaceProjection.vAxis(face)),
-                worn ? 0.02 : 0.15, column, focus);
+                worn ? 0.02 : 0.15, column, focus, target);
+    }
+
+    /** Who the spell wraps: the closest one to the middle of the ring, if it wraps anyone. */
+    public static SpellGrains.@Nullable Box target(Level level, Vec3 center, Direction face, SpellVisual.Shape shape) {
+        if (shape.hold() != SpellVisual.Hold.WRAPPED) {
+            return null;
+        }
+        Vec3 out = face.getUnitVec3();
+        double r = 0.7 * shape.ring();
+        AABB over = new AABB(center, center).inflate(r * (1.0 - Math.abs(out.x)), r * (1.0 - Math.abs(out.y)), r * (1.0 - Math.abs(out.z))).expandTowards(out.scale(WRAPS));
+        return level.getEntitiesOfClass(LivingEntity.class, over, e -> e.isAlive() && !e.isSpectator()).stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(center)))
+                .map(e -> e.getBoundingBox().inflate(0.1)).map(box -> new SpellGrains.Box(point(box.getMinPosition()), point(box.getMaxPosition()))).orElse(null);
     }
 
     public static SpellVisual.Point point(Vec3 at) {

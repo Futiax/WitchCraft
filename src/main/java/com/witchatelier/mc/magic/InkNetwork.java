@@ -178,6 +178,7 @@ public final class InkNetwork {
             // 0 for a spell without element
             buf.writeVarInt(this.shape.element() == null ? 0 : this.shape.element().ordinal() + 1);
             buf.writeVarInt(this.shape.figure() == null ? 0 : this.shape.figure().ordinal() + 1);
+            buf.writeEnum(this.shape.hold());
             buf.writeFloat((float) this.shape.ring());
             buf.writeFloat((float) this.shape.size());
             buf.writeFloat((float) this.shape.power());
@@ -197,9 +198,10 @@ public final class InkNetwork {
             SpellVisual.Kind kind = buf.readEnum(SpellVisual.Kind.class);
             SpellElement element = readElement(buf);
             SpellElement figure = readElement(buf);
+            SpellVisual.Hold hold = buf.readEnum(SpellVisual.Hold.class);
             return new SpellVisualPayload(id, wearer, center, face, age, new SpellVisual.Shape(kind, element,
                     buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
-                    new SpellVisual.Point(buf.readFloat(), buf.readFloat(), buf.readFloat()), false, figure));
+                    new SpellVisual.Point(buf.readFloat(), buf.readFloat(), buf.readFloat()), false, figure, hold));
         }
 
         private static @Nullable SpellElement readElement(RegistryFriendlyByteBuf buf) {

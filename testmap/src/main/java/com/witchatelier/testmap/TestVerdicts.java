@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -233,8 +234,11 @@ public final class TestVerdicts {
 
     /** The game keeps it to itself, but saves it. */
     private static TestInstanceBlockEntity.Status status(ServerLevel level, TestInstanceBlockEntity stand) {
-        return stand.saveCustomOnly(level.registryAccess()).read("data", TestInstanceBlockEntity.Data.CODEC).map(TestInstanceBlockEntity.Data::status)
-                .orElse(TestInstanceBlockEntity.Status.CLEARED);
+        return data(level, stand).map(TestInstanceBlockEntity.Data::status).orElse(TestInstanceBlockEntity.Status.CLEARED);
+    }
+
+    private static Optional<TestInstanceBlockEntity.Data> data(ServerLevel level, TestInstanceBlockEntity stand) {
+        return stand.saveCustomOnly(level.registryAccess()).read("data", TestInstanceBlockEntity.Data.CODEC);
     }
 
     private static @Nullable TestInstanceBlockEntity standOf(ServerLevel level, BlockPos button) {
@@ -250,6 +254,25 @@ public final class TestVerdicts {
     static boolean isStand(TestInstanceBlockEntity instance) {
         return instance.test().map(ResourceKey::identifier)
                 .filter(test -> test.getNamespace().equals(WitchAtelierMod.MOD_ID) && test.getPath().startsWith(TestMapCommand.STAND)).isPresent();
+    }
+
+    /** Whether a test that is no stand has begun: those have a lamp to tell. */
+    static boolean isRunningTest(ServerLevel level, BlockPos place) {
+        return level.getBlockEntity(place) instanceof TestInstanceBlockEntity test && !isStand(test) && status(level, test) != TestInstanceBlockEntity.Status.CLEARED;
+    }
+
+    /** Tells how many of these tests pass, and which ones do not. */
+    static void sumUp(ServerLevel level, List<BlockPos> places) {
+        List<String> wrong = new ArrayList<>();
+        for (BlockPos place : places) {
+            if (level.getBlockEntity(place) instanceof TestInstanceBlockEntity test && (!isJudged(level, test) || data(level, test).flatMap(TestInstanceBlockEntity.Data::errorMessage).isPresent())) {
+                wrong.add(path(test));
+            }
+        }
+        Component text = TestMapMod.text("testmap.witch_atelier.measuring.done", places.size() - wrong.size(), places.size(), String.join(", ", wrong))
+                .withStyle(wrong.isEmpty() ? ChatFormatting.GREEN : ChatFormatting.RED);
+        level.getServer().sendSystemMessage(text);
+        tell(level, text);
     }
 
     static boolean isJudged(ServerLevel level, TestInstanceBlockEntity stand) {

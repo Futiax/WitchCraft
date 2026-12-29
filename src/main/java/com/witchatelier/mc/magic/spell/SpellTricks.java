@@ -39,6 +39,8 @@ import org.jspecify.annotations.Nullable;
 
 /** What some symbols do to creatures and things, that is neither a movement of the element nor a quantity. */
 final class SpellTricks {
+    /** How close to someone wrapped the matter around them is felt, in blocks. */
+    private static final double CLOAK = 1.0;
     private static final double LINK_REACH = 4.0;
     private static final double CALL_REACH = 24.0;
     /** Steps between the player and the end of the trail they are shown. */
@@ -89,6 +91,9 @@ final class SpellTricks {
                     if (this.spell.influence().hides()) {
                         hide(level, (LivingEntity) entity);
                     }
+                    if (this.spell.throwsMatter()) {
+                        cloak(level, (LivingEntity) entity);
+                    }
                 }
             }
         }
@@ -100,6 +105,19 @@ final class SpellTricks {
         }
         if (has(SpellSign.MIMICRY)) {
             mimic(level);
+        }
+    }
+
+    /** What wraps someone keeps the fire off if it can, and is felt by all who come too close. */
+    private void cloak(ServerLevel level, LivingEntity wrapped) {
+        if (this.spell.influence().smothersFire()) {
+            wrapped.extinguishFire();
+        }
+        if (this.spell.influence().air() > 0.0) {
+            wrapped.setAirSupply(wrapped.getMaxAirSupply());
+        }
+        for (Entity other : ActiveSeal.near(level, wrapped.getBoundingBox().inflate(CLOAK), e -> e != wrapped && e instanceof LivingEntity && this.spell.mayFeel(e))) {
+            this.spell.touch(level, other);
         }
     }
 

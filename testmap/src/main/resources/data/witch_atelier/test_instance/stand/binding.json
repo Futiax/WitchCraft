@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:block_based",
+  "environment": "minecraft:default",
+  "structure": "witch_atelier:test/stand/binding",
+  "max_ticks": 800,
+  "sky_access": true
+}

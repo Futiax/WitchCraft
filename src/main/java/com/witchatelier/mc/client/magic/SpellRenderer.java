@@ -127,7 +127,7 @@ public final class SpellRenderer {
             if (ticks % SIGHT_LASTS == 0 || this.wearer >= 0) {
                 this.inSight.clear();
             }
-            this.grains.tick(this.shape, SpellSpace.frame(this.center, this.face, this.wearer >= 0, this.shape.size(), this.shape.size()), ticks, 0.5, new SpellSpace(level, source()::equals));
+            this.grains.tick(this.shape, SpellSpace.frame(this.center, this.face, this.wearer >= 0, this.shape.size(), this.shape.size(), SpellSpace.target(level, this.center, this.face, this.shape)), ticks, 0.5, new SpellSpace(level, source()::equals));
         }
 
         /** Whether the spell gets there: grains do, or nothing stands in the way. */
@@ -225,7 +225,7 @@ public final class SpellRenderer {
             double closing = (ticks + partial - end) / SpellVisual.CLOSING_TICKS;
             double size = spell.previousSize + (spell.size - spell.previousSize) * partial;
             next.add(new Frame(spell.centerAt((float) partial), spell.face, new SpellVisual.Shape(shape.kind(), shape.element(), shape.ring(), size, shape.power(),
-                    shape.spin(), shape.inwards(), shape.aim(), spell.blocked, shape.figure()), ticks + partial - spell.start, visible * (1.0 - Math.clamp(closing, 0.0, 1.0)), spell.ground, spell, ticks + partial));
+                    shape.spin(), shape.inwards(), shape.aim(), spell.blocked, shape.figure(), shape.hold()), ticks + partial - spell.start, visible * (1.0 - Math.clamp(closing, 0.0, 1.0)), spell.ground, spell, ticks + partial));
         }
         frames = List.copyOf(next);
     }

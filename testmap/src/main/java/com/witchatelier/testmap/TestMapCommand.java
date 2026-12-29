@@ -37,9 +37,11 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiRecord;
 import net.minecraft.world.entity.ai.village.poi.PoiTypeIds;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.TestInstanceBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -52,9 +54,10 @@ import org.jspecify.annotations.Nullable;
  * {@code /atelier testmap <pos>} lays out all the block-based tests of the mod for good, each on its vanilla test instance block,
  * and {@code /atelier next} takes to the next one to judge.
  * The stands are for what only eyes can judge: a button runs the test, a text says what should be seen, and two other buttons
- * set off its accept block or its fail block (see {@link TestVerdicts}). What a machine can check stands on the west side, with a button for all of it.
+ * set off its accept block or its fail block (see {@link TestVerdicts}). What needs nobody is out of the way, on the floors of a tower to the west,
+ * with one button for all of it.
  * Many stands also measure what a command can: a lamp turns green or red, and those with nothing left to look at give their own verdict.
- * {@code /atelier measure} runs all of the latter, and {@code /atelier count <from> <to> <block>} is one of the things they measure with.
+ * {@code /atelier measure} runs the whole tower, and {@code /atelier count <from> <to> <block>} is one of the things they measure with.
  * The tests themselves are written by {@code tools/make_tests.py}.
  */
 public final class TestMapCommand {
@@ -73,9 +76,24 @@ public final class TestMapCommand {
     static final Vec3i LAMP = new Vec3i(15, 2, 1 - CONSOLE);
     /** Blocks that /atelier count looks at, at most. */
     private static final int MOST_COUNTED = 32768;
-    private static final int TESTS_WEST = 180;
-    private static final int TEST_PITCH_X = 18;
-    private static final int TEST_PITCH_Z = 24;
+    /** The tower: floors of 5 x 5 chunks, high enough over the ground for the manual stands to come first in {@link #places}. */
+    private static final int TOWER = 80;
+    private static final int TOWER_WEST = 112;
+    private static final int FIRST_FLOOR = 8;
+    /** No spell reaches from one floor to the next. */
+    private static final int STOREY = 27;
+    private static final int THICK = 4;
+    private static final int STANDS_ACROSS = 3;
+    private static final int STANDS_NORTH = 8;
+    private static final int TESTS_ACROSS = 5;
+    private static final int TESTS_DEEP = 4;
+    private static final int TEST_PITCH_X = 15;
+    private static final int TEST_PITCH_Z = 19;
+    /** Where the buttons of a floor are, on its east side. */
+    private static final int LIFT_EAST = 73;
+    private static final int LIFT_NORTH = 6;
+    /** From the first stand to the buttons that lead to the tower: beside the console in front of which visitors arrive. */
+    private static final Vec3i ENTRANCE = new Vec3i(96, 0, -CONSOLE - 2);
     private static final String TEXT = "testmap.witch_atelier.";
     private static final String TAG = "witch_atelier_stand";
     static final String STAND = "stand/";
@@ -97,6 +115,7 @@ public final class TestMapCommand {
     /** For a stand to be laid out and to begin, in ticks. */
     private static final int LONGEST_START = 200;
     private static @Nullable ServerLevel measuredIn;
+    private static final List<BlockPos> MEASURED = new ArrayList<>();
     /** The last one that was run. */
     private static @Nullable BlockPos starting;
     private static long startedAt;
@@ -106,7 +125,7 @@ public final class TestMapCommand {
 
     private static List<Stand> stands() {
         List<Stand> all = new ArrayList<>();
-        for (String id : new String[]{"closed_box", "open_box", "detectors", "conditions", "wind", "smoke", "mud", "cloud", "undead", "lightning", "sand", "mixed_ground", "sand_clouds", "gathering", "rain_cloud", "heavy_water", "deep_snow", "steam", "blaze", "ice_wall", "pond",
+        for (String id : new String[]{"closed_box", "open_box", "detectors", "conditions", "wind", "smoke", "mud", "cloud", "undead", "lightning", "sand", "mixed_ground", "sand_clouds", "gathering", "binding", "envelopment", "rain_cloud", "heavy_water", "deep_snow", "steam", "blaze", "ice_wall", "pond",
                 "traces_fire", "traces_frost", "traces_lightning", "traces_water", "traces_wind", "traces_wall"}) {
             all.add(new Stand(id));
         }
@@ -150,12 +169,13 @@ public final class TestMapCommand {
         int run = 0;
         TO_MEASURE.clear();
         MEASURING.clear();
+        MEASURED.clear();
         starting = null;
         measuredIn = level;
         for (BlockPos place : places(level, BlockPos.containing(ctx.getSource().getPosition()))) {
-            if (level.getBlockEntity(place) instanceof TestInstanceBlockEntity stand && TestVerdicts.isStand(stand)
-                    && stand.test().flatMap(level.registryAccess().lookupOrThrow(Registries.TEST_INSTANCE)::get).filter(test -> !test.value().manualOnly()).isPresent()) {
+            if (level.getBlockEntity(place) instanceof TestInstanceBlockEntity stand && stand.test().filter(test -> runsAlone(level, test)).isPresent()) {
                 TO_MEASURE.add(place);
+                MEASURED.add(place);
                 run++;
             }
         }
@@ -173,7 +193,7 @@ public final class TestMapCommand {
         MEASURING.removeIf(place -> !(level.getBlockEntity(place) instanceof TestInstanceBlockEntity stand) || TestVerdicts.isJudged(level, stand));
         // A test that ends lets go of its chunks, even those of its neighbors
         KEPT.forEach(place -> keepLoaded(level, place, true));
-        boolean started = starting == null || level.getGameTime() > startedAt + LONGEST_START
+        boolean started = starting == null || level.getGameTime() > startedAt + LONGEST_START || TestVerdicts.isRunningTest(level, starting)
                 || level.getBlockState(starting.offset(0, 1, CONSOLE + 1).offset(LAMP)).is(Blocks.CONCRETE.lightBlue());
         if (!started || MEASURING.size() >= AT_ONCE) {
             return;
@@ -185,12 +205,19 @@ public final class TestMapCommand {
                 KEPT.forEach(place -> keepLoaded(level, place, false));
                 KEPT.clear();
                 measuredIn = null;
+                TestVerdicts.sumUp(level, MEASURED);
             }
         } else if (level.getBlockEntity(starting) instanceof TestInstanceBlockEntity stand) {
             stand.runTest(message -> { });
             MEASURING.add(starting);
             KEPT.add(starting);
         }
+    }
+
+    /** Whether a test of the mod gives its verdict without anyone. */
+    private static boolean runsAlone(ServerLevel level, ResourceKey<GameTestInstance> test) {
+        return test.identifier().getNamespace().equals(WitchAtelierMod.MOD_ID)
+                && level.registryAccess().lookupOrThrow(Registries.TEST_INSTANCE).get(test).filter(found -> !found.value().manualOnly()).isPresent();
     }
 
     private static void keepLoaded(ServerLevel level, BlockPos place, boolean loaded) {
@@ -233,13 +260,14 @@ public final class TestMapCommand {
     private static double far(BlockPos place, Vec3 at) {
         double x = Math.max(Math.abs(at.x - place.getX() - SIZE / 2.0) - SIZE / 2.0, 0.0);
         double z = Math.max(Math.max(place.getZ() - FRONT - at.z, at.z - place.getZ() - CONSOLE - 1 - SIZE), 0.0);
-        return Math.hypot(x, z);
+        double y = Math.max(Math.max(place.getY() - at.y, at.y - place.getY() - SIZE), 0.0);
+        return Math.sqrt(x * x + y * y + z * z);
     }
 
-    /** Test instance blocks around, in the order of the map. */
+    /** Test instance blocks around, in the order of the map: the ground, then each floor of the tower. */
     private static List<BlockPos> places(ServerLevel level, BlockPos around) {
         return level.getPoiManager().getInRange(type -> type.is(PoiTypeIds.TEST_INSTANCE), around, REACH, PoiManager.Occupancy.ANY)
-                .map(PoiRecord::getPos).sorted(Comparator.<BlockPos>comparingInt(BlockPos::getZ).thenComparingInt(BlockPos::getX)).toList();
+                .map(PoiRecord::getPos).sorted(Comparator.<BlockPos>comparingInt(BlockPos::getY).thenComparingInt(BlockPos::getZ).thenComparingInt(BlockPos::getX)).toList();
     }
 
     /** Outside of a development environment, NeoForge lets /test start tests but never moves them forward. */
@@ -272,22 +300,114 @@ public final class TestMapCommand {
 
     private static int build(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
+        ServerLevel level = source.getLevel();
         BlockPos from = BlockPosArgument.getBlockPos(ctx, "pos");
+        List<Stand> alone = STANDS.stream().filter(stand -> runsAlone(level, id(STAND + stand.id()))).toList();
+        List<Stand> manual = STANDS.stream().filter(stand -> !alone.contains(stand)).toList();
         int stands = 0;
-        for (int i = 0; i < STANDS.size(); i++) {
-            Stand stand = STANDS.get(i);
-            BlockPos corner = from.offset(i % COLUMNS * PITCH, 0, i / COLUMNS * PITCH);
-            // The structure starts one block above and south of the test instance block: its ground is level with the one around
-            if (place(source.getLevel(), corner.offset(0, -1, -CONSOLE - 1), id(STAND + stand.id()))) {
-                run(source, corner, "setblock ~ ~ ~" + (-CONSOLE - 1) + " minecraft:air");
-                console(source, corner, stand);
-                stands++;
+        for (int i = 0; i < manual.size(); i++) {
+            stands += layOut(source, from.offset(i % COLUMNS * PITCH, 0, i / COLUMNS * PITCH), manual.get(i)) ? 1 : 0;
+        }
+        List<ResourceKey<GameTestInstance>> tests = level.registryAccess().lookupOrThrow(Registries.TEST_INSTANCE).listElements().map(test -> test.key())
+                .filter(test -> runsAlone(level, test) && !test.identifier().getPath().startsWith(STAND)).sorted((a, b) -> a.identifier().compareTo(b.identifier())).toList();
+        int perFloor = STANDS_ACROSS * STANDS_ACROSS;
+        int standFloors = Math.ceilDiv(alone.size(), perFloor);
+        int floors = standFloors + Math.ceilDiv(tests.size(), TESTS_ACROSS * TESTS_DEEP);
+        for (int floor = 0; floor < floors; floor++) {
+            boolean ofStands = floor < standFloors;
+            floor(source, from, floor, floors, ofStands ? PITCH : TEST_PITCH_X, ofStands ? SIZE + 5 : TEST_PITCH_X - 2);
+        }
+        for (int i = 0; i < alone.size(); i++) {
+            BlockPos corner = storey(from, i / perFloor).offset(2 + i % STANDS_ACROSS * PITCH, 0, STANDS_NORTH + i % perFloor / STANDS_ACROSS * PITCH);
+            stands += layOut(source, corner, alone.get(i)) ? 1 : 0;
+        }
+        int laid = 0;
+        for (int i = 0; i < tests.size(); i++) {
+            int on = i % (TESTS_ACROSS * TESTS_DEEP);
+            BlockPos at = storey(from, standFloors + i / (TESTS_ACROSS * TESTS_DEEP)).offset(1 + on % TESTS_ACROSS * TEST_PITCH_X, 1, 2 + on / TESTS_ACROSS * TEST_PITCH_Z);
+            if (place(level, at, tests.get(i))) {
+                removeTexts(source, at.offset(-1, 0, -1), 3, 1);
+                run(source, at, text(0.5, 1.6, -0.5, "text:\"" + tests.get(i).identifier().getPath() + "\"", "white", 1.0));
+                laid++;
             }
         }
-        int tests = tests(source, from.west(TESTS_WEST));
-        int laid = stands;
-        source.sendSuccess(() -> TestMapMod.text(TEXT + "built", laid, tests), true);
+        entrance(source, from);
+        int all = stands;
+        int checks = laid;
+        source.sendSuccess(() -> TestMapMod.text(TEXT + "built", all, checks), true);
         return stands;
+    }
+
+    /** False if there is no such stand. */
+    private static boolean layOut(CommandSourceStack source, BlockPos corner, Stand stand) {
+        // The structure starts one block above and south of the test instance block: its ground is level with the one around
+        if (!place(source.getLevel(), corner.offset(0, -1, -CONSOLE - 1), id(STAND + stand.id()))) {
+            return false;
+        }
+        run(source, corner, "setblock ~ ~ ~" + (-CONSOLE - 1) + " minecraft:air");
+        console(source, corner, stand);
+        return true;
+    }
+
+    // ------------------------------------------------------------------ tower
+
+    /** North-west corner of the ground of a floor. */
+    private static BlockPos storey(BlockPos from, int floor) {
+        return from.offset(-TOWER_WEST, FIRST_FLOOR + floor * STOREY, 0);
+    }
+
+    /**
+     * The same ground as below, for the spells that take from it, with a glass rail and its own light.
+     *
+     * @param lit   from one row of lights to the next
+     * @param first of these rows, from the west: none over a test
+     */
+    private static void floor(CommandSourceStack source, BlockPos from, int floor, int floors, int lit, int first) {
+        ServerLevel level = source.getLevel();
+        BlockPos corner = storey(from, floor);
+        for (BlockPos pos : BlockPos.betweenClosed(corner.below(THICK - 1), corner.offset(TOWER - 1, 2, TOWER - 1))) {
+            int x = pos.getX() - corner.getX();
+            int z = pos.getZ() - corner.getZ();
+            int y = pos.getY() - corner.getY();
+            BlockState block = y <= 0 ? level.getBlockState(new BlockPos(corner.getX(), from.getY() + y, corner.getZ()))
+                    : x == 0 || z == 0 || x == TOWER - 1 || z == TOWER - 1 ? Blocks.GLASS.defaultBlockState() : Blocks.AIR.defaultBlockState();
+            level.setBlock(pos, block, Block.UPDATE_CLIENTS);
+        }
+        for (int x = first; x < TOWER; x += lit) {
+            for (int z = 4; z < TOWER; z += 8) {
+                level.setBlock(corner.offset(x, 4, z), Blocks.LIGHT.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+        BlockPos lift = corner.offset(LIFT_EAST, 0, LIFT_NORTH);
+        removeTexts(source, lift, TOWER - LIFT_EAST, 1);
+        if (floor + 1 < floors) {
+            button(source, lift, 4, "tower.up", "aqua", to(landing(from, floor + 1)));
+        }
+        if (floor > 0) {
+            button(source, lift, 2, "tower.down", "aqua", to(landing(from, floor - 1)));
+        }
+        button(source, lift, 0, "tower.ground", "gray", to(from.offset(ENTRANCE).offset(3, 1, -4)));
+        run(source, lift, text(2.5, 3.2, 0.4, translated(TEXT + "tower.floor") + ",with:[\"" + (floor + 1) + "\",\"" + floors + "\"]", "yellow", 1.5));
+    }
+
+    /** In front of the buttons of a floor. */
+    private static BlockPos landing(BlockPos from, int floor) {
+        return storey(from, floor).offset(LIFT_EAST + 2, 1, LIFT_NORTH - 4);
+    }
+
+    private static String to(BlockPos pos) {
+        return "tp @p " + (pos.getX() + 0.5) + " " + pos.getY() + " " + (pos.getZ() + 0.5) + " 0 0";
+    }
+
+    private static void entrance(CommandSourceStack source, BlockPos from) {
+        BlockPos at = from.offset(ENTRANCE);
+        source.getLevel().getChunkAt(at);
+        removeTexts(source, at, 6, 1);
+        run(source, at, "fill ~ ~ ~-3 ~6 ~ ~ minecraft:polished_andesite");
+        button(source, at, 5, "tests.run", "gold", "atelier measure");
+        button(source, at, 1, "tower.enter", "aqua", to(landing(from, 0)));
+        run(source, at, text(3.5, 4.6, 0.4, translated(TEXT + "tests"), "yellow", 2.0));
+        run(source, at, text(3.5, 2.7, 0.4, translated(TEXT + "tests.look"), "white", 1.0));
     }
 
     /** Takes the player to the stand after the closest one that nobody judged yet, in the order of the map. */
@@ -335,29 +455,6 @@ public final class TestMapCommand {
         boolean placed = instance.placeStructure();
         // Placing keeps the chunks loaded, for a test that would start at once
         instance.getStructureBoundingBox().intersectingChunks().forEach(chunk -> level.setChunkForced(chunk.x(), chunk.z(), false));
-        return placed;
-    }
-
-    /** Those that check themselves. */
-    private static int tests(CommandSourceStack source, BlockPos corner) {
-        List<ResourceKey<GameTestInstance>> tests = source.getLevel().registryAccess().lookupOrThrow(Registries.TEST_INSTANCE).listElements()
-                .filter(test -> !test.value().manualOnly() && test.key().identifier().getNamespace().equals(WitchAtelierMod.MOD_ID)
-                        && !test.key().identifier().getPath().startsWith(STAND))
-                .map(test -> test.key()).sorted((a, b) -> a.identifier().compareTo(b.identifier())).toList();
-        int placed = 0;
-        for (ResourceKey<GameTestInstance> test : tests) {
-            BlockPos at = corner.offset(placed % COLUMNS * TEST_PITCH_X, 1, placed / COLUMNS * TEST_PITCH_Z);
-            if (place(source.getLevel(), at, test)) {
-                removeTexts(source, at.offset(-1, 0, -1), 3, 1);
-                run(source, at, text(0.5, 1.6, -0.5, "text:\"" + test.identifier().getPath() + "\"", "white", 1.0));
-                placed++;
-            }
-        }
-        BlockPos console = corner.offset((COLUMNS * TEST_PITCH_X - SIZE) / 2, 0, -8);
-        source.getLevel().getChunkAt(console);
-        front(source, console);
-        button(source, console, 8, "tests.run", "gold", "test runthese");
-        titles(source, console, TEXT + "tests", TEXT + "tests.look");
         return placed;
     }
 

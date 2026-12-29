@@ -2,7 +2,7 @@
 
 Reference document gathering the vision, the rules of magic adapted to Minecraft, the inventory of the inspiration base (`inspiration/`), and the roadmap by milestone.
 
-Status on 29 December 2026: version **0.2.53**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
+Status on 29 December 2026: version **0.2.54**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
 
 ---
 
@@ -223,6 +223,7 @@ Rule: Gathering brings what the spell works with from further away, into the sam
 - [x] **Size of the soft bed** (0.2.51): set by the scene of the anime. It gushes out in the middle and spreads into a dome, twice as wide as the ring, raised by Columns, out of a share of the ground: with too little of it the dome is smaller. Convergence packs the same grains into less room. Beds side by side make a larger one, and walls hold them in. `/atelier bed`, in the test mod, changes every figure while the game runs.
 - [x] **Carn grows** (0.2.52): the mage island is about twice as large, with wide stepped avenues, ring boulevards, squares, quays and market stalls, and islands are further apart. `config/witch_atelier-local.toml` brings the compact one back, and lets the blocks of building mods in when they are installed. Six blocks furnish it, craftable too: vial rack, leaded glass, pen rack, pendant lamp, market crate and dried herbs, drawn by `tools/bake_carn.py`. Islands already explored stay as they are; one that was only partly explored may not join up.
 - [x] **Mage's attire** (0.2.53): pointed hat, mantle, leggings and boots, craftable and dyeable, in shapes of their own (`MageAttireModel`) painted by `tools/bake_attire.py`. The mages of the island wear them, each in one of eight sets of colours. A spiral staircase with a twisted handrail climbs around the Silver Tree of the shop.
+- [x] **Binding and Envelopment** (0.2.54): bound matter sticks to itself and stays where it lands, sand and gravel hold without falling, and falling blocks get caught; matter that wraps runs all over whoever stands in the ring, or over the block when nobody does. The test map keeps the manual stands on the ground and puts the 104 tests that run by themselves on the floors of a tower, 5 x 5 chunks each.
 - [ ] *Vapor Bubble* (Water, Gathering, Wind, Columns, Cooling) can now be added to the known spells.
 - [ ] **Fire, Light, Lightning, Wind**: to be decided: heat, light, charge and air around, or nothing at all.
 - [ ] **Collection**: how it differs is not known from the books. For now it sends items into the container under the seal.

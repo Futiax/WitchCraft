@@ -150,6 +150,11 @@ public record Influence(double force, int temperature, double humidity, double c
         }
         boolean stills = seal.count(SpellSign.STILLNESS) > 0;
         boolean heldIn = seal.overflow() == Seal.Overflow.HELD;
+        if (seal.count(SpellSign.BINDING) > 0 && !heldIn && seal.element() != null && seal.element().sticks()) {
+            // It stays where it is, and so does what is caught in it
+            mix.weight += SLOWS;
+            mix.force = 0.0;
+        }
         if (stills || heldIn) {
             mix.force = 0.0;
             mix.swirl = 0.0;

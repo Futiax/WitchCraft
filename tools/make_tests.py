@@ -426,6 +426,14 @@ def all_stands():
      # There is sandstone under the map too
      .start("fill <0,-7,%d> <16,-1,%d> minecraft:oak_planks" % (CONSOLE, CONSOLE + 16)))
 
+    held = " ".join("%s:inwards@%d/8" % ("binding", i) for i in range(1, 8, 2))
+    # Sand that stands as it is, and gravel that falls into bound water
+    Stand("binding", "minecraft:sand", up("sand 56 " + pillar, 4), up("sand 56 " + pillar + " " + held, 12), ((8, 0, 13), "up", "water 56 " + pillar + " " + held))
+    # Around someone, and over what the seal is drawn on when nobody is there
+    wrapped = Stand("envelopment", STONE, up("fire 48 envelopment:inwards", 4), ((12, 3, 8), "up", "water 56 envelopment:inwards")).fill(10, 1, 6, 14, 3, 10, STONE)
+    wrapped.entity("cow", 4.5, 1, 8.5, **still).entity("pig", 6.1, 1, 8.5, **still)
+    wrapped.set((10, 2, 8 + CONSOLE), *waiting("water", 1200))
+
     Stand("rain_cloud", "minecraft:dirt", up("billow 40", 4), up("billow 40 gathering:inwards", 12))
     Stand("heavy_water", grass, up("water 40", 4), up("water 40 gathering:inwards", 12)).fill(16, 0, 0, 16, 0, 16, "minecraft:water")
     Stand("deep_snow", STONE, up("freezing 40", 4), up("freezing 40 gathering:inwards", 12))
@@ -550,6 +558,11 @@ def measures():
         stand.value("plain", speed("cow", "4.5,1,8.5")).value("gathered", speed("cow", "12.5,1,8.5"))
         stand.see("slowed down much more with Gathering", "if {gathered} < {plain!} " + by("cow", "12.5,1,8.5", 2)).measure()
     s["gathering"].see("the pillar with Gathering", block("12,4,8", "sandstone")).never("sandstone without Gathering", block("4,1,8", "sandstone")).measure(hold=200)
+    (s["binding"].see("sand is packed to stand without Binding", block("4,4,8", "sandstone")).see("bound, it stands as it is", block("12,4,8", "sand"))
+     .at(120, 'summon falling_block <<8.5,12,13.5>> {BlockState:{id:"minecraft:gravel"},Time:1}').count("gravel", "7,3,12", "9,14,14", "minecraft:gravel")
+     .see("gravel sticks in bound water", "if {gravel} matches 1..").measure(hold=300))
+    (s["envelopment"].see("fire around the cow burns the pig next to it", "positioned <<6.1,1,8.5>> unless entity @e[type=pig,distance=..1,nbt={Health:10.0f}]")
+     .see("water runs down the side of the stone", lit("10,2,8")).never("the cow was burnt", by("cow", "4.5,1,8.5", 1.5, "nbt=!{Health:10.0f}")).measure(hold=200))
     (s["rain_cloud"].count("mud", "9,0,0", "16,0,16", "minecraft:mud").count("other", "0,0,0", "7,0,16", "minecraft:mud").see("mud under the cloud with Gathering", "if {mud} matches 1..")
      .never("mud under the other cloud", "if {other} matches 1..").measure(1200, hold=400))
     (s["deep_snow"].count("deep", "9,1,0", "16,1,16", "minecraft:snow[layers=4]").count("other", "0,1,0", "7,1,16", "minecraft:snow[layers=4]")

@@ -4,6 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "CampfireBlockMixin",
+    "FallingBlockMixin",
     "LevelMixin",
     "LivingEntityMixin",
     "PistonBaseBlockMixin",

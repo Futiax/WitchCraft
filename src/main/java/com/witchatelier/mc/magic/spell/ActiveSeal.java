@@ -85,6 +85,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LevelEvent;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -639,6 +640,12 @@ public final class ActiveSeal {
             case PIERCING -> shoot(level);
         }
         this.tricks.tick(level, touching);
+        if (this.seal.count(SpellSign.BINDING) > 0) {
+            // Too fast to wait for the next touch
+            for (Entity falling : near(level, around(farthest()), e -> e instanceof FallingBlockEntity)) {
+                catchFalling(level, (FallingBlockEntity) falling);
+            }
+        }
         if (touching && this.seal.renews() && this.wearer == null && this.seal.count(SpellSign.DIAMOND) == 0) {
             this.renewal.tick(level);
         }
@@ -721,12 +728,12 @@ public final class ActiveSeal {
         Vec3 exhaust = exhaust();
         if (exhaust != null) {
             return new SpellVisual.Shape(SpellVisual.Kind.JET, shape.element(), exhaustWidth(), exhaustLength(), shape.power(), shape.spin(), this.geometry.tapers() ? 1.0 : 0.0,
-                    new SpellVisual.Point(exhaust.dot(FaceProjection.uAxis(this.side)), exhaust.dot(this.normal), exhaust.dot(FaceProjection.vAxis(this.side))), false, shape.figure());
+                    new SpellVisual.Point(exhaust.dot(FaceProjection.uAxis(this.side)), exhaust.dot(this.normal), exhaust.dot(FaceProjection.vAxis(this.side))), false, shape.figure(), shape.hold());
         }
         // It is drawn along the axes of the world, whichever way the feet point
         Vec3 way = this.uAxis.scale(shape.aim().x()).add(this.normal.scale(shape.aim().y())).add(this.vAxis.scale(shape.aim().z()));
         return new SpellVisual.Shape(shape.kind(), shape.element(), shape.ring(), shape.size(), shape.power(), shape.spin(), shape.inwards(),
-                new SpellVisual.Point(way.dot(FaceProjection.uAxis(this.side)), way.dot(this.normal), way.dot(FaceProjection.vAxis(this.side))), shape.blocked(), shape.figure());
+                new SpellVisual.Point(way.dot(FaceProjection.uAxis(this.side)), way.dot(this.normal), way.dot(FaceProjection.vAxis(this.side))), shape.blocked(), shape.figure(), shape.hold());
     }
 
     // ------------------------------------------------------------------ under someone's feet
@@ -936,7 +943,8 @@ public final class ActiveSeal {
         // Neither what it made itself nor something small standing right on the seal is in its way
         BlockPos source = BlockPos.containing(this.center.add(this.normal.scale(0.15)));
         SpellSpace space = new SpellSpace(level, pos -> pos.equals(source) || holds(pos));
-        SpellGrains.Frame frame = SpellSpace.frame(this.center, this.side, this.wearer != null, this.geometry.levitationHeight(), this.geometry.focusHeight());
+        SpellGrains.Frame frame = SpellSpace.frame(this.center, this.side, this.wearer != null, this.geometry.levitationHeight(), this.geometry.focusHeight(),
+                SpellSpace.target(level, this.center, this.side, shape));
         double share = SealManager.grainShare(level);
         int thrown = this.grains.tick(shape, frame, this.age - 1, share, space) + this.grains.tick(shape, frame, this.age, share, space);
         SealManager.countGrains(level, thrown);
@@ -2049,6 +2057,21 @@ public final class ActiveSeal {
     }
 
     /** As the sun does: a helmet takes it instead. */
+    /** What falls into bound matter sticks to it, and is a block again. */
+    private void catchFalling(ServerLevel level, FallingBlockEntity falling) {
+        BlockPos pos = falling.blockPosition();
+        BlockState state = falling.getBlockState();
+        if (falling.blockData == null && state.getBlock() instanceof FallingBlock && level.getBlockState(pos).isAir() && binds(pos) && level.mayInteract(this.caster, pos)) {
+            falling.discard();
+            level.setBlockAndUpdate(pos, state);
+        }
+    }
+
+    /** Whether the loose matter there holds together, whatever is under it. */
+    boolean binds(BlockPos pos) {
+        return this.seal.count(SpellSign.BINDING) > 0 && !isDisturbed() && (this.conjured.containsKey(pos) || reaches(pos));
+    }
+
     private static void sunburn(LivingEntity living) {
         ItemStack helmet = living.getItemBySlot(EquipmentSlot.HEAD);
         if (helmet.isEmpty()) {
@@ -2295,7 +2318,12 @@ public final class ActiveSeal {
     /** One more block of its walls, pillars and platforms. Returns null if it could not be there. */
     @Nullable BlockState build(ServerLevel level, BlockPos pos) {
         BlockState block = this.matterBehind == null ? madeOf() : this.matterBehind.next();
-        if (block == null || !conjure(level, pos, block)) {
+        if (block == null) {
+            return null;
+        }
+        // Bound, sand needs no packing to stand
+        boolean loose = this.seal.count(SpellSign.BINDING) > 0 && this.influence.hardness() <= 0.0;
+        if (!conjure(level, pos, loose ? EarthMatter.loose(block) : block)) {
             return null;
         }
         if (this.matterBehind != null) {

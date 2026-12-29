@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:block_based",
+  "environment": "minecraft:default",
+  "structure": "witch_atelier:test/stand/envelopment",
+  "max_ticks": 800,
+  "sky_access": true
+}

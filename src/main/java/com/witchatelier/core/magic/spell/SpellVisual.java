@@ -134,9 +134,27 @@ public final class SpellVisual {
      * @param aim     unit vector along which a jet or a shot goes, or rain falls; for a wall, the side it stands on, or up when it is over the ring itself
      * @param blocked whether something stops the jet
      * @param figure  what it is shaped like, or null
+     * @param hold    what the matter does once it lands
      */
     public record Shape(Kind kind, @Nullable SpellElement element, double ring, double size, double power,
-                        double spin, double inwards, Point aim, boolean blocked, @Nullable SpellElement figure) {
+                        double spin, double inwards, Point aim, boolean blocked, @Nullable SpellElement figure, Hold hold) {
+        public Shape(Kind kind, @Nullable SpellElement element, double ring, double size, double power, double spin, double inwards, Point aim, boolean blocked, @Nullable SpellElement figure) {
+            this(kind, element, ring, size, power, spin, inwards, aim, blocked, figure, Hold.FREE);
+        }
+    }
+
+    /** What the matter of a spell holds on to. */
+    public enum Hold {
+        /** It slides, falls back and scatters, each element in its own way. */
+        FREE,
+        /** Binding: it sticks to itself, and stays where it stopped. */
+        BOUND,
+        /** Envelopment: it runs all over its target. */
+        WRAPPED;
+
+        public static Hold of(Seal seal) {
+            return seal.count(SpellSign.ENVELOPMENT) > 0 ? WRAPPED : seal.count(SpellSign.BINDING) > 0 ? BOUND : FREE;
+        }
     }
 
     /** Colors from the heart of the element to its edge. */

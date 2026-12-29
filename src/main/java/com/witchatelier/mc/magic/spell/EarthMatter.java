@@ -115,6 +115,11 @@ public final class EarthMatter {
         return loose.is(Blocks.COBBLESTONE) ? Blocks.STONE.defaultBlockState() : null;
     }
 
+    /** Sand as it was before it was packed to stand. */
+    static BlockState loose(BlockState raised) {
+        return raised.is(Blocks.SANDSTONE) ? Blocks.SAND.defaultBlockState() : raised.is(Blocks.RED_SANDSTONE) ? Blocks.RED_SAND.defaultBlockState() : raised;
+    }
+
     /** What a cloud of it is made of. */
     public static DustCloudBlock.Matter dust(BlockState raised) {
         return raised.is(Blocks.SANDSTONE) ? DustCloudBlock.Matter.SAND : raised.is(Blocks.RED_SANDSTONE) ? DustCloudBlock.Matter.RED_SAND
