@@ -17,15 +17,19 @@ import com.witchatelier.core.worldgen.MageIslandPlan.StallSpec;
 import com.witchatelier.core.worldgen.MageIslandPlan.TreeSpec;
 import com.witchatelier.mc.WitchAtelierMod;
 import com.witchatelier.mc.block.ApothecaryVialRackBlock;
+import com.witchatelier.mc.block.AtelierPendantLampBlock;
 import com.witchatelier.mc.block.EvaporationFlaskBlock;
 import com.witchatelier.mc.block.InkwellBlock;
 import com.witchatelier.mc.block.MarketSpiceCrateBlock;
 import com.witchatelier.mc.block.PenDisplayRackBlock;
 import com.witchatelier.mc.block.SilverwoodBranchBlock;
 import com.witchatelier.mc.block.SilverwoodSpiralStairBlock;
+import com.witchatelier.mc.block.entity.ApothecaryVialRackBlockEntity;
+import com.witchatelier.mc.item.MagicInkItem;
 import com.witchatelier.mc.item.SymbolTomeItem;
 import com.witchatelier.mc.registry.ModBlocks;
 import com.witchatelier.mc.registry.ModEntities;
+import com.witchatelier.mc.registry.ModItems;
 import com.witchatelier.mc.registry.ModStructures;
 import com.witchatelier.mc.registry.ModVillagers;
 import com.witchatelier.mc.world.entity.AtelierMage;
@@ -545,7 +549,8 @@ public final class MageIslandPiece extends StructurePiece {
                 setIfInside(level, chunkBox, pos.set(wx + inward.getStepX(), surfaceY + 4, wz + inward.getStepZ()),
                         Blocks.SPRUCE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
                 setIfInside(level, chunkBox, pos.set(wx + inward.getStepX(), surfaceY + 3, wz + inward.getStepZ()),
-                        ModCompatPalette.lantern(true, h, ModBlocks.ATELIER_PENDANT_LAMP.get().defaultBlockState()));
+                        ModCompatPalette.lantern(true, h, ModBlocks.ATELIER_PENDANT_LAMP.get().defaultBlockState()
+                                .setValue(AtelierPendantLampBlock.EXTENDED, true)));
                 return;
             }
             // Curbside benches, market spice crates, flowering shrub planters & mossy stone accents
@@ -858,10 +863,8 @@ public final class MageIslandPiece extends StructurePiece {
                     Direction inward = Math.abs(dx) >= Math.abs(dz)
                             ? (dx > 0 ? Direction.WEST : Direction.EAST)
                             : (dz > 0 ? Direction.NORTH : Direction.SOUTH);
-                    setIfInside(level, chunkBox, pos.set(this.centerX + dx, baseY + floor + 2, this.centerZ + dz),
-                            ModBlocks.APOTHECARY_VIAL_RACK.get().defaultBlockState()
-                                    .setValue(ApothecaryVialRackBlock.FACING, inward)
-                                    .setValue(ApothecaryVialRackBlock.FILLED, 3 + (i & 1)));
+                    placeVialRack(level, chunkBox, pos.set(this.centerX + dx, baseY + floor + 2, this.centerZ + dz),
+                            inward, 3 + (i & 1), random);
                 }
             }
             if (room < landings) {
@@ -1612,19 +1615,10 @@ public final class MageIslandPiece extends StructurePiece {
             if (wz == cz) {
                 placeBookShelf(level, chunkBox, pos.set(cabWallX, baseY + 2, wz), stockedShelf(cabFacing, hash(cabWallX, wz + 2)), 0.0F, random);
                 setIfInside(level, chunkBox, pos.set(cabWallX, baseY + 3, wz), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
-                setIfInside(level, chunkBox, pos.set(cabWallX, baseY + 4, wz),
-                        ModBlocks.APOTHECARY_VIAL_RACK.get().defaultBlockState()
-                                .setValue(ApothecaryVialRackBlock.FACING, cabFacing)
-                                .setValue(ApothecaryVialRackBlock.FILLED, 4));
+                placeVialRack(level, chunkBox, pos.set(cabWallX, baseY + 4, wz), cabFacing, 4, random);
             } else {
-                setIfInside(level, chunkBox, pos.set(cabWallX, baseY + 2, wz),
-                        ModBlocks.APOTHECARY_VIAL_RACK.get().defaultBlockState()
-                                .setValue(ApothecaryVialRackBlock.FACING, cabFacing)
-                                .setValue(ApothecaryVialRackBlock.FILLED, 3 + ((wz & 1))));
-                setIfInside(level, chunkBox, pos.set(cabWallX, baseY + 3, wz),
-                        ModBlocks.APOTHECARY_VIAL_RACK.get().defaultBlockState()
-                                .setValue(ApothecaryVialRackBlock.FACING, cabFacing)
-                                .setValue(ApothecaryVialRackBlock.FILLED, 2 + Math.abs(wz - cz)));
+                placeVialRack(level, chunkBox, pos.set(cabWallX, baseY + 2, wz), cabFacing, 3 + (wz & 1), random);
+                placeVialRack(level, chunkBox, pos.set(cabWallX, baseY + 3, wz), cabFacing, 2 + Math.abs(wz - cz), random);
                 placeBookShelf(level, chunkBox, pos.set(cabWallX, baseY + 4, wz), stockedShelf(cabFacing, hash(cabWallX, wz + 4)), 0.0F, random);
             }
         }
@@ -1657,10 +1651,7 @@ public final class MageIslandPiece extends StructurePiece {
             if (wx != railX && wx != stairX) {
                 setIfInside(level, chunkBox, pos.set(wx, baseY + 1, z0 + 1), darkBarrel);
                 if ((wx & 1) == 0) {
-                    setIfInside(level, chunkBox, pos.set(wx, baseY + 2, z0 + 1),
-                            ModBlocks.APOTHECARY_VIAL_RACK.get().defaultBlockState()
-                                    .setValue(ApothecaryVialRackBlock.FACING, Direction.SOUTH)
-                                    .setValue(ApothecaryVialRackBlock.FILLED, 3 + (wx % 2)));
+                    placeVialRack(level, chunkBox, pos.set(wx, baseY + 2, z0 + 1), Direction.SOUTH, 3 + (wx & 1), random);
                 } else {
                     setIfInside(level, chunkBox, pos.set(wx, baseY + 2, z0 + 1),
                             ModBlocks.PEN_DISPLAY_RACK.get().defaultBlockState()
@@ -1672,13 +1663,13 @@ public final class MageIslandPiece extends StructurePiece {
             }
             if (Math.abs(wx - tx) > 2) {
                 setIfInside(level, chunkBox, pos.set(wx, baseY + 1, z1 - 1), darkBarrel);
-                setIfInside(level, chunkBox, pos.set(wx, baseY + 2, z1 - 1),
-                        ((wx & 1) == 0)
-                                ? ModBlocks.APOTHECARY_VIAL_RACK.get().defaultBlockState()
-                                        .setValue(ApothecaryVialRackBlock.FACING, Direction.NORTH)
-                                        .setValue(ApothecaryVialRackBlock.FILLED, 4)
-                                : ModBlocks.PEN_DISPLAY_RACK.get().defaultBlockState()
-                                        .setValue(PenDisplayRackBlock.FACING, Direction.NORTH));
+                if ((wx & 1) == 0) {
+                    placeVialRack(level, chunkBox, pos.set(wx, baseY + 2, z1 - 1), Direction.NORTH, 4, random);
+                } else {
+                    setIfInside(level, chunkBox, pos.set(wx, baseY + 2, z1 - 1),
+                            ModBlocks.PEN_DISPLAY_RACK.get().defaultBlockState()
+                                    .setValue(PenDisplayRackBlock.FACING, Direction.NORTH));
+                }
             }
         }
         setIfInside(level, chunkBox, pos.set(x0 + 4, baseY + 4, z0 + 1), ModBlocks.DRIED_HERB_BUNDLE.get().defaultBlockState());
@@ -1804,10 +1795,7 @@ public final class MageIslandPiece extends StructurePiece {
             setIfInside(level, chunkBox, pos.set(wx, basementFloorY + 1, z0 + 1), darkBarrel);
             setIfInside(level, chunkBox, pos.set(wx, basementFloorY + 2, z0 + 1),
                     ModCompatPalette.apothecaryJar(wx, candleCluster(pastelJars[d % pastelJars.length], 4)));
-            setIfInside(level, chunkBox, pos.set(wx, basementFloorY + 3, z0 + 1),
-                    ModBlocks.APOTHECARY_VIAL_RACK.get().defaultBlockState()
-                            .setValue(ApothecaryVialRackBlock.FACING, Direction.SOUTH)
-                            .setValue(ApothecaryVialRackBlock.FILLED, 3 + (d & 1)));
+            placeVialRack(level, chunkBox, pos.set(wx, basementFloorY + 3, z0 + 1), Direction.SOUTH, 3 + (d & 1), random);
         }
 
         // Far vault wall shelves (d = 13) & loot chests + archive desk (d = 12)
@@ -1816,10 +1804,7 @@ public final class MageIslandPiece extends StructurePiece {
         for (int wz = z0 + 2; wz <= z1 - 2; wz++) {
             setIfInside(level, chunkBox, pos.set(vaultWallX, basementFloorY + 1, wz), darkBarrel);
             if ((wz & 1) == 0) {
-                setIfInside(level, chunkBox, pos.set(vaultWallX, basementFloorY + 2, wz),
-                        ModBlocks.APOTHECARY_VIAL_RACK.get().defaultBlockState()
-                                .setValue(ApothecaryVialRackBlock.FACING, vaultInward)
-                                .setValue(ApothecaryVialRackBlock.FILLED, 4));
+                placeVialRack(level, chunkBox, pos.set(vaultWallX, basementFloorY + 2, wz), vaultInward, 4, random);
             } else {
                 placeBookShelf(level, chunkBox, pos.set(vaultWallX, basementFloorY + 2, wz), stockedShelf(vaultInward, hash(vaultWallX, wz)), 0.0F, random);
             }
@@ -1865,10 +1850,7 @@ public final class MageIslandPiece extends StructurePiece {
         placeLootChest(level, chunkBox, x1 - 1, f2Y, z0 + 2, Direction.WEST, SHOP_LOOT, random);
 
         for (int wx : new int[]{x0 + 4, x0 + 5, x1 - 5, x1 - 4}) {
-            setIfInside(level, chunkBox, pos.set(wx, f2Y, z0 + 1),
-                    ModBlocks.APOTHECARY_VIAL_RACK.get().defaultBlockState()
-                            .setValue(ApothecaryVialRackBlock.FACING, Direction.SOUTH)
-                            .setValue(ApothecaryVialRackBlock.FILLED, 3 + (wx & 1)));
+            placeVialRack(level, chunkBox, pos.set(wx, f2Y, z0 + 1), Direction.SOUTH, 3 + (wx & 1), random);
             setIfInside(level, chunkBox, pos.set(wx, f2Y + 1, z0 + 1),
                     ModCompatPalette.apothecaryJar(wx, Blocks.DECORATED_POT.defaultBlockState()));
         }
@@ -1908,10 +1890,7 @@ public final class MageIslandPiece extends StructurePiece {
                 continue;
             }
             if ((wx & 1) == 0) {
-                setIfInside(level, chunkBox, pos.set(wx, f3Y, z0 + 1),
-                        ModBlocks.APOTHECARY_VIAL_RACK.get().defaultBlockState()
-                                .setValue(ApothecaryVialRackBlock.FACING, Direction.SOUTH)
-                                .setValue(ApothecaryVialRackBlock.FILLED, 4));
+                placeVialRack(level, chunkBox, pos.set(wx, f3Y, z0 + 1), Direction.SOUTH, 4, random);
                 setIfInside(level, chunkBox, pos.set(wx, f3Y + 1, z0 + 1),
                         ModBlocks.PEN_DISPLAY_RACK.get().defaultBlockState()
                                 .setValue(PenDisplayRackBlock.FACING, Direction.SOUTH));
@@ -1974,6 +1953,63 @@ public final class MageIslandPiece extends StructurePiece {
         }
         if (!filled.isEmpty() && random.nextFloat() < tomeChance) {
             entity.getItems().set(filled.get(random.nextInt(filled.size())), SymbolTomeItem.random(random));
+        }
+    }
+
+    /** Places a stocked 3x3 apothecary vial rack holding real, takeable ink bottles & empty vials. */
+    static void placeVialRack(
+            WorldGenLevel level,
+            BoundingBox box,
+            BlockPos pos,
+            Direction facing,
+            int fillLevel,
+            RandomSource random
+    ) {
+        if (!box.isInside(pos)) {
+            return;
+        }
+        setIfInside(level, box, pos, ModBlocks.APOTHECARY_VIAL_RACK.get().defaultBlockState()
+                .setValue(ApothecaryVialRackBlock.FACING, facing));
+        if (!(level.getBlockEntity(pos) instanceof ApothecaryVialRackBlockEntity rack)) {
+            return;
+        }
+        MagicInkItem[] specialtyInks = {
+                ModItems.AZUREMOON_INK.get(),
+                ModItems.WATERPROOF_INK.get(),
+                ModItems.LUMINOUS_INK.get(),
+                ModItems.INVISIBLE_INK.get(),
+                ModItems.CRIMSON_INK.get(),
+                ModItems.VERDANT_INK.get(),
+                ModItems.SOMNUS_INK.get(),
+                ModItems.GILDED_INK.get(),
+                ModItems.AMETHYST_INK.get(),
+                ModItems.AMBER_HONEY_INK.get()
+        };
+        float fillChance = switch (Math.max(0, Math.min(4, fillLevel))) {
+            case 0 -> 0.0F;
+            case 1 -> 0.25F;
+            case 2 -> 0.45F;
+            case 3 -> 0.65F;
+            default -> 0.80F;
+        };
+        for (int slot = 0; slot < ApothecaryVialRackBlockEntity.SLOT_COUNT; slot++) {
+            if (random.nextFloat() >= fillChance) {
+                continue;
+            }
+            float roll = random.nextFloat();
+            ItemStack vial;
+            if (roll < 0.30F) {
+                vial = new ItemStack(Items.GLASS_BOTTLE);
+            } else if (roll < 0.65F) {
+                vial = new ItemStack(ModItems.MAGIC_INK.get());
+                MagicInkItem.setInk(vial, 250 + random.nextInt(751));
+            } else {
+                MagicInkItem specialty = specialtyInks[random.nextInt(specialtyInks.length)];
+                vial = new ItemStack(specialty);
+                MagicInkItem.setInk(vial, 300 + random.nextInt(701));
+            }
+            // Straight into the list: setItem() needs a live level, which does not exist during generation
+            rack.getItems().set(slot, vial);
         }
     }
 
@@ -2244,10 +2280,7 @@ public final class MageIslandPiece extends StructurePiece {
                 continue; // never in front of the entrance
             }
             if ((wz & 1) == 0) {
-                setIfInside(level, chunkBox, pos.set(x0 + 1, f1Y, wz),
-                        ModBlocks.APOTHECARY_VIAL_RACK.get().defaultBlockState()
-                                .setValue(ApothecaryVialRackBlock.FACING, Direction.EAST)
-                                .setValue(ApothecaryVialRackBlock.FILLED, 3 + ((wz / 2) & 1)));
+                placeVialRack(level, chunkBox, pos.set(x0 + 1, f1Y, wz), Direction.EAST, 3 + ((wz / 2) & 1), random);
             } else {
                 placeBookShelf(level, chunkBox, pos.set(x0 + 1, f1Y, wz), stockedShelf(Direction.EAST, wz), INFIRMARY_TOME_CHANCE, random);
             }

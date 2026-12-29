@@ -164,7 +164,7 @@
   "testmap.witch_atelier.bed.none": "No soft bed in this dimension",
   "testmap.witch_atelier.bed.most": "A bed of %s blocks out of the %s it asks for: %s wide, %s high. The mod makes none larger",
   "testmap.witch_atelier.furniture": "Workshop furniture",
-  "testmap.witch_atelier.furniture.look": "No spell here: say what you think of the looks. An empty hand changes the vials; sneak to change a crate.",
+  "testmap.witch_atelier.furniture.look": "No spell here: say what you think of the looks. The racks hold ink bottles: put yours in, take others out. Sneak to change a crate.",
   "testmap.witch_atelier.attire": "Mage's attire",
   "testmap.witch_atelier.attire.look": "No spell here: put the clothes on, then walk, run and sneak. Does anything stick out? Climb the stairs too.",
   "testmap.witch_atelier.binding": "Binding",

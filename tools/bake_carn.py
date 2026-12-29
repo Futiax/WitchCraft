@@ -298,6 +298,8 @@ def pendant_lamp():
                  box((5.75, 2, 5.75), (10.25, 2.75, 10.25), "globe", ("north", "south", "west", "east", "down"), {"all": [1, 5, 5.5, 5.75], "down": [1, 1, 5.5, 5.5]}, glow=15),
                  box((5.75, 5.25, 5.75), (10.25, 6, 10.25), "globe", ("north", "south", "west", "east"), [1, 0.5, 5.5, 1.25], glow=15)]
     model("atelier_pendant_lamp", {part: "atelier_pendant_lamp_" + part for part in ("metal", "rim", "inside", "globe", "chain")}, elements, "metal", False)
+    chain_extension = cross(8, 8, 2, 16, 24, "chain", [0, 0, 3, 8])
+    model("atelier_pendant_lamp_chain_extension", {"chain": "atelier_pendant_lamp_chain"}, chain_extension, "chain", False)
 
 
 # ---------------------------------------------------------------- the crates of the market

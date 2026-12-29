@@ -464,9 +464,24 @@ def furniture():
     """No spell: the blocks of the workshops, to be looked at. Consoles are to the north, and so is their front."""
     wood, mod = "minecraft:dark_oak_planks", "witch_atelier:"
     stand = Stand("furniture", "minecraft:oak_planks").fill(1, 1, 12, 15, 5, 12, wood).fill(1, 5, 9, 15, 5, 11, wood)
-    for filled in range(5):
-        stand.block(2 + filled, 1 + filled % 2, 11, mod + "apothecary_vial_rack[facing=north,filled=%d]" % filled)
-        stand.block(2 + filled, 2 - filled % 2, 11, mod + "apothecary_vial_rack[facing=north,filled=4]")
+    inks = [
+        mod + "magic_ink", mod + "azuremoon_ink", mod + "crimson_ink",
+        mod + "verdant_ink", mod + "luminous_ink", mod + "gilded_ink",
+        mod + "amethyst_ink", mod + "amber_honey_ink", "minecraft:glass_bottle",
+    ]
+
+    def rack_nbt(slots):
+        return {
+            "id": mod + "apothecary_vial_rack",
+            "Items": [{"Slot": Byte(s), "id": inks[(s + len(slots)) % len(inks)], "count": 1} for s in slots],
+            "last_interacted_slot": slots[-1] if slots else -1,
+        }
+
+    patterns = [[], [1, 4], [0, 2, 4, 7], [0, 1, 2, 3, 5, 6, 8], list(range(9))]
+    for col, slots in enumerate(patterns):
+        stand.set((2 + col, 1 + col % 2, 11 + CONSOLE), mod + "apothecary_vial_rack[facing=north]", rack_nbt(slots))
+        stand.set((2 + col, 2 - col % 2, 11 + CONSOLE), mod + "apothecary_vial_rack[facing=north]", rack_nbt(list(range(9))))
+    stand.give(mod + "azuremoon_ink").give(mod + "crimson_ink")
     for x in 8, 9:
         stand.block(x, 2, 11, mod + "pen_display_rack[facing=north]")
     for variant in range(3):
@@ -474,8 +489,9 @@ def furniture():
     # Each of its sides, the way it is turned in a town
     for at, facing in ((3, 5), "west"), ((4, 4), "north"), ((5, 5), "east"), ((4, 6), "south"):
         stand.block(at[0], 1, at[1], mod + "market_spice_crate[facing=%s,variant=0]" % facing)
-    for x in 4, 8, 12:
-        stand.block(x, 4, 10, mod + "atelier_pendant_lamp").block(x + 2, 4, 10, mod + "dried_herb_bundle")
+    for x in 4, 8:
+        stand.block(x, 4, 10, mod + "atelier_pendant_lamp[extended=false]").block(x + 2, 4, 10, mod + "dried_herb_bundle")
+    stand.block(12, 5, 10, "minecraft:dark_oak_slab[type=top]").block(12, 4, 10, mod + "atelier_pendant_lamp[extended=true]").block(14, 4, 10, mod + "dried_herb_bundle")
     stand.fill(9, 1, 5, 13, 4, 5, mod + "atelier_lattice_glass")
 
 

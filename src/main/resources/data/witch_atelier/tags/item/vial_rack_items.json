@@ -1,0 +1,24 @@
+{
+  "replace": false,
+  "values": [
+    "witch_atelier:magic_ink",
+    "witch_atelier:azuremoon_ink",
+    "witch_atelier:waterproof_ink",
+    "witch_atelier:luminous_ink",
+    "witch_atelier:invisible_ink",
+    "witch_atelier:crimson_ink",
+    "witch_atelier:verdant_ink",
+    "witch_atelier:somnus_ink",
+    "witch_atelier:gilded_ink",
+    "witch_atelier:amethyst_ink",
+    "witch_atelier:amber_honey_ink",
+    "witch_atelier:creative_ink",
+    "minecraft:glass_bottle",
+    "minecraft:potion",
+    "minecraft:splash_potion",
+    "minecraft:lingering_potion",
+    "minecraft:honey_bottle",
+    "minecraft:experience_bottle",
+    "minecraft:dragon_breath"
+  ]
+}

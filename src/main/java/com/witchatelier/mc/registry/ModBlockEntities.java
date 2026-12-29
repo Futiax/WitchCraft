@@ -1,6 +1,7 @@
 package com.witchatelier.mc.registry;
 
 import com.witchatelier.mc.WitchAtelierMod;
+import com.witchatelier.mc.block.entity.ApothecaryVialRackBlockEntity;
 import com.witchatelier.mc.block.entity.EvaporationFlaskBlockEntity;
 import com.witchatelier.mc.block.entity.InkwellBlockEntity;
 import com.witchatelier.mc.block.entity.SpellDetectorBlockEntity;
@@ -29,6 +30,12 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register(
                     "spell_detector",
                     () -> new BlockEntityType<>(SpellDetectorBlockEntity::new, ModBlocks.SPELL_DETECTOR.get())
+            );
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ApothecaryVialRackBlockEntity>> APOTHECARY_VIAL_RACK =
+            BLOCK_ENTITIES.register(
+                    "apothecary_vial_rack",
+                    () -> new BlockEntityType<>(ApothecaryVialRackBlockEntity::new, ModBlocks.APOTHECARY_VIAL_RACK.get())
             );
 
     private ModBlockEntities() {

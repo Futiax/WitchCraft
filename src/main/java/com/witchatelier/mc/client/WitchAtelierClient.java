@@ -10,6 +10,9 @@ import com.witchatelier.mc.magic.InkNetwork;
 import com.witchatelier.mc.registry.ModBlocks;
 import com.witchatelier.mc.registry.ModItems;
 import java.util.List;
+import net.minecraft.client.entity.ClientAvatarEntity;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.world.entity.Avatar;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -18,6 +21,8 @@ import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
+import net.neoforged.neoforge.client.renderstate.AvatarRenderStateModifier;
+import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 
 @EventBusSubscriber(modid = WitchAtelierMod.MOD_ID, value = Dist.CLIENT)
 public final class WitchAtelierClient {
@@ -40,6 +45,18 @@ public final class WitchAtelierClient {
     @SubscribeEvent
     public static void onAddLayers(EntityRenderersEvent.AddLayers event) {
         MAGE_ATTIRE.forget();
+    }
+
+    @SubscribeEvent
+    public static void onRegisterRenderStateModifiers(RegisterRenderStateModifiersEvent event) {
+        event.registerAvatarEntityModifier(new AvatarRenderStateModifier() {
+            @Override
+            public <T extends Avatar & ClientAvatarEntity> void accept(T entity, AvatarRenderState state) {
+                if (state.chestEquipment.is(ModItems.MAGE_ROBE.get())) {
+                    state.showCape = false;
+                }
+            }
+        });
     }
 
     @SubscribeEvent
