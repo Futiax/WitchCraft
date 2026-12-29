@@ -456,11 +456,6 @@ public record Seal(int[] ring, int[] content, double centerU, double centerV, do
         return seals.stream().anyMatch(Seal::givesMatter) && seals.stream().anyMatch(Seal::placesMatter);
     }
 
-    /** Share of a cloud packed enough to lie on that is matter: Convergence makes it more compact. */
-    public double packedDensity() {
-        return count(SpellSign.CONVERGENCE) > 0 ? 2.0 * CLOUD_DENSITY : CLOUD_DENSITY;
-    }
-
     /** How many times more matter it brings into the same space, if there is some all around. */
     public double gathered() {
         return Math.pow(gathering(), 3.0);

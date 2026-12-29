@@ -2,7 +2,7 @@
 
 Reference document gathering the vision, the rules of magic adapted to Minecraft, the inventory of the inspiration base (`inspiration/`), and the roadmap by milestone.
 
-Status on 28 December 2026: version **0.2.50**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
+Status on 28 December 2026: version **0.2.51**. A checked box means the code is in place; what still has to be looked at in game is listed under "To check in game".
 
 ---
 
@@ -220,6 +220,7 @@ Rule: Gathering brings what the spell works with from further away, into the sam
 - [x] **Leaderboard of the beta testers** (0.2.48): in the test mod only. A stand counts once for each player and version: one point for a verdict, three with a reason. Verdict buttons now know who pressed them. Animals of the stands that measure where they end up no longer walk by themselves: some got there without any spell. The analysis of the Serpent's Bed of Sand is in [BED_OF_SAND.md](BED_OF_SAND.md): its rules for nested and linked seals wait for a decision
 - [x] **Seals that hand matter over** (0.2.49): seals in the same ring, or linked by strokes, share an inventory of grains. A crushing seal takes out only what its partners need, and Billow with Collection becomes a soft cloud of that ground. The Serpent's Bed of Sand works, on its drawing with two rings: see `BED_OF_SAND.md`.
 - [x] **Look of the soft clouds** (0.2.50): smooth and translucent, in the shades of the cubes of Earth, drawn by `tools/bake_dust.py`. They are solid from the sides, so that auto-jump climbs on them.
+- [x] **Size of the soft bed** (0.2.51): set by the scene of the anime. It gushes out in the middle and spreads into a dome, twice as wide as the ring, raised by Columns, out of a share of the ground: with too little of it the dome is smaller. Convergence packs the same grains into less room. Beds side by side make a larger one, and walls hold them in. `/atelier bed`, in the test mod, changes every figure while the game runs.
 - [ ] *Vapor Bubble* (Water, Gathering, Wind, Columns, Cooling) can now be added to the known spells.
 - [ ] **Fire, Light, Lightning, Wind**: to be decided: heat, light, charge and air around, or nothing at all.
 - [ ] **Collection**: how it differs is not known from the books. For now it sends items into the container under the seal.

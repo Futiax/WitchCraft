@@ -1,7 +1,7 @@
 # Serpent's Bed of Sand: what it says about nested and linked seals
 
 The only spell of the manga made of three other known spells, so the best witness of how seals work together.
-The rules at the end are in the game since 0.2.49. What they do not cover yet is said there.
+The rules at the end are in the game since 0.2.49, the size of the bed since 0.2.51. What they do not cover yet is said there.
 
 Sources: chapter 7 of the manga; the [spell's page](https://witchhatatelier.telepedia.net/wiki/Serpent%27s_Bed_of_Sand),
 [Magic](https://witchhatatelier.telepedia.net/wiki/Magic), [Billow Cluster](https://witchhatatelier.telepedia.net/wiki/Billow_Cluster),
@@ -37,7 +37,7 @@ a seal*. Mixing both would be like drawing a Repetition Seal for each single sea
 | Billow | makes a cloud out of whatever is brought to it: it has no matter of its own | stated |
 | Convergence ×4 | makes the loose sand hard and compact enough to lie on | said by the apprentices |
 | Repetition ×4 | the cloud takes its shape again after any change | stated |
-| Columns ×8 | unknown: no jet is seen | open |
+| Columns ×8 | raise the sand: tall columns gush out while it forms, and none is left afterwards | deduced from the anime |
 
 Two more hints:
 
@@ -88,13 +88,41 @@ They hold for A, B and C alike, as nesting alone is enough.
 2. **The one that places decides, the one that takes out follows.** When a seal that takes matter out (a Wall Breaker) works with one that makes something, it takes
    out no more than what the other needs. Alone, it crushes everything it reaches, as before.
 3. **Collection receives.** A sigil without matter of its own, like Billow, is made of what it gets, in the shares of the ground. Without anything to take, there is no cloud.
-4. **Outer signs act on the result.** The signs of a ring without a sigil go to the seal that receives, not to those that give. Convergence packs the cloud, from 64
-   to 128 grains per block; Repetition gives it its shape back; Columns hold it up, without a jet.
+4. **Outer signs act on the result.** The signs of a ring without a sigil go to the seal that receives, not to those that give. Convergence packs the cloud: twice
+   the grains per block; Repetition gives it its shape back; Columns raise it.
 5. **A stroke does what nesting does, without a common ring.** Alike: stronger, as before. Different: they hand over their matter.
 6. **They live and die together.** If one is broken, the others stop and are read again.
 
-For the bed: about 30 blocks of cloud at 128 grains each, so 3,700 grains, less than one block. The Wall Breakers reach 24 blocks, 98,000 grains. Each block gives
-a few percent of itself, the surface first, so none is dug and the ink on them stays. Only when something needs whole blocks are some removed, the deepest first, never under the drawing.
+### Size of the bed
+
+What the anime shows (episode 5, described shot by shot with a vision model, main shots checked by eye):
+
+- Each seal makes one dome, higher than the roofs and as wide as 5 or 6 houses, for a seal of about 2 m. Ten times wider at least; this is an estimate.
+- The sand gushes out in the middle like a mushroom, then spreads. It rests on the ground, pressed against the buildings.
+- Five seals side by side make a single bed with five lobes, and each Wall Breaker is a stack of 5 to 7 sheets: how much there is depends on how many seals there are.
+- One sinks into it a little, and it rises again.
+- The strokes between seals are there: two for each Wall Breaker, as in C.
+- The ink vanishes after a second and the paving bursts. The mod does neither, as the spell would erase itself.
+
+What the mod makes of it, in `BedShape`:
+
+| Variable | Default | What it sets |
+|---|---|---|
+| `width` | 2 | radius of the dome, for a ring of radius 1. Ten would be 60 blocks wide |
+| `columns` | 2 | Columns needed to raise it by one block: 8 of them make 4 blocks |
+| `share` | 0.5 | share of each block of the ground that it may take |
+| `grains` | 4 | grains in a block of it, out of the 4096 of a block of the ground: a concentration of about 0.001. Arbitrary, to be balanced |
+| `packing` | 2 | how many times more room the same grains take without Convergence |
+| `spread` | 2.5 | seconds it takes to form |
+| `sink` | 2 | how far one sinks, from 0 to 3; one more without Convergence |
+
+The bed of the wiki's drawing is 324 blocks but only 1,300 grains: a third of a block of ground, taken a little everywhere. The Wall Breakers reach 16 blocks, which can
+give 32,800, so matter hardly ever limits a bed, except over a floor with next to no ground in it. No block is removed. When the ground cannot give enough, the dome keeps its
+proportions but is smaller. The mod makes none of more than 4,096 blocks.
+What walls or another bed leave no room for goes further out, up to one and a half times the dome.
+
+With `witch_atelier_tests`, `/atelier bed` tells these figures and the size of each bed around, `/atelier bed width 3` changes one and lays the beds again,
+`/atelier bed reset` goes back. Nothing is kept once the server stops.
 
 ### Another reading of rule 4
 
@@ -119,6 +147,5 @@ as the Wall Breakers dig nothing here that Repetition could bring back. Another 
 
 ### Still open
 
-- Whether the strokes exist in the manga. The mod follows the wiki.
-- What the Columns are for. "Hold it up evenly" is a guess, from their being balanced and no jet being seen.
+- Whether the strokes exist in the manga: they do in the anime.
 - Whether separate sheets laid together (drawing B) should make one seal in the game.

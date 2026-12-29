@@ -1,5 +1,6 @@
 package com.witchatelier.mc.block;
 
+import com.witchatelier.core.magic.spell.BedShape;
 import com.witchatelier.mc.magic.spell.EarthMatter;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
@@ -15,6 +16,7 @@ import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.AABB;
@@ -36,23 +38,25 @@ public class DustCloudBlock extends TransparentBlock {
 
     public static final EnumProperty<Matter> MATTER = EnumProperty.create("matter", Matter.class);
     public static final IntegerProperty SUNK = IntegerProperty.create("sunk", 0, 3);
+    /** By Convergence: one sinks less into it. */
+    public static final BooleanProperty PACKED = BooleanProperty.create("packed");
     private static final VoxelShape[] SHAPES = {Shapes.block(), Block.box(0, 0, 0, 16, 13, 16), Block.box(0, 0, 0, 16, 10, 16), Block.box(0, 0, 0, 16, 8, 16)};
     /** Width of an entity from which on it is as heavy as can be. */
     private static final double HUGE = 1.3;
 
     public DustCloudBlock(BlockBehaviour.Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(MATTER, Matter.SAND).setValue(SUNK, 0));
+        registerDefaultState(defaultBlockState().setValue(MATTER, Matter.SAND).setValue(SUNK, 0).setValue(PACKED, true));
     }
 
     /** @param raised what a spell of Earth would make of the ground, see {@link EarthMatter#raised} */
-    public BlockState of(BlockState raised) {
-        return defaultBlockState().setValue(MATTER, EarthMatter.dust(raised));
+    public BlockState of(BlockState raised, boolean packed) {
+        return defaultBlockState().setValue(MATTER, EarthMatter.dust(raised)).setValue(PACKED, packed);
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(MATTER, SUNK);
+        builder.add(MATTER, SUNK, PACKED);
     }
 
     @Override
@@ -82,7 +86,7 @@ public class DustCloudBlock extends TransparentBlock {
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
         if (level instanceof ServerLevel && entity instanceof LivingEntity) {
-            int deepest = entity.getBbWidth() >= HUGE ? 3 : entity.isCrouching() ? 1 : 2;
+            int deepest = (int) Math.clamp(Math.round(BedShape.now().sink()) + (state.getValue(PACKED) ? 0 : 1) + (entity.getBbWidth() >= HUGE ? 1 : 0) - (entity.isCrouching() ? 1 : 0), 0, 3);
             if (state.getValue(SUNK) < deepest) {
                 level.setBlockAndUpdate(pos, state.setValue(SUNK, state.getValue(SUNK) + 1));
             }

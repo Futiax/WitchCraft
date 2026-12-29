@@ -123,6 +123,11 @@ public final class SealManager {
         return everySeal(level).anyMatch(seal -> seal.shelters(pos));
     }
 
+    /** Lays the soft beds again, after {@link com.witchatelier.core.magic.spell.BedShape} changed. */
+    public static void layBedsAgain(ServerLevel level) {
+        seals(level).stream().filter(seal -> isLoaded(level, seal) && seal.laysBed()).forEach(seal -> seal.startAgain(level));
+    }
+
     /** Those drawn on blocks, and those under someone's feet. */
     static Stream<ActiveSeal> everySeal(ServerLevel level) {
         return Stream.concat(SEALS.getOrDefault(level, List.of()).stream(), JoinedFeet.seals(level));

@@ -131,7 +131,7 @@
   "testmap.witch_atelier.spell_rainflinger.look": "A warm wind, that burns nothing: it pushes the pig, melts the snow, and leaves the candle out.",
   "testmap.witch_atelier.spell_floating_drops.look": "Drops of water hang over the ring itself, and nowhere else. Step on the ring: it lifts you. In the middle, nothing happens.",
   "testmap.witch_atelier.spell_billow_cluster.look": "The four items gather on a small cloud.",
-  "testmap.witch_atelier.spell_bed_of_sand.look": "A soft bed of sand floats over the seal, and the pig lies on it. The ground is not dug. Break a block of it: it comes back.",
+  "testmap.witch_atelier.spell_bed_of_sand.look": "A dome of sand gushes out of the seal and spreads: about 12 blocks wide and 4 high. The pig is lifted and lies on top. The ground is not dug. Break a block of it: it comes back.",
   "testmap.witch_atelier.spell_borrowshade.look": "The pig in the ring disappears. Take its place: you do too (F5 to see).",
   "testmap.witch_atelier.spell_repetition.look": "Break the stone bricks with the pickaxe you are given: they come back and drop nothing. The damaged sword mends.",
   "testmap.witch_atelier.spell_expansion.look": "The pig in the ring grows. Step in: you too.",
@@ -151,5 +151,16 @@
   "testmap.witch_atelier.testers": "Beta testers",
   "testmap.witch_atelier.testers.none": "No points yet: press a verdict button at a stand",
   "testmap.witch_atelier.testers.gain": "+%s point(s) for testing, %s in all",
-  "testmap.witch_atelier.testers.rules": "Each stand counts once per version: %s point for a verdict, %s if you say why with /atelier right, wrong or improve"
+  "testmap.witch_atelier.testers.rules": "Each stand counts once per version: %s point for a verdict, %s if you say why with /atelier right, wrong or improve",
+  "testmap.witch_atelier.bed.width": "width %s (default %s): width of the bed, for a ring of width 1",
+  "testmap.witch_atelier.bed.columns": "columns %s (default %s): how many Columns raise it by one block",
+  "testmap.witch_atelier.bed.share": "share %s (default %s): share of each block of the ground it may take",
+  "testmap.witch_atelier.bed.grains": "grains %s (default %s): grains in a block of it, out of 4096",
+  "testmap.witch_atelier.bed.packing": "packing %s (default %s): how many times more room it takes without Convergence",
+  "testmap.witch_atelier.bed.spread": "spread %s (default %s): seconds it takes to form",
+  "testmap.witch_atelier.bed.sink": "sink %s (default %s): how far one sinks, from 0 to 3",
+  "testmap.witch_atelier.bed.enough": "A bed of %s blocks out of the %s it asks for: %s wide, %s high",
+  "testmap.witch_atelier.bed.lacking": "A bed of %s blocks out of the %s it asks for: %s wide, %s high. The ground cannot give more: raise share or lower grains",
+  "testmap.witch_atelier.bed.none": "No soft bed in this dimension",
+  "testmap.witch_atelier.bed.most": "A bed of %s blocks out of the %s it asks for: %s wide, %s high. The mod makes none larger"
 }

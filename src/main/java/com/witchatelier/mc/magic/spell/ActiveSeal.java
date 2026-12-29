@@ -1,5 +1,6 @@
 package com.witchatelier.mc.magic.spell;
 
+import com.witchatelier.core.magic.spell.BedShape;
 import com.witchatelier.core.magic.spell.Climate;
 import com.witchatelier.core.magic.spell.Grains;
 import com.witchatelier.core.magic.spell.Influence;
@@ -15,9 +16,11 @@ import com.witchatelier.mc.WitchAtelierMod;
 import com.witchatelier.mc.block.entity.SpellDetectorBlockEntity;
 import com.witchatelier.mc.magic.FaceProjection;
 import com.witchatelier.mc.magic.InkNetwork;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -142,6 +145,10 @@ public final class ActiveSeal {
     private double span;
     /** Where it laid a soft bed. */
     private final List<BlockPos> bed = new ArrayList<>();
+    /** Where it may still spread, the nearest first, while it is taking shape. */
+    private final Deque<BlockPos> bedAhead = new ArrayDeque<>();
+    private Grains<BlockState> bedMatter = new Grains<>();
+    private @Nullable BedPlan bedPlan;
     /** Someone else once they died or came back: see {@link #isCaster}. */
     private ServerPlayer caster;
     private final Vec3 normal;
@@ -563,6 +570,7 @@ public final class ActiveSeal {
             return true;
         }
         if (laysBed()) {
+            spreadBed(level);
             if (this.age % TOUCH_INTERVAL == 0 && this.seal.renews()) {
                 reshapeBed(level);
             }
@@ -669,6 +677,7 @@ public final class ActiveSeal {
         }
         this.conjured.clear();
         this.bed.clear();
+        this.bedAhead.clear();
         this.bridgeRow = 0;
         this.spikeRow = 0;
         this.layers = 0;
@@ -1642,13 +1651,14 @@ public final class ActiveSeal {
     }
 
     /**
-     * The whole blocks that the seals it gives matter to need: most often none, as a cloud only takes a few grains out of
-     * each. The deepest go first, and never those it is drawn on.
+     * The whole blocks that the seals it gives matter to need: none for a bed, which only takes some grains out of each. The
+     * deepest go first, and never those it is drawn on.
      */
     private List<BlockPos> askedFor(ServerLevel level) {
         double grains = 0.0;
         for (ActiveSeal partner : this.partners) {
-            if (partner.seal().placesMatter()) {
+            // A bed only takes a share of each block
+            if (partner.seal().placesMatter() && !partner.laysBed()) {
                 grains += partner.grainsNeeded() / partner.partners().stream().filter(other -> other.seal().givesMatter()).count();
             }
         }
@@ -1658,9 +1668,6 @@ public final class ActiveSeal {
 
     /** What it makes, in grains. */
     private double grainsNeeded() {
-        if (this.seal.takesMatter()) {
-            return bedPlaces().size() * this.seal.packedDensity() * Grains.PER_BLOCK;
-        }
         double wide = Math.floor(this.power);
         double blocks = switch (this.seal.form()) {
             case COLUMN -> Math.PI * this.geometry.plateauRadius() * this.geometry.plateauRadius() * this.geometry.pillarHeight();
@@ -1675,32 +1682,69 @@ public final class ActiveSeal {
         return isGround(state) && isSoftEnough(level, pos, state) && level.mayInteract(this.caster, pos) && EarthMatter.raised(state, this.seal.element(), false) != null;
     }
 
-    /** Right over the drawing, as wide as the ring that holds it all, from the middle outwards. */
-    private List<BlockPos> bedPlaces() {
-        List<BlockPos> places = new ArrayList<>();
-        BlockPos middle = BlockPos.containing(this.center.add(this.normal.scale(0.5)));
-        int r = (int) Math.ceil(this.span);
-        int layers = (int) Math.clamp(Math.round(this.span / 3.0), 1, 3);
-        for (int layer = 0; layer < layers; layer++) {
-            for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-r, -r, -r), middle.offset(r, r, r))) {
-                Vec3 from = Vec3.atCenterOf(pos).subtract(this.center);
-                double height = from.dot(this.normal);
-                if (height > layer && height < layer + 1.0 && from.subtract(this.normal.scale(height)).length() <= Math.max(0.75, this.span)) {
-                    places.add(pos.immutable());
+    /**
+     * What it is going to be.
+     *
+     * @param dome   what its drawing asks for
+     * @param blocks what the ground can give
+     */
+    public record BedPlan(BedShape.Dome dome, long offered, int blocks) {
+    }
+
+    /** Null if it lays none. */
+    public @Nullable BedPlan bedPlan() {
+        return laysBed() ? this.bedPlan : null;
+    }
+
+    public int bedBlocks() {
+        return this.bed.size();
+    }
+
+    private boolean isPacked() {
+        return this.seal.count(SpellSign.CONVERGENCE) > 0;
+    }
+
+    /** All the places it can spread to from the drawing without going through anything: first straight up, then all around. */
+    private List<BlockPos> bedPlaces(ServerLevel level, BedShape.Dome dome, double scale) {
+        // Some more than its size, for what other beds and walls leave no room for
+        double farthest = 1.5 * scale + 0.5;
+        Map<BlockPos, Double> places = new HashMap<>();
+        Deque<BlockPos> next = new ArrayDeque<>();
+        next.add(BlockPos.containing(this.center.add(this.normal.scale(0.5))));
+        Set<BlockPos> seen = new HashSet<>(next);
+        while (!next.isEmpty()) {
+            BlockPos pos = next.remove();
+            Vec3 from = Vec3.atCenterOf(pos).subtract(this.center);
+            double up = from.dot(this.normal);
+            double away = from.subtract(this.normal.scale(up)).length();
+            double at = dome.at(away, up);
+            if (up < 0.0 || at > farthest && !places.isEmpty() || !level.isLoaded(pos)) {
+                continue;
+            }
+            BlockState state = level.getBlockState(pos);
+            if (!state.is(ModBlocks.DUST_CLOUD) && !state.getCollisionShape(level, pos).isEmpty()) {
+                continue;
+            }
+            places.put(pos, away < 0.75 && up < dome.height() * scale ? up / 1000.0 : at);
+            for (Direction way : Direction.values()) {
+                BlockPos beside = pos.relative(way);
+                if (seen.add(beside)) {
+                    next.add(beside);
                 }
             }
         }
-        places.sort(Comparator.comparingDouble(pos -> Vec3.atCenterOf(pos).distanceTo(this.center)));
-        return places;
+        return places.entrySet().stream().sorted(Map.Entry.comparingByValue()).map(Map.Entry::getKey).toList();
     }
 
     /**
-     * Makes a cloud to lie on out of a few grains of each block that its partners reach. They keep at least half of it, so
-     * that the ground they are drawn on holds, and what is close to the surface goes first.
+     * Gets ready to make a cloud to lie on out of a share of each block that its partners reach. They keep the rest, so that
+     * the ground they are drawn on holds, and what is close to the surface goes first.
      *
      * @return false if they reach nothing it could be made of
      */
     private boolean layBed(ServerLevel level) {
+        BedShape shape = BedShape.now();
+        BedShape.Dome dome = shape.dome(this.span, this.seal.count(SpellSign.COLUMN), isPacked());
         Map<Long, Set<BlockPos>> layers = new TreeMap<>();
         Map<BlockPos, BlockState> matters = new HashMap<>();
         for (ActiveSeal partner : this.partners) {
@@ -1714,33 +1758,55 @@ public final class ActiveSeal {
                 }
             }
         }
-        List<BlockPos> places = bedPlaces();
-        long each = Math.round(this.seal.packedDensity() * Grains.PER_BLOCK);
-        Grains<BlockState> given = new Grains<>();
+        long share = Math.round(shape.share() * Grains.PER_BLOCK);
+        this.bedMatter = new Grains<>();
         long offered = 0L;
         for (Set<BlockPos> layer : layers.values()) {
             // No need to dig deeper than that
-            if (offered >= each * places.size()) {
+            if (offered >= dome.grains()) {
                 break;
             }
             for (BlockPos pos : layer) {
-                given.add(matters.get(pos), Grains.PER_BLOCK / 2);
-                offered += Grains.PER_BLOCK / 2;
+                this.bedMatter.add(matters.get(pos), share);
+                offered += share;
             }
         }
+        int blocks = dome.blocksOutOf(offered);
+        this.bedPlan = new BedPlan(dome, offered, blocks);
         this.bed.clear();
-        for (BlockPos pos : places) {
-            if (offered < each) {
-                break;
-            }
-            BlockState matter = given.next();
-            if (liftFrom(level, new AABB(pos)) && conjure(level, pos, ModBlocks.DUST_CLOUD.get().of(matter))) {
-                given.made(matter);
-                offered -= each;
+        this.bedAhead.clear();
+        if (blocks == 0) {
+            return false;
+        }
+        this.bedAhead.addAll(bedPlaces(level, dome, dome.scale(blocks)));
+        return true;
+    }
+
+    /** It gushes out in the middle, then spreads. Where another bed already is, it goes further: together they make a larger one. */
+    private void spreadBed(ServerLevel level) {
+        if (this.bedAhead.isEmpty() || this.bedPlan == null) {
+            return;
+        }
+        double ticks = Math.max(1.0, BedShape.now().spread() * 20.0);
+        int more = (int) Math.min(Math.ceil(this.bedPlan.blocks() / ticks), this.bedPlan.blocks() - this.bed.size());
+        while (more > 0 && !this.bedAhead.isEmpty()) {
+            BlockPos pos = this.bedAhead.remove();
+            BlockState matter = this.bedMatter.next();
+            if (level.isLoaded(pos) && level.getBlockState(pos).isAir() && liftFrom(level, new AABB(pos))
+                    && conjure(level, pos, ModBlocks.DUST_CLOUD.get().of(matter, isPacked()))) {
+                this.bedMatter.made(matter);
                 this.bed.add(pos);
+                more--;
             }
         }
-        return !given.isEmpty();
+        if (this.bed.size() >= this.bedPlan.blocks()) {
+            this.bedAhead.clear();
+        }
+        BlockState matter = this.bedMatter.next();
+        if (matter != null && this.age % 2 == 0) {
+            Vec3 top = this.center.add(this.normal.scale(0.2 + Math.min(this.bed.size(), this.bedPlan.dome().height())));
+            level.sendParticles(new BlockParticleOption(ParticleTypes.DUST_PILLAR, ModBlocks.DUST_CLOUD.get().of(matter, true)), top.x, top.y, top.z, 12, 0.4, 0.2, 0.4, 0.1);
+        }
     }
 
     /** What Repetition does for it: it is made of the same grains again, wherever it was pressed down or scattered. */

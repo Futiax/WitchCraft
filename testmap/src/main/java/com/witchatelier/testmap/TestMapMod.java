@@ -14,6 +14,7 @@ public final class TestMapMod {
     public TestMapMod() {
         NeoForge.EVENT_BUS.addListener(TestMapCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(TestMapCommand::onServerTick);
+        NeoForge.EVENT_BUS.addListener(BedCommand::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(TestMapCommand::onServerStopping);
         NeoForge.EVENT_BUS.addListener(TestLeaderboard::onServerStarted);
         NeoForge.EVENT_BUS.addListener(TestLeaderboard::onRightClick);

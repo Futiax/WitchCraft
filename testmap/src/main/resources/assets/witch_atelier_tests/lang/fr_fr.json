@@ -131,7 +131,7 @@
   "testmap.witch_atelier.spell_rainflinger.look": "Un vent tiède, qui ne brûle rien : il pousse le cochon, fait fondre la neige et laisse la bougie éteinte.",
   "testmap.witch_atelier.spell_floating_drops.look": "Des gouttes d'eau flottent au-dessus de l'anneau même, et nulle part ailleurs. Marche sur l'anneau : il te soulève. Au milieu, il ne se passe rien.",
   "testmap.witch_atelier.spell_billow_cluster.look": "Les quatre objets se rassemblent sur un petit nuage.",
-  "testmap.witch_atelier.spell_bed_of_sand.look": "Un lit de sable moelleux flotte sur le sceau, et le cochon est couché dessus. Le sol n'est pas creusé. Casse un de ses blocs : il revient.",
+  "testmap.witch_atelier.spell_bed_of_sand.look": "Un dôme de sable jaillit du sceau et s'étale : environ 12 blocs de large et 4 de haut. Le cochon est soulevé et reste couché dessus. Le sol n'est pas creusé. Cassez-en un bloc : il revient.",
   "testmap.witch_atelier.spell_borrowshade.look": "Le cochon dans l'anneau disparaît. Prends sa place : toi aussi (F5 pour voir).",
   "testmap.witch_atelier.spell_repetition.look": "Casse les briques avec la pioche donnée : elles reviennent, sans rien lâcher. L'épée abîmée se répare.",
   "testmap.witch_atelier.spell_expansion.look": "Le cochon dans l'anneau grandit. Entre dedans : toi aussi.",
@@ -151,5 +151,16 @@
   "testmap.witch_atelier.testers": "Bêta-testeurs",
   "testmap.witch_atelier.testers.none": "Pas encore de points : appuie sur un bouton de verdict à un stand",
   "testmap.witch_atelier.testers.gain": "+%s point(s) de test, %s en tout",
-  "testmap.witch_atelier.testers.rules": "Chaque stand compte une fois par version : %s point pour un verdict, %s si tu dis pourquoi avec /atelier right, wrong ou improve"
+  "testmap.witch_atelier.testers.rules": "Chaque stand compte une fois par version : %s point pour un verdict, %s si tu dis pourquoi avec /atelier right, wrong ou improve",
+  "testmap.witch_atelier.bed.width": "width %s (par défaut %s) : largeur du lit, pour un anneau de largeur 1",
+  "testmap.witch_atelier.bed.columns": "columns %s (par défaut %s) : combien de Colonnes l'élèvent d'un bloc",
+  "testmap.witch_atelier.bed.share": "share %s (par défaut %s) : part de chaque bloc du sol qu'il peut prendre",
+  "testmap.witch_atelier.bed.grains": "grains %s (par défaut %s) : grains dans un de ses blocs, sur 4096",
+  "testmap.witch_atelier.bed.packing": "packing %s (par défaut %s) : combien de fois plus de place il prend sans Convergence",
+  "testmap.witch_atelier.bed.spread": "spread %s (par défaut %s) : secondes qu'il met à se former",
+  "testmap.witch_atelier.bed.sink": "sink %s (par défaut %s) : de combien on s'enfonce, de 0 à 3",
+  "testmap.witch_atelier.bed.enough": "Un lit de %s blocs sur les %s qu'il demande : %s de large, %s de haut",
+  "testmap.witch_atelier.bed.lacking": "Un lit de %s blocs sur les %s qu'il demande : %s de large, %s de haut. Le sol ne peut pas donner plus : augmentez share ou baissez grains",
+  "testmap.witch_atelier.bed.none": "Aucun lit moelleux dans cette dimension",
+  "testmap.witch_atelier.bed.most": "Un lit de %s blocs sur les %s qu'il demande : %s de large, %s de haut. Le mod n'en fait pas de plus grand"
 }

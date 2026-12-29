@@ -578,8 +578,9 @@ def measures():
         shines(s[name], "it sheds light").measure(complete=False)
     s["spell_wall_breaker"].see("the stone becomes gravel", block("8,0,8", "gravel")).see("the gravel stays there", "if {t} matches 60.. " + block("8,0,8", "gravel")).measure()
     cloud = lambda at: "if block <%s> witch_atelier:dust_cloud" % at
-    (s["spell_bed_of_sand"].count("bed", "3,1,3", "13,1,13", "witch_atelier:dust_cloud[matter=sand]").see("a bed of sand", "if {bed} matches 20..")
-     .see("the pig lies on it", by("pig", "8.5,1.7,8.5", 0.4)).at(200, "setblock <10,1,8> minecraft:air").see("it takes its shape again", "if {t} matches 215.. " + cloud("10,1,8"))
+    (s["spell_bed_of_sand"].count("bed", "1,1,1", "15,5,15", "witch_atelier:dust_cloud").see("a large bed", "if {bed} matches 300..")
+     .count("sand", "1,1,1", "15,5,15", "witch_atelier:dust_cloud[matter=sand]").see("sand in it", "if {sand} matches 100..")
+     .see("the pig lies on it", by("pig", "8.5,4.6,8.5", 0.5)).at(200, "setblock <10,1,8> minecraft:air").see("it takes its shape again", "if {t} matches 215.. " + cloud("10,1,8"))
      .never("the ground was dug", "unless " + block("7,0,7", "sand")[3:]).never("gravel", block("7,0,7", "gravel")).measure(hold=300))
     for kind in "iron_ingot", "stick", "string":
         s["spell_integration"].see(kind, by("item", middle, 5, item(kind)))
