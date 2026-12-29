@@ -103,3 +103,7 @@ This covers everything in `core/magic/reading`, `SealReader`, `strokes.txt` and 
    ```
 
 5. Compare with the [results](recognition-bench/README.md#results) of the bench. If the change is worth it, update them in the same commit.
+
+## Credits
+
+Some materials were inspired by Witch Atelier, by HeyNumi and ludwici; code and textures were rewritten from scratch.
