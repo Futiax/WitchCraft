@@ -45,6 +45,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.TestInstanceBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -53,7 +54,7 @@ import net.neoforged.neoforge.gametest.GameTestHooks;
 import org.jspecify.annotations.Nullable;
 
 /**
- * {@code /atelier testmap <pos>} lays out all the block-based tests of the mod for good, each on its vanilla test instance block,
+ * {@code /atelier testmap <pos>} lays out all the block-based tests of the mod for good, from the multiple of 32 blocks before that place, each on its vanilla test instance block,
  * and {@code /atelier next} takes to the next one to judge.
  * The stands are for what only eyes can judge: a button runs the test, a text says what should be seen, and two other buttons
  * set off its accept block or its fail block (see {@link TestVerdicts}). What needs nobody is out of the way, on the floors of a tower to the west,
@@ -66,14 +67,14 @@ public final class TestMapCommand {
     /** Of the ground of a stand, and of what is in front of it. */
     private static final int SIZE = 17;
     static final int CONSOLE = 3;
-    private static final int PITCH = 26;
+    /** Each stand on the ground has 2 x 2 chunks for itself, on the grid of the world: who is in them is at that stand. */
+    private static final int PLOT = 32;
+    /** From the north-west corner of these chunks to the ground of the stand: room is left in front of its console. */
+    private static final int PLOT_WEST = 7;
+    private static final int PLOT_NORTH = 12;
     private static final int COLUMNS = 8;
     /** How far a player can be from the farthest stand. */
-    private static final int REACH = 512;
-    /** How far from a stand a player still means that one, in blocks. */
-    private static final double NEAR = 5.0;
-    /** Of the way in front of a console, in blocks. */
-    private static final double FRONT = 6.0;
+    private static final int REACH = 640;
     /** From the ground of a stand to the lamp of its measures, if it has any. */
     static final Vec3i LAMP = new Vec3i(15, 2, 1 - CONSOLE);
     /** From the corner of a test to what powers its commands once it runs. */
@@ -89,6 +90,10 @@ public final class TestMapCommand {
     private static final int THICK = 4;
     private static final int STANDS_ACROSS = 3;
     private static final int STANDS_NORTH = 8;
+    /** Three to a side do not fit in whole chunks: each has this much instead, from {@link #STAND_WEST} and {@link #STAND_NORTH} of its ground. */
+    private static final int STAND_PITCH = 26;
+    private static final int STAND_WEST = 4;
+    private static final int STAND_NORTH = 9;
     private static final int TESTS_ACROSS = 5;
     private static final int TESTS_DEEP = 4;
     private static final int TEST_PITCH_X = 15;
@@ -96,8 +101,8 @@ public final class TestMapCommand {
     /** Where the buttons of a floor are, on its east side. */
     private static final int LIFT_EAST = 73;
     private static final int LIFT_NORTH = 6;
-    /** From the first stand to the buttons that lead to the tower: beside the console in front of which visitors arrive. */
-    private static final Vec3i ENTRANCE = new Vec3i(96, 0, -CONSOLE - 2);
+    /** From the corner of the map to the buttons that lead to the tower: beside the console in front of which visitors arrive. */
+    private static final Vec3i ENTRANCE = new Vec3i(89, 0, PLOT_NORTH - CONSOLE - 2);
     private static final String TEXT = "testmap.witch_atelier.";
     private static final String TAG = "witch_atelier_stand";
     static final String STAND = "stand/";
@@ -284,25 +289,31 @@ public final class TestMapCommand {
         return found;
     }
 
-    /** Verdict of a player on the stand where they are, in their own words. */
+    /** Verdict of a player on the stand on whose plot they are, in their own words. */
     private static int judge(CommandContext<CommandSourceStack> ctx, TestVerdicts.Verdict verdict, String comment) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         ServerLevel level = player.level();
-        BlockPos place = places(level, player.blockPosition()).stream().min(Comparator.comparingDouble(pos -> far(pos, player.position()))).orElse(null);
-        if (place == null || far(place, player.position()) > NEAR
-                || !(level.getBlockEntity(place) instanceof TestInstanceBlockEntity stand) || !TestVerdicts.isStand(stand)) {
+        BlockPos place = standAt(level, player, places(level, player.blockPosition()));
+        if (place == null || !(level.getBlockEntity(place) instanceof TestInstanceBlockEntity stand)) {
             ctx.getSource().sendFailure(TestMapMod.text(TEXT + "verdict.no_stand"));
             return 0;
         }
         return TestVerdicts.say(level, stand, verdict, player, comment) ? 1 : 0;
     }
 
-    /** From a stand, with the way in front of its console, to someone: 0 when they are at it. The way belongs to the stand it leads to. */
-    private static double far(BlockPos place, Vec3 at) {
-        double x = Math.max(Math.abs(at.x - place.getX() - SIZE / 2.0) - SIZE / 2.0, 0.0);
-        double z = Math.max(Math.max(place.getZ() - FRONT - at.z, at.z - place.getZ() - CONSOLE - 1 - SIZE), 0.0);
-        double y = Math.max(Math.max(place.getY() - at.y, at.y - place.getY() - SIZE), 0.0);
-        return Math.sqrt(x * x + y * y + z * z);
+    /** The stand on whose plot someone is, if any. */
+    private static @Nullable BlockPos standAt(ServerLevel level, ServerPlayer player, List<BlockPos> places) {
+        return places.stream().filter(place -> plot(place).contains(player.position()))
+                .filter(place -> level.getBlockEntity(place) instanceof TestInstanceBlockEntity test && TestVerdicts.isStand(test)).findFirst().orElse(null);
+    }
+
+    /** What belongs to the stand of this test instance block. No two plots overlap. */
+    private static AABB plot(BlockPos place) {
+        BlockPos corner = place.offset(0, 0, CONSOLE + 1);
+        boolean onGrid = Math.floorMod(corner.getX(), PLOT) == PLOT_WEST && Math.floorMod(corner.getZ(), PLOT) == PLOT_NORTH;
+        BlockPos from = onGrid ? corner.offset(-PLOT_WEST, 0, -PLOT_NORTH) : corner.offset(-STAND_WEST, 0, -STAND_NORTH);
+        int side = onGrid ? PLOT : STAND_PITCH;
+        return new AABB(from.getX(), from.getY(), from.getZ(), from.getX() + side, from.getY() + STOREY, from.getZ() + side);
     }
 
     /** Test instance blocks around, in the order of the map: the ground, then each floor of the tower. */
@@ -342,12 +353,13 @@ public final class TestMapCommand {
     private static int build(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
         ServerLevel level = source.getLevel();
-        BlockPos from = BlockPosArgument.getBlockPos(ctx, "pos");
+        BlockPos asked = BlockPosArgument.getBlockPos(ctx, "pos");
+        BlockPos from = new BlockPos(Math.floorDiv(asked.getX(), PLOT) * PLOT, asked.getY(), Math.floorDiv(asked.getZ(), PLOT) * PLOT);
         List<Stand> alone = STANDS.stream().filter(stand -> runsAlone(level, id(STAND + stand.id()))).toList();
         List<Stand> manual = STANDS.stream().filter(stand -> !alone.contains(stand)).toList();
         int stands = 0;
         for (int i = 0; i < manual.size(); i++) {
-            stands += layOut(source, from.offset(i % COLUMNS * PITCH, 0, i / COLUMNS * PITCH), manual.get(i)) ? 1 : 0;
+            stands += layOut(source, from.offset(PLOT_WEST + i % COLUMNS * PLOT, 0, PLOT_NORTH + i / COLUMNS * PLOT), manual.get(i)) ? 1 : 0;
         }
         List<ResourceKey<GameTestInstance>> tests = level.registryAccess().lookupOrThrow(Registries.TEST_INSTANCE).listElements().map(test -> test.key())
                 .filter(test -> runsAlone(level, test) && !test.identifier().getPath().startsWith(STAND)).sorted((a, b) -> a.identifier().compareTo(b.identifier())).toList();
@@ -356,10 +368,10 @@ public final class TestMapCommand {
         int floors = standFloors + Math.ceilDiv(tests.size(), TESTS_ACROSS * TESTS_DEEP);
         for (int floor = 0; floor < floors; floor++) {
             boolean ofStands = floor < standFloors;
-            floor(source, from, floor, floors, ofStands ? PITCH : TEST_PITCH_X, ofStands ? SIZE + 5 : TEST_PITCH_X - 2);
+            floor(source, from, floor, floors, ofStands ? STAND_PITCH : TEST_PITCH_X, ofStands ? SIZE + 5 : TEST_PITCH_X - 2);
         }
         for (int i = 0; i < alone.size(); i++) {
-            BlockPos corner = storey(from, i / perFloor).offset(2 + i % STANDS_ACROSS * PITCH, 0, STANDS_NORTH + i % perFloor / STANDS_ACROSS * PITCH);
+            BlockPos corner = storey(from, i / perFloor).offset(2 + i % STANDS_ACROSS * STAND_PITCH, 0, STANDS_NORTH + i % perFloor / STANDS_ACROSS * STAND_PITCH);
             stands += layOut(source, corner, alone.get(i)) ? 1 : 0;
         }
         int laid = 0;
@@ -451,13 +463,14 @@ public final class TestMapCommand {
         run(source, at, text(3.5, 2.7, 0.4, translated(TEXT + "tests.look"), "white", 1.0));
     }
 
-    /** Takes the player to the stand after the closest one that nobody judged yet, in the order of the map. */
+    /** Takes the player to the stand after theirs that nobody judged yet, in the order of the map. */
     private static int next(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         ServerLevel level = player.level();
         List<BlockPos> places = places(level, player.blockPosition());
-        // The console is in the middle of the front of its stand
-        int here = IntStream.range(0, places.size()).boxed()
+        BlockPos at = standAt(level, player, places);
+        // Otherwise the closest console: it is in the middle of the front of its stand
+        int here = at != null ? places.indexOf(at) : IntStream.range(0, places.size()).boxed()
                 .min(Comparator.comparingDouble(i -> places.get(i).offset(SIZE / 2, 0, 0).distToCenterSqr(player.position()))).orElse(-1);
         for (int i = 1; i <= places.size(); i++) {
             BlockPos place = places.get((here + i) % places.size());
