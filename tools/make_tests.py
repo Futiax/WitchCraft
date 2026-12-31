@@ -242,13 +242,14 @@ def all_tests():
     scores = ["scoreboard objectives add witch_atelier_debug dummy"]
     reading = lambda name, at, what: "execute store result score $%s witch_atelier_debug run atelier debug <%s> %s" % (name, at, what)
     told = lambda name, wanted: "if score $%s witch_atelier_debug matches %s" % (name, wanted)
-    # Both strips get hot enough to light a candle, one sooner: what they reach tells them apart, not who is first
-    for name, other, most, message, under in (("copper_carries_heat", iron, 450, "Iron carried as much heat as copper", {}),
+    # Both strips get hot enough to light a candle, one sooner: what they reach tells them apart, not who is first.
+    # Run again, a test starts hot: its last spell still burns
+    for name, other, most, message, under in (("copper_carries_heat", iron, 590, "Iron carried as much heat as copper", {}),
                                               ("water_cools_copper", copper, 400, "Water did not cool the copper", {(3, 0, z): "minecraft:water" for z in range(6, 11)})):
-        test(name, hearth, told(name, "500.."), told(name + "_other", "%d.." % most), message, wait=5, ticks=1200, blocks=bar(5, copper, 10) | bar(3, other, 10) | under,
+        test(name, hearth, told(name, "610.."), told(name + "_other", "%d.." % most), message, wait=5, ticks=1200, blocks=bar(5, copper, 10) | bar(3, other, 10) | under,
              setup=scores + ["scoreboard players set $%s witch_atelier_debug 0" % score for score in (name, name + "_other")],
              then=[reading(name, "5,1,10", "temperature"), reading(name + "_other", "3,1,10", "temperature")])
-    test("debug_tells_heat", hearth, told("heat", "200..700"), blocks=bar(5, copper, 10), setup=scores, then=reading("heat", "5,1,10", "temperature"), ticks=1200)
+    test("debug_tells_heat", hearth, told("heat", "200..900"), blocks=bar(5, copper, 10), setup=scores, then=reading("heat", "5,1,10", "temperature"), ticks=1200)
     test("debug_tells_cold", [("<4,0,4> up", "freezing 40")], told("cold", "..10"), blocks=bar(5, copper, 10), setup=scores, then=reading("cold", "5,1,10", "temperature"), ticks=1200)
     test("debug_tells_no_heat", hearth, told("no_heat", "20"), told("no_heat", "21.."), "Stone carried heat", wait=5, blocks=bar(5, STONE, 10), setup=scores,
          then=reading("no_heat", "5,1,10", "temperature"))
