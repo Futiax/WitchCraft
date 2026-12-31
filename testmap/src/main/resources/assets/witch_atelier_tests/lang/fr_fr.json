@@ -40,6 +40,8 @@
   "testmap.witch_atelier.ice_wall.look": "Un mur de glace monte entre les deux, et part avec le sort.",
   "testmap.witch_atelier.pond": "Foudre + eau",
   "testmap.witch_atelier.pond.look": "La vache dans l'eau est frappée, pas l'autre.",
+  "testmap.witch_atelier.conduction": "Chaleur dans le métal",
+  "testmap.witch_atelier.conduction.look": "La bougie au bout du cuivre s'allume au bout d'un moment. Celle au bout du fer reste éteinte. Regarde le métal avec des lunettes : /give @s witch_atelier:observer_goggles",
   "testmap.witch_atelier.traces_fire": "Traces de feu",
   "testmap.witch_atelier.traces_fire.look": "Du noir et de la cendre, plus dense près du sceau. Coffre et tonneau marqués ; coffre de l'Ender et encre intacts.",
   "testmap.witch_atelier.traces_frost": "Traces de gel",

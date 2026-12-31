@@ -40,6 +40,8 @@
   "testmap.witch_atelier.ice_wall.look": "A wall of ice rises in between, and goes away with the spell.",
   "testmap.witch_atelier.pond": "Lightning + water",
   "testmap.witch_atelier.pond.look": "The cow in the water is struck, the other one is not.",
+  "testmap.witch_atelier.conduction": "Heat through metal",
+  "testmap.witch_atelier.conduction.look": "The candle at the end of the copper lights up after a while. The one at the end of the iron does not. Look at the metal through goggles: /give @s witch_atelier:observer_goggles",
   "testmap.witch_atelier.traces_fire": "Traces of fire",
   "testmap.witch_atelier.traces_fire.look": "Black and ash, denser near the seal. Chest and barrel marked, ender chest and ink untouched.",
   "testmap.witch_atelier.traces_frost": "Traces of frost",

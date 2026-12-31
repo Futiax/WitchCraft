@@ -1,0 +1,12 @@
+{
+  "values": {
+    "minecraft:leather_boots": 0.2,
+    "witch_atelier:mage_boots": 0.25,
+    "minecraft:netherite_boots": 0.7,
+    "minecraft:chainmail_boots": 0.8,
+    "minecraft:iron_boots": 0.85,
+    "minecraft:golden_boots": 0.95,
+    "minecraft:copper_boots": 0.95,
+    "minecraft:diamond_boots": 0.98
+  }
+}

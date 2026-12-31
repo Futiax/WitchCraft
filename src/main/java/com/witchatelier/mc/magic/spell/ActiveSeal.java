@@ -3,6 +3,7 @@ package com.witchatelier.mc.magic.spell;
 import com.witchatelier.core.magic.spell.BedShape;
 import com.witchatelier.core.magic.spell.Climate;
 import com.witchatelier.core.magic.spell.Grains;
+import com.witchatelier.core.magic.spell.Current;
 import com.witchatelier.core.magic.spell.Influence;
 import com.witchatelier.core.magic.spell.Seal;
 import com.witchatelier.core.magic.spell.SpellEffect;
@@ -194,6 +195,9 @@ public final class ActiveSeal {
     /** Age at which each entity was last thrown. */
     private final Map<UUID, Integer> launched = new HashMap<>();
     private boolean disturbed;
+    /** Where its lightning last ran. */
+    private Set<BlockPos> current = Set.of();
+    private int currentAge;
     /** Blocks conjured for as long as the spell lasts, with what they replaced. */
     private final Map<BlockPos, BlockState[]> conjured = new LinkedHashMap<>();
     /** What it took things apart into. */
@@ -674,6 +678,7 @@ public final class ActiveSeal {
     }
 
     private void withdraw(ServerLevel level) {
+        this.current = Set.of();
         this.grains.clear();
         this.renewal.finish(level);
         this.resizing.release();
@@ -975,11 +980,23 @@ public final class ActiveSeal {
         }
         reached.forEach(pos -> soak(level, pos));
         if (this.influence.charge() > 0.0) {
-            Set<BlockPos> puddle = Mixture.puddle(level, reached.stream().filter(this::concerns).toList());
-            if (!puddle.isEmpty()) {
-                Mixture.electrify(level, this, puddle);
+            this.current = Mixture.current(level, reached.stream().filter(this::concerns).toList());
+            this.currentAge = this.age;
+            if (!this.current.isEmpty()) {
+                Mixture.electrocute(level, this, this.current);
+            }
+            if (this.wearer == null && !this.current.isEmpty()) {
+                HeatField.of(level).electrify(level, new HeatField.Place(drawnOn(), this.side, true), Current.of(this.influence.charge(), 0.0).amperes(), this.current, this.matter);
             }
         }
+        if (this.wearer == null && (this.influence.isHot(Influence.COOKS_FOOD) || this.influence.isFreezing())) {
+            HeatField.of(level).feed(level, new HeatField.Place(drawnOn(), this.side, false), this.influence.temperature(),
+                    reached.stream().filter(pos -> concerns(pos) && !this.steam.contains(pos)).toList(), this.matter);
+        }
+    }
+
+    private BlockPos drawnOn() {
+        return BlockPos.containing(this.center.subtract(this.normal.scale(0.3)));
     }
 
     /** @return whether the spell runs: someone is there, or was a moment ago */
@@ -2211,6 +2228,11 @@ public final class ActiveSeal {
 
     private boolean concerns(BlockPos pos) {
         return (!this.seal.keepsToBearer() || this.wearer == null && isOn(pos, this.side)) && this.seal.count(SpellSign.DIAMOND) == 0 && covers(Vec3.atCenterOf(pos));
+    }
+
+    /** Whether its lightning runs through that block right now. */
+    boolean electrifies(BlockPos pos) {
+        return this.age - this.currentAge <= 2 * TOUCH_INTERVAL && this.current.contains(pos);
     }
 
     /** Whether the matter it throws goes through that block, or hits it, right now. */

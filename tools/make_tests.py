@@ -215,6 +215,54 @@ def all_tests():
          "positioned <<0.5,1,11.5>> if entity @e[type=cow,distance=..2,nbt=!{Health:10.0f}]", "The cow on dry land was struck",
          blocks=pond, setup=[cow % "0.5,0,7.5", cow % "0.5,1,11.5"])
 
+    # ---- Through what conducts, see data_maps/block/matter.json
+    candle = "minecraft:candle[candles=1,lit=false,waterlogged=false]"
+    lit = "if block <%s> minecraft:candle[lit=true]"
+    bar = lambda x, metal, end: {(x, 1, z): metal for z in range(4, end + 1)}
+    hearth = [("<4,0,4> up", "fire 40")]
+    copper, iron = "minecraft:copper_block", "minecraft:iron_block"
+    strips = {(x, 0, z): copper for x in range(9) for z in (6, 7, 8, 11) if (x, z) != (6, 7)}
+    test("lightning_runs_through_copper", [("<6,0,7> up", "lightning 15")], "positioned <<0.5,1,7.5>> if entity @e[type=cow,distance=..2,nbt=!{Health:10.0f}]",
+         "positioned <<0.5,1,11.5>> if entity @e[type=cow,distance=..2,nbt=!{Health:10.0f}]", "The cow on the other piece of copper was struck", wait=5,
+         blocks=strips, setup=[cow % "0.5,1,7.5", cow % "0.5,1,11.5"])
+    test("copper_carries_heat", hearth, lit % "5,1,11", lit % "3,1,11", "Iron carried as much heat as copper", wait=5, ticks=1200,
+         blocks=bar(5, copper, 10) | bar(3, iron, 10) | {(5, 1, 11): candle, (3, 1, 11): candle})
+    test("water_cools_copper", hearth, lit % "5,1,11", lit % "3,1,11", "Water did not cool the copper", wait=5, ticks=1200,
+         blocks=bar(5, copper, 10) | bar(3, copper, 10) | {(5, 1, 11): candle, (3, 1, 11): candle} | {(3, 0, z): "minecraft:water" for z in range(6, 11)})
+    test("copper_carries_frost", [("<4,0,4> up", "freezing 40")], "if block <5,0,11> minecraft:ice", "if block <3,0,11> minecraft:ice", "Water froze without copper", wait=5, ticks=1200,
+         blocks=bar(5, copper, 11) | bar(3, STONE, 11) | {(5, 0, 11): "minecraft:water", (3, 0, 11): "minecraft:water"})
+
+    # Husks do not mind the sun. Same copper, as hot, under both
+    husk = 'summon husk <<%s>> {NoAI:1b,Silent:1b,Tags:["%s"],equipment:{feet:{id:"minecraft:%s_boots",count:1%s}}}'
+    hurt = "if entity @e[type=husk,tag=%s,distance=..16,nbt=!{Health:20.0f}]"
+    test("leather_boots_keep_heat_out", hearth, hurt % "iron", hurt % "leather", "Hot copper burnt through leather boots", wait=5, ticks=1200,
+         blocks=bar(5, copper, 11) | bar(3, copper, 11), setup=[husk % ("3.5,2,11.5", "iron", "iron", ""), husk % ("5.5,2,11.5", "leather", "leather", "")])
+    protected = ',components:{"minecraft:enchantments":{"minecraft:fire_protection":4}}'
+    test("fire_protection_insulates", hearth, hurt % "plain", hurt % "protected", "Hot copper burnt through Fire Protection", wait=5, ticks=1200,
+         blocks=bar(5, copper, 10) | bar(3, copper, 10), setup=[husk % ("3.5,2,8.5", "plain", "leather", ""), husk % ("5.5,2,8.5", "protected", "leather", protected)])
+
+    # What /atelier debug tells, as a score
+    scores = ["scoreboard objectives add witch_atelier_debug dummy"]
+    reading = lambda name, at, what: "execute store result score $%s witch_atelier_debug run atelier debug <%s> %s" % (name, at, what)
+    told = lambda name, wanted: "if score $%s witch_atelier_debug matches %s" % (name, wanted)
+    test("debug_tells_heat", hearth, told("heat", "200..700"), blocks=bar(5, copper, 10), setup=scores, then=reading("heat", "5,1,10", "temperature"), ticks=1200)
+    test("debug_tells_cold", [("<4,0,4> up", "freezing 40")], told("cold", "..10"), blocks=bar(5, copper, 10), setup=scores, then=reading("cold", "5,1,10", "temperature"), ticks=1200)
+    test("debug_tells_no_heat", hearth, told("no_heat", "20"), told("no_heat", "21.."), "Stone carried heat", wait=5, blocks=bar(5, STONE, 10), setup=scores,
+         then=reading("no_heat", "5,1,10", "temperature"))
+    test("debug_tells_heat_of_stone_in_flames", hearth, told("flames", "200.."), blocks=bar(5, STONE, 10), setup=scores, then=reading("flames", "5,1,4", "temperature"))
+    # What it resists gives off heat. The other strip is not touched
+    test("lightning_heats_iron", [("<6,0,7> up", "lightning 15")], told("joule", "60.."), blocks={at: iron for at in strips}, setup=scores, then=reading("joule", "0,0,7", "temperature"), ticks=1200)
+    test("lightning_heats_nothing_else", [("<6,0,7> up", "lightning 15")], told("no_joule", "20"), told("no_joule", "21.."), "The other piece of iron got warm", wait=5,
+         blocks={at: iron for at in strips}, setup=scores, then=reading("no_joule", "0,0,11", "temperature"))
+    for quantity in "current", "voltage", "power":
+        test("debug_tells_" + quantity, [("<6,0,7> up", "lightning 15")], told(quantity, "1.."), blocks=strips, setup=scores, then=reading(quantity, "0,0,7", quantity))
+    test("debug_tells_no_current", [("<6,0,7> up", "lightning 15")], told("no_current", "0"), told("no_current", "1.."), "The other piece of copper was struck", wait=5, blocks=strips, setup=scores,
+         then=reading("no_current", "0,0,11", "current"))
+
+    goggles = "witch_atelier:observer_goggles"
+    test("goggles_go_on_the_head", [(MIDDLE, "light")], "if items entity @e[type=armor_stand,distance=..8] armor.head " + goggles,
+         setup=["summon armor_stand <2,1,4>", "item replace entity @e[type=armor_stand,distance=..8] armor.head with " + goggles])
+
     # ---- Detectors that wait for something precise
     fire, water, passing = (pair[0], "fire 40"), (pair[1], "water 40"), DETECTOR + "[open=true]"
     test("detector_wants_both", [fire, water], felt("4,1,7"), blocks={(4, 1, 7): waiting("fire & water")})
@@ -444,6 +492,9 @@ def all_stands():
     (Stand("pond", STONE, up("lightning 15")).fill(2, 0, 6, 14, 0, 10, "minecraft:water").block(8, 0, 8, STONE).entity("cow", 3.5, 0.2, 8.5, **still)
      .entity("cow", 3.5, 1, 13.5, **still))
 
+    (Stand("conduction", STONE, ((8, 0, 5), "up", "fire 40")).fill(9, 1, 5, 9, 1, 14, "minecraft:copper_block").fill(7, 1, 5, 7, 1, 14, "minecraft:iron_block")
+     .block(9, 1, 15, "minecraft:candle[candles=3,lit=false]").block(7, 1, 15, "minecraft:candle[candles=3,lit=false]"))
+
     for name, drawing in ("fire", "fire 24 dispersion:outwards"), ("frost", "freezing 60"), ("lightning", "lightning 60"), ("water", "water 60"), ("wind", "wind 60"):
         stand = Stand("traces_" + name, grass, up(drawing))
         if name != "wind":
@@ -591,6 +642,9 @@ def measures():
     s["ice_wall"].see("ice in between", block("8,1,8", "packed_ice")).at(300, "setblock <6,0,8> minecraft:air").at(310, "setblock <6,0,8> minecraft:smooth_stone").see("it goes away with the spell", "if {t} matches 301.. unless " + block("8,1,8", "packed_ice")[3:]).measure()
     (s["pond"].see("the cow in the water is struck", by("cow", "3.5,0.2,8.5", 2, "nbt=!{Health:10.0f}")).never("the cow on dry land was struck", by("cow", "3.5,1,13.5", 2, "nbt=!{Health:10.0f}")).measure(hold=200))
 
+    (s["conduction"].see("the candle at the end of the copper lights up", block("9,1,15", "candle[lit=true]"))
+     .never("the candle at the end of the iron was lit", block("7,1,15", "candle[lit=true]")).measure(1200, hold=600))
+
     for name in "element_fire", "spell_ring_of_fire":
         s[name].see("the candle lights up", block("6,1,8", "candle[lit=true]")).see("the pork chop cooks", by("item", "8.5,1.3,10", 3, item("cooked_porkchop")))
     s["element_fire"].see("the snow melts", "unless " + block("10,1,8", "snow")[3:]).measure(1200)
@@ -688,7 +742,8 @@ def alone(name, drawing):
     if name in ("element_fire", "spell_ring_of_fire", "spell_snugstone"):
         stand.block(6, 1, 8, "minecraft:candle[candles=3,lit=false]").block(10, 1, 8, "minecraft:snow[layers=2]").item("porkchop", 1, 8.5, 1.3, 10, NoGravity=Byte(1))
     elif name == "element_water":
-        stand.block(6, 1, 8, "minecraft:candle[candles=3,lit=true]").block(10, 1, 8, "minecraft:cauldron").block(8, 0, 10, "minecraft:farmland[moisture=0]")
+        # Dry farmland may turn to dirt before the water gets there
+        stand.block(6, 1, 8, "minecraft:candle[candles=3,lit=true]").block(10, 1, 8, "minecraft:cauldron").block(8, 0, 10, "minecraft:farmland[moisture=6]")
     elif name == "element_wind":
         stand.entity("pig", 9.5, 1, 8.5).block(6, 1, 8, "minecraft:leaf_litter[segment_amount=4]").block(8, 1, 10, "minecraft:candle[candles=3,lit=true]")
     elif name in ("element_whorling_wind", "spell_grasping_wind", "spell_grasping_wind_slanted", "spell_flying_puppet", "spell_billow_cluster"):

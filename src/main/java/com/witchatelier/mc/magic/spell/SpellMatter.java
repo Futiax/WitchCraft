@@ -1,6 +1,7 @@
 package com.witchatelier.mc.magic.spell;
 
 import com.witchatelier.mc.WitchAtelierMod;
+import com.witchatelier.mc.item.HeatTransfer;
 import com.witchatelier.mc.item.MagicInkItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.core.registries.Registries;
@@ -30,6 +31,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Container;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -82,6 +84,11 @@ final class SpellMatter {
     private static final int RARELY = 8;
     /** Same for a plant that grows a little. */
     private static final int GROWTH = 24;
+
+    /** Of what heat does not change. */
+    static final int NEVER = Integer.MIN_VALUE;
+    /** Ice and snow need this much from the metal they lie on. */
+    private static final int THAWS = 40;
 
     private Influence influence;
     /** They may come back as another entity. */
@@ -141,7 +148,7 @@ final class SpellMatter {
             grow(level, pos, state);
         }
         if (this.influence.temperature() > Influence.AMBIENT) {
-            heat(level, pos.immutable(), state, ticks);
+            heat(level, pos.immutable(), state, ticks, this.influence.temperature());
         }
         if (this.influence.smothersFire() || this.influence.isGale() && !CampfireBlock.isLitCampfire(state)) {
             // Wind only makes embers glow brighter
@@ -203,27 +210,27 @@ final class SpellMatter {
 
     // ------------------------------------------------------------------ fire
 
-    private void heat(ServerLevel level, BlockPos pos, BlockState state, int ticks) {
+    private void heat(ServerLevel level, BlockPos pos, BlockState state, int ticks, int temperature) {
         if (state.is(Blocks.SNOW)) {
             level.removeBlock(pos, false);
         } else if (state.is(Blocks.ICE) || state.is(Blocks.FROSTED_ICE)) {
             level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
         }
-        if (this.influence.isHot(Influence.LIGHTS_FIRES)) {
+        if (temperature >= Influence.LIGHTS_FIRES) {
             light(level, pos, state);
         }
         if (this.isSeal.test(pos) || !isExposed(level, pos)) {
             return;
         }
-        if (this.influence.isHot(Influence.COOKS_FOOD) && (state.is(BlockTags.ICE) || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.POWDER_SNOW))) {
+        if (temperature >= Influence.COOKS_FOOD && (state.is(BlockTags.ICE) || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.POWDER_SNOW))) {
             level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
             return;
         }
-        if (this.influence.isHot(Influence.SETS_ABLAZE) && level.canSpreadFireAround(pos) && level.getRandom().nextInt(RARELY) == 0) {
+        if (temperature >= Influence.SETS_ABLAZE && level.canSpreadFireAround(pos) && level.getRandom().nextInt(RARELY) == 0) {
             setAblaze(level, pos, state);
         }
-        if (this.influence.isHot(Influence.SMELTS)) {
-            melt(level, pos, state, ticks);
+        if (temperature >= Influence.SMELTS) {
+            melt(level, pos, state, ticks, temperature);
         }
     }
 
@@ -251,21 +258,24 @@ final class SpellMatter {
     }
 
     /** Turns a block into what a furnace would make of it, then into magma if that is not hot enough. */
-    private void melt(ServerLevel level, BlockPos pos, BlockState state, int ticks) {
+    private void melt(ServerLevel level, BlockPos pos, BlockState state, int ticks, int temperature) {
         Optional<Block> result = this.smelted.computeIfAbsent(state.getBlock(), block -> smeltedBlock(level, state));
-        boolean magma = result.isEmpty() && this.influence.isHot(Influence.MELTS_STONE)
-                && (state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.BASE_STONE_NETHER) || state.is(Blocks.SMOOTH_STONE));
+        boolean magma = result.isEmpty() && temperature >= Influence.MELTS_STONE && isStone(state);
         if (result.isEmpty() && !magma) {
             return;
         }
         int time = this.heated.merge(pos, ticks, Integer::sum);
-        if (time * (double) this.influence.temperature() < BLOCK_TICKS * (double) (magma ? Influence.MELTS_STONE : Influence.SMELTS)) {
+        if (time * (double) temperature < BLOCK_TICKS * (double) (magma ? Influence.MELTS_STONE : Influence.SMELTS)) {
             return;
         }
         this.heated.remove(pos);
         level.setBlockAndUpdate(pos, magma ? Blocks.MAGMA_BLOCK.defaultBlockState() : result.get().withPropertiesOf(state));
         level.sendParticles(ParticleTypes.LAVA, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 3, 0.3, 0.1, 0.3, 0.0);
         sound(level, pos, SoundEvents.LAVA_POP);
+    }
+
+    private static boolean isStone(BlockState state) {
+        return state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.BASE_STONE_NETHER) || state.is(Blocks.SMOOTH_STONE);
     }
 
     private static Optional<Block> smeltedBlock(ServerLevel level, BlockState state) {
@@ -453,12 +463,7 @@ final class SpellMatter {
             level.setBlockAndUpdate(pos, (state.getFluidState().isSource() ? Blocks.OBSIDIAN : Blocks.COBBLESTONE).defaultBlockState());
             sound(level, pos, SoundEvents.LAVA_EXTINGUISH);
         } else if (this.influence.isFreezing()) {
-            if (state.is(Blocks.WATER) && state.getFluidState().isSource()) {
-                level.setBlockAndUpdate(pos, (this.passing ? Blocks.FROSTED_ICE : Blocks.ICE).defaultBlockState());
-                if (this.passing) {
-                    level.scheduleTick(pos, Blocks.FROSTED_ICE, 60 + level.getRandom().nextInt(60));
-                }
-            }
+            freeze(level, pos, state);
         } else if (state.is(Blocks.FARMLAND)) {
             if (state.getValue(FarmlandBlock.MOISTURE) < FarmlandBlock.MAX_MOISTURE) {
                 level.setBlock(pos, state.setValue(FarmlandBlock.MOISTURE, FarmlandBlock.MAX_MOISTURE), Block.UPDATE_CLIENTS);
@@ -471,6 +476,15 @@ final class SpellMatter {
             BlockState concrete = concrete(state);
             if (concrete != null) {
                 level.setBlockAndUpdate(pos, concrete);
+            }
+        }
+    }
+
+    private void freeze(ServerLevel level, BlockPos pos, BlockState state) {
+        if (state.is(Blocks.WATER) && state.getFluidState().isSource()) {
+            level.setBlockAndUpdate(pos, (this.passing ? Blocks.FROSTED_ICE : Blocks.ICE).defaultBlockState());
+            if (this.passing) {
+                level.scheduleTick(pos, Blocks.FROSTED_ICE, 60 + level.getRandom().nextInt(60));
             }
         }
     }
@@ -501,6 +515,65 @@ final class SpellMatter {
         if (level.getRandom().nextInt(RARELY) == 0) {
             // As real lightning does, it takes the patina off copper
             WeatheringCopper.getPrevious(state).ifPresent(clean -> level.setBlockAndUpdate(pos, clean));
+        }
+    }
+
+    // ------------------------------------------------------------------ through what conducts
+
+    /** What a block needs for {@link #conducted} to change it, or {@link #NEVER}. */
+    static int changesAt(ServerLevel level, BlockPos pos, BlockState state, boolean hot) {
+        if (!hot) {
+            return state.is(Blocks.WATER) && state.getFluidState().isSource() ? Influence.FREEZES : NEVER;
+        }
+        if (state.is(Blocks.SNOW) || state.is(Blocks.ICE) || state.is(Blocks.FROSTED_ICE)) {
+            return THAWS;
+        }
+        if (state.is(BlockTags.ICE) || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.POWDER_SNOW)) {
+            return Influence.COOKS_FOOD;
+        }
+        if (CampfireBlock.canLight(state) || CandleBlock.canLight(state) || CandleCakeBlock.canLight(state)) {
+            return Influence.LIGHTS_FIRES;
+        }
+        if (state.is(Blocks.TNT) || Stream.of(Direction.values()).anyMatch(side -> state.isFlammable(level, pos, side))) {
+            return Influence.SETS_ABLAZE;
+        }
+        if (Matter.of(state).conductsHeat()) {
+            return NEVER;
+        }
+        return smeltedBlock(level, state).isPresent() ? Influence.SMELTS : isStone(state) ? Influence.MELTS_STONE : NEVER;
+    }
+
+    /** How long a block must stay that hot, in ticks. */
+    static int takes(int temperature) {
+        return temperature >= Influence.SMELTS ? BLOCK_TICKS : 0;
+    }
+
+    /** Heat or cold that came through the blocks next to it, and that was there for long enough. */
+    void conducted(ServerLevel level, BlockPos pos, BlockState state, int temperature) {
+        if (this.isSeal.test(pos) || !level.mayInteract(this.caster.get(), pos)) {
+            return;
+        }
+        if (temperature <= Influence.FREEZES) {
+            freeze(level, pos, state);
+        } else {
+            heat(level, pos, state, BLOCK_TICKS, temperature);
+        }
+    }
+
+    /**
+     * Whoever touches a block that hot, or that cold.
+     *
+     * @param underfoot whether that is what is left of it through their boots
+     */
+    static void touch(ServerLevel level, LivingEntity living, int temperature, boolean underfoot) {
+        if (temperature >= Influence.COOKS_FOOD) {
+            DamageSource floor = level.damageSources().hotFloor();
+            living.hurtServer(level, floor, (float) (Influence.burn(temperature) * (underfoot ? HeatTransfer.uncounted(level, living, floor) : 1.0)));
+        } else if (temperature <= Influence.FREEZES && living.canFreeze()) {
+            living.setTicksFrozen(Math.min(living.getTicksRequiredToFreeze() + 40, living.getTicksFrozen() + 45));
+            if (living.isFullyFrozen()) {
+                living.hurtServer(level, level.damageSources().freeze(), (float) Influence.frostbite(temperature));
+            }
         }
     }
 

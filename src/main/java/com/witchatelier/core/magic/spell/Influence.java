@@ -302,12 +302,20 @@ public record Influence(double force, int temperature, double humidity, double c
 
     /** Damage every half second to someone standing in the heat. */
     public double burn() {
-        return isHot(COOKS_FOOD) ? 1.0 + this.temperature / 700.0 : 0.0;
+        return burn(this.temperature);
+    }
+
+    public static double burn(int temperature) {
+        return temperature >= COOKS_FOOD ? 1.0 + temperature / 700.0 : 0.0;
     }
 
     /** Same for someone frozen to the bone. */
     public double frostbite() {
-        return isFreezing() ? 1.0 - this.temperature / 100.0 : 0.0;
+        return frostbite(this.temperature);
+    }
+
+    public static double frostbite(int temperature) {
+        return temperature <= FREEZES ? 1.0 - temperature / 100.0 : 0.0;
     }
 
     /** Same for electricity, which water and metal conduct. */

@@ -9,6 +9,7 @@ import com.witchatelier.mc.item.MagicInkItem;
 import com.witchatelier.mc.item.MagicPenItem;
 import com.witchatelier.mc.item.SilverwoodKnifeItem;
 import com.witchatelier.mc.item.SilverwoodSeedItem;
+import com.witchatelier.mc.item.ObserverGoggles;
 import com.witchatelier.mc.item.SealScrollItem;
 import com.witchatelier.mc.item.SymbolTomeItem;
 import com.witchatelier.mc.item.TranquileafBlockItem;
@@ -175,6 +176,9 @@ public final class ModItems {
             MagicPenItem::new,
             props -> props.stacksTo(1)
     );
+
+    /** Not in the creative tab and without a recipe: only {@code /give} hands them out. See {@link ObserverGoggles}. */
+    public static final DeferredItem<Item> OBSERVER_GOGGLES = ITEMS.registerItem("observer_goggles", Item::new, ObserverGoggles::properties);
 
     // Dyeable Atelier Mage Attire (hat, mantle/robe, leggings & boots)
     public static final DeferredItem<Item> MAGE_HAT = ITEMS.registerItem(

@@ -1,13 +1,16 @@
 package com.witchatelier.mc.magic.spell;
 
+import com.witchatelier.core.magic.spell.Current;
 import com.witchatelier.core.magic.spell.Influence;
 import com.witchatelier.core.magic.spell.SpellEffect;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.PriorityQueue;
 import java.util.Queue;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -17,7 +20,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -33,13 +35,15 @@ final class Mixture {
     static final int INTERVAL = 10;
     /** Mist is not enough to put flames out. */
     private static final double POURS = 0.5;
-    /** Most blocks of water that one bolt runs through, and how far. */
-    private static final int MOST_WATER = 400;
-    private static final int CONDUCTS = 12;
+    /** Most blocks that one bolt runs through. */
+    private static final int MOST_CONDUCTORS = 400;
     /** Blocks of ice, and gusts of flames, each time. */
     private static final int ICE_AT_ONCE = 3;
     private static final int MOST_ICE = 60;
     private static final int GUSTS = 8;
+
+    private record Reached(BlockPos pos, double spent) {
+    }
 
     private Mixture() {
     }
@@ -207,31 +211,61 @@ final class Mixture {
         }
     }
 
-    /** All the water connected to some of it. */
-    static Set<BlockPos> puddle(ServerLevel level, Collection<BlockPos> struck) {
-        Set<BlockPos> puddle = new HashSet<>();
-        Queue<BlockPos> next = new ArrayDeque<>();
+    /** All that electricity gets to from some blocks, the easiest way first. */
+    static Set<BlockPos> current(ServerLevel level, Collection<BlockPos> struck) {
+        Map<BlockPos, Double> spent = new HashMap<>();
+        Set<BlockPos> current = new HashSet<>();
+        Queue<Reached> next = new PriorityQueue<>(Comparator.comparingDouble(Reached::spent));
         for (BlockPos pos : struck) {
-            if (level.isLoaded(pos) && level.getFluidState(pos).is(FluidTags.WATER) && puddle.add(pos)) {
-                next.add(pos);
+            if (level.isLoaded(pos) && Matter.of(level.getBlockState(pos)).conductsElectricity() && spent.put(pos, 0.0) == null) {
+                next.add(new Reached(pos, 0.0));
             }
         }
-        List<BlockPos> first = List.copyOf(puddle);
-        while (!next.isEmpty() && puddle.size() < MOST_WATER) {
-            BlockPos pos = next.remove();
+        while (!next.isEmpty() && current.size() < MOST_CONDUCTORS) {
+            Reached from = next.remove();
+            if (!current.add(from.pos)) {
+                continue;
+            }
             for (Direction side : Direction.values()) {
-                BlockPos beside = pos.relative(side);
-                if (level.isLoaded(beside) && !puddle.contains(beside) && level.getFluidState(beside).is(FluidTags.WATER)
-                        && first.stream().anyMatch(from -> from.closerThan(beside, CONDUCTS))) {
-                    puddle.add(beside);
-                    next.add(beside);
+                BlockPos beside = from.pos.relative(side);
+                if (current.contains(beside) || !level.isLoaded(beside)) {
+                    continue;
+                }
+                double total = from.spent + Matter.of(level.getBlockState(beside)).electricResistance();
+                if (total <= Current.MOST && total < spent.getOrDefault(beside, Double.POSITIVE_INFINITY)) {
+                    spent.put(beside, total);
+                    next.add(new Reached(beside, total));
                 }
             }
         }
-        return puddle;
+        return current;
+    }
+
+    /** Strikes those in what conducts, or against it if it is solid. */
+    static void electrocute(ServerLevel level, ActiveSeal lightning, Set<BlockPos> current) {
+        electrify(level, lightning, current);
+        AABB box = null;
+        for (BlockPos pos : current) {
+            box = box == null ? new AABB(pos) : box.minmax(new AABB(pos));
+        }
+        if (box != null) {
+            ActiveSeal.near(level, box.inflate(0.1), e -> touchedBy(level, e).stream().anyMatch(current::contains)).forEach(entity -> lightning.touch(level, entity));
+        }
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /** Solid blocks that someone stands on or leans against. */
+    static List<BlockPos> touchedBy(ServerLevel level, Entity entity) {
+        AABB skin = entity.getBoundingBox().inflate(0.05);
+        List<BlockPos> touched = new ArrayList<>();
+        for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(skin.minX, skin.minY, skin.minZ), BlockPos.containing(skin.maxX, skin.maxY, skin.maxZ))) {
+            if (level.isLoaded(pos) && level.getBlockState(pos).getCollisionShape(level, pos).toAabbs().stream().anyMatch(part -> part.move(pos).intersects(skin))) {
+                touched.add(pos.immutable());
+            }
+        }
+        return touched;
+    }
 
     /** Everyone in one of those blocks. */
     private static List<Entity> in(ServerLevel level, Collection<BlockPos> cells) {

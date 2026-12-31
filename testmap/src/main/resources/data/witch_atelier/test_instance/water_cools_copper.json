@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:block_based",
+  "environment": "minecraft:default",
+  "structure": "witch_atelier:test/water_cools_copper",
+  "max_ticks": 1200,
+  "padding": 2
+}

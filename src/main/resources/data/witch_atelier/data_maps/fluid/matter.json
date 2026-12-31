@@ -1,0 +1,6 @@
+{
+  "values": {
+    "#minecraft:water": {"heat_resistance": 3.0, "heat_capacity": 4.2, "electric_resistance": 1.0, "cooling": 1.0, "max_temperature": 100.0},
+    "#minecraft:lava": {"heat_resistance": 27.0, "heat_capacity": 3.0, "electric_resistance": 20.0}
+  }
+}
