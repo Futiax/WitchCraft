@@ -124,7 +124,7 @@ def run(condition, then):
 
 def test(name, seals, accept, fail=None, message="", blocks=None, setup=(), ground=STONE, wait=0, ticks=600, blocked=(), then=None):
     """accept and fail are conditions of /execute. wait: tenths of 8 ticks between what is awaited and success, for what must not happen.
-    then: a command to repeat all along."""
+    then: a command to repeat all along, or two."""
     a = Arena(ground)
     for at, block in (blocks or {}).items():
         a.set(at, *([block] if isinstance(block, str) else block))
@@ -141,9 +141,10 @@ def test(name, seals, accept, fail=None, message="", blocks=None, setup=(), grou
     assert len(accept) == 1 or not fail and len(accept) <= 4, name
     for at, condition in zip([(3, 1, 0), (4, 2, 0), (4, 1, 1), (5, 1, 0)], accept):
         a.command(at, run(condition, "setblock <1,3,0> minecraft:redstone_block"), "repeating_command_block")
-    if then:
-        assert len(accept) < 3, name
-        a.command((4, 1, 1), then, "repeating_command_block")
+    then = [then] if isinstance(then, str) else then or []
+    assert len(accept) + len(then) <= 4 and len(then) <= 2 and (not then or len(accept) < 3), name
+    for at, text in zip([(4, 1, 1), (4, 2, 0)], then):
+        a.command(at, text, "repeating_command_block")
     for i in range(wait):
         a.set((2 + i, 3, 0), "minecraft:repeater[facing=west,delay=4,locked=false,powered=false]")
     a.test_block((2 + wait, 3, 0), "accept")
@@ -225,10 +226,6 @@ def all_tests():
     test("lightning_runs_through_copper", [("<6,0,7> up", "lightning 15")], "positioned <<0.5,1,7.5>> if entity @e[type=cow,distance=..2,nbt=!{Health:10.0f}]",
          "positioned <<0.5,1,11.5>> if entity @e[type=cow,distance=..2,nbt=!{Health:10.0f}]", "The cow on the other piece of copper was struck", wait=5,
          blocks=strips, setup=[cow % "0.5,1,7.5", cow % "0.5,1,11.5"])
-    test("copper_carries_heat", hearth, lit % "5,1,11", lit % "3,1,11", "Iron carried as much heat as copper", wait=5, ticks=1200,
-         blocks=bar(5, copper, 10) | bar(3, iron, 10) | {(5, 1, 11): candle, (3, 1, 11): candle})
-    test("water_cools_copper", hearth, lit % "5,1,11", lit % "3,1,11", "Water did not cool the copper", wait=5, ticks=1200,
-         blocks=bar(5, copper, 10) | bar(3, copper, 10) | {(5, 1, 11): candle, (3, 1, 11): candle} | {(3, 0, z): "minecraft:water" for z in range(6, 11)})
     test("copper_carries_frost", [("<4,0,4> up", "freezing 40")], "if block <5,0,11> minecraft:ice", "if block <3,0,11> minecraft:ice", "Water froze without copper", wait=5, ticks=1200,
          blocks=bar(5, copper, 11) | bar(3, STONE, 11) | {(5, 0, 11): "minecraft:water", (3, 0, 11): "minecraft:water"})
 
@@ -245,6 +242,12 @@ def all_tests():
     scores = ["scoreboard objectives add witch_atelier_debug dummy"]
     reading = lambda name, at, what: "execute store result score $%s witch_atelier_debug run atelier debug <%s> %s" % (name, at, what)
     told = lambda name, wanted: "if score $%s witch_atelier_debug matches %s" % (name, wanted)
+    # Both strips get hot enough to light a candle, one sooner: what they reach tells them apart, not who is first
+    for name, other, most, message, under in (("copper_carries_heat", iron, 450, "Iron carried as much heat as copper", {}),
+                                              ("water_cools_copper", copper, 400, "Water did not cool the copper", {(3, 0, z): "minecraft:water" for z in range(6, 11)})):
+        test(name, hearth, told(name, "500.."), told(name + "_other", "%d.." % most), message, wait=5, ticks=1200, blocks=bar(5, copper, 10) | bar(3, other, 10) | under,
+             setup=scores + ["scoreboard players set $%s witch_atelier_debug 0" % score for score in (name, name + "_other")],
+             then=[reading(name, "5,1,10", "temperature"), reading(name + "_other", "3,1,10", "temperature")])
     test("debug_tells_heat", hearth, told("heat", "200..700"), blocks=bar(5, copper, 10), setup=scores, then=reading("heat", "5,1,10", "temperature"), ticks=1200)
     test("debug_tells_cold", [("<4,0,4> up", "freezing 40")], told("cold", "..10"), blocks=bar(5, copper, 10), setup=scores, then=reading("cold", "5,1,10", "temperature"), ticks=1200)
     test("debug_tells_no_heat", hearth, told("no_heat", "20"), told("no_heat", "21.."), "Stone carried heat", wait=5, blocks=bar(5, STONE, 10), setup=scores,
