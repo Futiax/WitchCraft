@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 /**
  * What a symbol looks like, on a page 100 units wide: its exact strokes, or one of its drawings in pixels. The latter
  * leave out details when they are small, so they are looked for as well, but only at their own size. The resource is generated from
- * {@code reference/symboles/strokes.json} by {@code tools/bake_strokes.py}.
+ * {@code reference/symboles/strokes.json} by the {@code strokes} job of {@code tools}.
  */
 final class SymbolStrokes {
     private static final String RESOURCE = "/data/witch_atelier/symbols/strokes.txt";

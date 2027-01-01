@@ -1,0 +1,12 @@
+[package]
+name = "atelier-tools"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+fancy-regex = "0.14"
+flate2 = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }

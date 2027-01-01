@@ -26,7 +26,7 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
  * What a mage wears, in one's own shapes: a tall pointed hat without a brim, a mantle with its shoulder cape, trousers under a sash,
  * and boots. It takes the pose of the armor model it stands in for, so it fits whoever wears armor.
  * <p>
- * {@code tools/bake_attire.py} reads the calls to {@code piece} below to know what to paint, and where: keep one per line, with plain numbers.
+ * The {@code attire} job of {@code tools} reads the calls to {@code piece} below to know what to paint, and where: keep one per line, with plain numbers.
  */
 public final class MageAttireModel extends Model<HumanoidRenderState> {
     private static final List<String> LIMBS = List.of("head", "body", "right_arm", "left_arm", "right_leg", "left_leg");

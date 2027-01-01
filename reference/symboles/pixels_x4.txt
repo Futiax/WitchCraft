@@ -1,4 +1,4 @@
-# Pixel art of the symbols at x4 ('#' = ink), used by tools/bake_symbols.py. Edit freely.
+# Pixel art of the symbols at x4 ('#' = ink), used by the symbols job of tools. Edit freely.
 
 [fire]
 .............#.............

@@ -61,7 +61,7 @@ import org.jspecify.annotations.Nullable;
  * with one button for all of it.
  * Many stands also measure what a command can: a lamp turns green or red, and those with nothing left to look at give their own verdict.
  * {@code /atelier measure} runs the whole tower, and {@code /atelier count <from> <to> <block>} is one of the things they measure with.
- * The tests themselves are written by {@code tools/make_tests.py}.
+ * The tests themselves are written by the {@code tests} job of {@code tools}.
  */
 public final class TestMapCommand {
     /** Of the ground of a stand, and of what is in front of it. */

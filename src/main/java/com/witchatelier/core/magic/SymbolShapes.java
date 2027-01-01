@@ -17,7 +17,7 @@ import org.jspecify.annotations.Nullable;
  * Reference drawing of every catalogued symbol: a {@value #SIZE}x{@value #SIZE} mask of 1px center lines, and a
  * pixel art in several sizes, shown in the codex: 8x8 at most for simple symbols, then twice and four times larger
  * with more detail, for bigger spells. Drawings may reproduce any of them.
- * The resource is generated from {@code reference/symboles} by {@code tools/bake_symbols.py}.
+ * The resource is generated from {@code reference/symboles} by the {@code symbols} job of {@code tools}.
  */
 public final class SymbolShapes {
     public static final int SIZE = 64;
