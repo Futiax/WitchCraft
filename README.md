@@ -4,10 +4,14 @@ A magic mod for **Minecraft 26.4.1 / NeoForge**, inspired by *Witch Hat Atelier*
 
 The mod id, the packages and most texts still use its first name, Witch Atelier.
 
-- [reference/Bible_of_spelling.md](reference/Bible_of_spelling.md): the rules of spells
-- [reference/symboles/INDEX.md](reference/symboles/INDEX.md): every symbol
-- [reference/ROADMAP.md](reference/ROADMAP.md): what is done and what is next
-- [recognition-bench](recognition-bench/README.md): the test bench of the recognition
+**All the documentation is listed in [docs](docs/README.md).** The main pages:
+
+- [Playing](docs/PLAYING.md): from the first bottle of ink to flight
+- [Commands, settings and data packs](docs/COMMANDS.md)
+- [Development](docs/DEVELOPMENT.md): building, how the code is laid out, generated files, tests
+- [Bible of spelling](reference/Bible_of_spelling.md): the rules of spells
+- [Symbols](reference/symboles/INDEX.md): every one of them
+- [Roadmap](reference/ROADMAP.md): what is done and what is next
 
 Both mods to put in `mods` are on the [releases page](https://github.com/Futiax/WitchCraft/releases): Witch Craft itself, and [Diorama](https://github.com/Futiax/Diorama), which plays the animated scenes of the codex. A new release comes out with each version.
 
@@ -56,7 +60,7 @@ Two symbols must be **strictly more than one pixel apart**, edge to edge and as 
 3. **Settling.** The best ones are moved, turned and resized a little until they lie as close to the ink as they can.
 4. **Judging.** Two things count against a symbol: ink that it does not explain, and parts of it that have no ink. Below a limit, it is accepted, and the rest gives the precision of the drawing.
 
-Symbols are known by their exact strokes ([`strokes.txt`](src/main/resources/data/witch_atelier/symbols/strokes.txt), made from `reference/symboles/strokes.json` by `tools/bake_strokes.py`). On a very small symbol pixels cannot show every detail, so the drawings of the codex are compared as well, at their own size only.
+Symbols are known by their exact strokes ([`strokes.txt`](src/main/resources/data/witch_atelier/symbols/strokes.txt), made from `reference/symboles/strokes.json` by the `strokes` job of [`tools`](docs/DEVELOPMENT.md#generated-files)). On a very small symbol pixels cannot show every detail, so the drawings of the codex are compared as well, at their own size only.
 
 ### 4. All symbols of a ring
 
