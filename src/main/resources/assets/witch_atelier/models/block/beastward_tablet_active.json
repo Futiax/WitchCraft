@@ -1,0 +1,185 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "witch_atelier:block/beastward_tablet_side",
+    "side": "witch_atelier:block/beastward_tablet_side",
+    "front": "witch_atelier:block/beastward_tablet_front_active"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#front",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#side",
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#side",
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#side",
+          "cullface": "east"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#side",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#side",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        0.8,
+        0.8,
+        -0.08
+      ],
+      "to": [
+        2.0,
+        2.0,
+        0.02
+      ],
+      "shade_direction_override": "up",
+      "light_emission": 12,
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ],
+          "texture": "#front"
+        }
+      }
+    },
+    {
+      "from": [
+        14.0,
+        0.8,
+        -0.08
+      ],
+      "to": [
+        15.2,
+        2.0,
+        0.02
+      ],
+      "shade_direction_override": "up",
+      "light_emission": 12,
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ],
+          "texture": "#front"
+        }
+      }
+    },
+    {
+      "from": [
+        0.8,
+        14.0,
+        -0.08
+      ],
+      "to": [
+        2.0,
+        15.2,
+        0.02
+      ],
+      "shade_direction_override": "up",
+      "light_emission": 12,
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ],
+          "texture": "#front"
+        }
+      }
+    },
+    {
+      "from": [
+        14.0,
+        14.0,
+        -0.08
+      ],
+      "to": [
+        15.2,
+        15.2,
+        0.02
+      ],
+      "shade_direction_override": "up",
+      "light_emission": 12,
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ],
+          "texture": "#front"
+        }
+      }
+    }
+  ]
+}

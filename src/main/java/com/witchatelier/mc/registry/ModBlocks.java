@@ -5,10 +5,13 @@ import com.witchatelier.mc.block.ApothecaryVialRackBlock;
 import com.witchatelier.mc.block.AtelierLatticeGlassBlock;
 import com.witchatelier.mc.block.AtelierPendantLampBlock;
 import com.witchatelier.mc.block.AtelierPlantBlock;
+import com.witchatelier.mc.block.BeastwardTabletBlock;
 import com.witchatelier.mc.block.CloudBlock;
 import com.witchatelier.mc.block.DriedHerbBundleBlock;
 import com.witchatelier.mc.block.DustCloudBlock;
 import com.witchatelier.mc.block.EvaporationFlaskBlock;
+import com.witchatelier.mc.block.FloatglowLampBlock;
+import com.witchatelier.mc.block.GlowstonePathBlock;
 import com.witchatelier.mc.block.InkwellBlock;
 import com.witchatelier.mc.block.MarketSpiceCrateBlock;
 import com.witchatelier.mc.block.PenDisplayRackBlock;
@@ -191,6 +194,40 @@ public final class ModBlocks {
                     .sound(BlockSoundSets.LANTERN)
                     .noOcclusion()
                     .lightLevel(state -> 15)
+    );
+
+    public static final DeferredBlock<GlowstonePathBlock> GLOWSTONE_PATH = BLOCKS.registerBlock(
+            "glowstone_path",
+            GlowstonePathBlock::new,
+            props -> props
+                    .mapColor(MapColor.STONE)
+                    .instrument(NoteBlockInstrument.BASEDRUM)
+                    .strength(1.5F, 6.0F)
+                    .sound(BlockSoundSets.STONE)
+                    .noOcclusion()
+                    .lightLevel(state -> state.getValue(GlowstonePathBlock.LIT) ? 13 : 0)
+    );
+
+    public static final DeferredBlock<FloatglowLampBlock> FLOATGLOW_LAMP = BLOCKS.registerBlock(
+            "floatglow_lamp",
+            FloatglowLampBlock::new,
+            props -> props
+                    .mapColor(MapColor.METAL)
+                    .strength(1.0F)
+                    .sound(BlockSoundSets.LANTERN)
+                    .noOcclusion()
+                    .lightLevel(state -> state.getValue(FloatglowLampBlock.LIT) ? 15 : 0)
+    );
+
+    public static final DeferredBlock<BeastwardTabletBlock> BEASTWARD_TABLET = BLOCKS.registerBlock(
+            "beastward_tablet",
+            BeastwardTabletBlock::new,
+            props -> props
+                    .mapColor(MapColor.TERRACOTTA_BROWN)
+                    .instrument(NoteBlockInstrument.BASEDRUM)
+                    .strength(2.0F, 6.0F)
+                    .sound(BlockSoundSets.STONE)
+                    .lightLevel(state -> state.getValue(BeastwardTabletBlock.ACTIVE) ? 7 : 0)
     );
 
     public static final DeferredBlock<MarketSpiceCrateBlock> MARKET_SPICE_CRATE = BLOCKS.registerBlock(

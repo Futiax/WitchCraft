@@ -49,6 +49,9 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> ATELIER_LATTICE_GLASS = ITEMS.registerSimpleBlockItem(ModBlocks.ATELIER_LATTICE_GLASS);
     public static final DeferredItem<BlockItem> PEN_DISPLAY_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.PEN_DISPLAY_RACK);
     public static final DeferredItem<BlockItem> ATELIER_PENDANT_LAMP = ITEMS.registerSimpleBlockItem(ModBlocks.ATELIER_PENDANT_LAMP);
+    public static final DeferredItem<BlockItem> GLOWSTONE_PATH = ITEMS.registerSimpleBlockItem(ModBlocks.GLOWSTONE_PATH);
+    public static final DeferredItem<BlockItem> FLOATGLOW_LAMP = ITEMS.registerSimpleBlockItem(ModBlocks.FLOATGLOW_LAMP);
+    public static final DeferredItem<BlockItem> BEASTWARD_TABLET = ITEMS.registerSimpleBlockItem(ModBlocks.BEASTWARD_TABLET);
     public static final DeferredItem<BlockItem> MARKET_SPICE_CRATE = ITEMS.registerSimpleBlockItem(ModBlocks.MARKET_SPICE_CRATE);
     public static final DeferredItem<BlockItem> DRIED_HERB_BUNDLE = ITEMS.registerSimpleBlockItem(ModBlocks.DRIED_HERB_BUNDLE);
     public static final DeferredItem<BlockItem> SILVERWOOD_SPIRAL_STAIR = ITEMS.registerSimpleBlockItem(ModBlocks.SILVERWOOD_SPIRAL_STAIR);

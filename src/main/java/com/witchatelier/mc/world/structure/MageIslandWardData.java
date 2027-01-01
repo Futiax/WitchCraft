@@ -74,6 +74,12 @@ public final class MageIslandWardData extends SavedData {
         this.setDirty();
     }
 
+    public synchronized void unregisterWard(int centerX, int centerZ) {
+        if (this.wards.removeIf(w -> w.centerX() == centerX && w.centerZ() == centerZ)) {
+            this.setDirty();
+        }
+    }
+
     public synchronized boolean isProtected(int x, int z) {
         for (WardZone ward : this.wards) {
             if (ward.contains(x, z)) {
@@ -88,6 +94,10 @@ public final class MageIslandWardData extends SavedData {
         MageIslandWardData data = get(level);
         synchronized (data) {
             for (WardZone ward : data.wards) {
+                // Small Beastward Spires (radius <= 64) protect roads, not Mage Islands
+                if (ward.radius() <= 64) {
+                    continue;
+                }
                 int radius = ward.radius() / RADIUS_FACTOR + PIER_REACH;
                 if (new WardZone(ward.centerX(), ward.centerZ(), radius).contains(pos.getX(), pos.getZ())) {
                     return true;

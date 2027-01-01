@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " c ",
+    "cgc",
+    " f "
+  ],
+  "key": {
+    "c": "minecraft:copper_ingot",
+    "g": "minecraft:glowstone_dust",
+    "f": "minecraft:feather"
+  },
+  "result": {
+    "id": "witch_atelier:floatglow_lamp",
+    "count": 2
+  }
+}

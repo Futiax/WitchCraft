@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "bcb",
+    "blb",
+    "bbb"
+  ],
+  "key": {
+    "b": "minecraft:stone_bricks",
+    "c": "minecraft:copper_ingot",
+    "l": "minecraft:leather"
+  },
+  "result": {
+    "id": "witch_atelier:beastward_tablet",
+    "count": 1
+  }
+}

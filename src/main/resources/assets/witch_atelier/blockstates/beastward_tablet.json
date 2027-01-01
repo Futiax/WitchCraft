@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "active=false,facing=north": { "model": "witch_atelier:block/beastward_tablet_inactive" },
+    "active=false,facing=east": { "model": "witch_atelier:block/beastward_tablet_inactive", "y": 90 },
+    "active=false,facing=south": { "model": "witch_atelier:block/beastward_tablet_inactive", "y": 180 },
+    "active=false,facing=west": { "model": "witch_atelier:block/beastward_tablet_inactive", "y": 270 },
+    "active=true,facing=north": { "model": "witch_atelier:block/beastward_tablet_active" },
+    "active=true,facing=east": { "model": "witch_atelier:block/beastward_tablet_active", "y": 90 },
+    "active=true,facing=south": { "model": "witch_atelier:block/beastward_tablet_active", "y": 180 },
+    "active=true,facing=west": { "model": "witch_atelier:block/beastward_tablet_active", "y": 270 }
+  }
+}

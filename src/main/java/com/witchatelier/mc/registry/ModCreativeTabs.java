@@ -28,6 +28,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.ATELIER_LATTICE_GLASS.get());
                         output.accept(ModItems.PEN_DISPLAY_RACK.get());
                         output.accept(ModItems.ATELIER_PENDANT_LAMP.get());
+                        output.accept(ModItems.GLOWSTONE_PATH.get());
+                        output.accept(ModItems.FLOATGLOW_LAMP.get());
+                        output.accept(ModItems.BEASTWARD_TABLET.get());
                         output.accept(ModItems.MARKET_SPICE_CRATE.get());
                         output.accept(ModItems.DRIED_HERB_BUNDLE.get());
                         output.accept(ModItems.SILVERWOOD_SPIRAL_STAIR.get());

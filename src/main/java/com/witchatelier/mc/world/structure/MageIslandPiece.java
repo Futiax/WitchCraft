@@ -2808,15 +2808,18 @@ public final class MageIslandPiece extends StructurePiece {
             setIfInside(level, chunkBox, pos.set(cx, y, cz), Blocks.MOSSY_STONE_BRICKS.defaultBlockState());
             setIfInside(level, chunkBox, pos.set(cx, y + 1, cz), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
             setIfInside(level, chunkBox, pos.set(cx, y + 2, cz), Blocks.STONE_BRICK_WALL.defaultBlockState());
-            setIfInside(level, chunkBox, pos.set(cx, y + 3, cz), Blocks.LANTERN.defaultBlockState());
+            setIfInside(level, chunkBox, pos.set(cx, y + 3, cz), ModBlocks.FLOATGLOW_LAMP.get().defaultBlockState());
         } else {
-            // Sunlit limestone mosaic medallion + corner lantern posts + stone benches (Carn/v2 00:16)
+            // Sunlit limestone mosaic medallion with Glowstone Path accents + corner lamp posts + stone benches (Carn/v2 00:16)
             for (int dx = -2; dx <= 2; dx++) {
                 for (int dz = -2; dz <= 2; dz++) {
                     int dist = Math.abs(dx) + Math.abs(dz);
-                    BlockState inlay = (dist == 0)
-                            ? Blocks.CHISELED_STONE_BRICKS.defaultBlockState()
-                            : (dist <= 2 ? Blocks.CALCITE.defaultBlockState() : Blocks.POLISHED_ANDESITE.defaultBlockState());
+                    boolean glowCardinal = (Math.abs(dx) == 2 && dz == 0) || (dx == 0 && Math.abs(dz) == 2);
+                    BlockState inlay = glowCardinal
+                            ? ModBlocks.GLOWSTONE_PATH.get().defaultBlockState()
+                            : (dist == 0
+                                    ? Blocks.CHISELED_STONE_BRICKS.defaultBlockState()
+                                    : (dist <= 2 ? Blocks.CALCITE.defaultBlockState() : Blocks.POLISHED_ANDESITE.defaultBlockState()));
                     setIfInside(level, chunkBox, pos.set(cx + dx, y, cz + dz), inlay);
                 }
             }

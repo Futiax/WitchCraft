@@ -342,9 +342,12 @@ public final class ForestAtelierPiece extends StructurePiece {
             put(level, chunkBox, pos.set(gMinX, f1Y, wz), darkFence, connectables);
             put(level, chunkBox, pos.set(gMaxX, f1Y, wz), darkFence, connectables);
         }
-        // Lantern gateposts at garden entry
-        put(level, chunkBox, pos.set(this.centerX - 2, f1Y + 1, gMaxZ), Blocks.LANTERN.defaultBlockState(), connectables);
-        put(level, chunkBox, pos.set(this.centerX + 2, f1Y + 1, gMaxZ), Blocks.LANTERN.defaultBlockState(), connectables);
+        // Floatglow Lamp gateposts & Glowstone Path stepping stones at garden entry
+        put(level, chunkBox, pos.set(this.centerX - 2, f1Y + 1, gMaxZ), ModBlocks.FLOATGLOW_LAMP.get().defaultBlockState(), connectables);
+        put(level, chunkBox, pos.set(this.centerX + 2, f1Y + 1, gMaxZ), ModBlocks.FLOATGLOW_LAMP.get().defaultBlockState(), connectables);
+        for (int wz = z1 + 1; wz <= gMaxZ; wz++) {
+            put(level, chunkBox, pos.set(this.centerX, this.baseY, wz), ModBlocks.GLOWSTONE_PATH.get().defaultBlockState(), connectables);
+        }
 
         // Handcrafted Silverwood Tree in West Garden (with real Silverwood Logs + Branches!)
         int tx = this.centerX - 4;

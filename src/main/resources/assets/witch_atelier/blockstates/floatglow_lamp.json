@@ -1,0 +1,14 @@
+{
+  "variants": {
+    "wall=false,lit=false": { "model": "witch_atelier:block/floatglow_lamp_off" },
+    "wall=false,lit=true": { "model": "witch_atelier:block/floatglow_lamp_on" },
+    "wall=true,lit=false,facing=north": { "model": "witch_atelier:block/floatglow_lamp_wall_off" },
+    "wall=true,lit=false,facing=east": { "model": "witch_atelier:block/floatglow_lamp_wall_off", "y": 90 },
+    "wall=true,lit=false,facing=south": { "model": "witch_atelier:block/floatglow_lamp_wall_off", "y": 180 },
+    "wall=true,lit=false,facing=west": { "model": "witch_atelier:block/floatglow_lamp_wall_off", "y": 270 },
+    "wall=true,lit=true,facing=north": { "model": "witch_atelier:block/floatglow_lamp_wall_on" },
+    "wall=true,lit=true,facing=east": { "model": "witch_atelier:block/floatglow_lamp_wall_on", "y": 90 },
+    "wall=true,lit=true,facing=south": { "model": "witch_atelier:block/floatglow_lamp_wall_on", "y": 180 },
+    "wall=true,lit=true,facing=west": { "model": "witch_atelier:block/floatglow_lamp_wall_on", "y": 270 }
+  }
+}

@@ -11,6 +11,7 @@ import com.witchatelier.mc.magic.FaceProjection;
 import com.witchatelier.mc.magic.InkNetwork;
 import com.witchatelier.mc.magic.InkSurface;
 import com.witchatelier.mc.magic.SealBook;
+import com.witchatelier.mc.block.BeastwardTabletBlock;
 import com.witchatelier.mc.block.entity.SpellDetectorBlockEntity;
 import com.witchatelier.mc.registry.ModAttachments;
 import java.util.ArrayDeque;
@@ -257,9 +258,14 @@ public final class SealManager {
             Face face = entry.getKey();
             // Strokes over several blocks are usually one drawing
             if (level.isLoaded(face.pos()) && done.stream().noneMatch(d -> d.side() == face.side() && d.blocks().contains(face.pos()))) {
+                ServerPlayer player = entry.getValue().player();
+                if (level.getBlockState(face.pos()).getBlock() instanceof BeastwardTabletBlock) {
+                    if (BeastwardTabletBlock.syncWard(level, face.pos(), face.side(), player)) {
+                        continue;
+                    }
+                }
                 Drawing drawing = Drawing.around(level, face.pos(), face.side());
                 done.add(drawing);
-                ServerPlayer player = entry.getValue().player();
                 read(level, drawing, player == null ? FakePlayerFactory.getMinecraft(level) : player, seals);
             }
         }

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "sss",
+    "pgp",
+    "sss"
+  ],
+  "key": {
+    "s": "minecraft:stone_brick_slab",
+    "p": "minecraft:stone_pressure_plate",
+    "g": "minecraft:glowstone_dust"
+  },
+  "result": {
+    "id": "witch_atelier:glowstone_path",
+    "count": 4
+  }
+}

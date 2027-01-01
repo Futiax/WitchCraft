@@ -1,5 +1,6 @@
 package com.witchatelier.mc.magic;
 
+import com.witchatelier.mc.block.BeastwardTabletBlock;
 import com.witchatelier.mc.magic.spell.SealManager;
 import com.witchatelier.mc.registry.ModAttachments;
 import net.minecraft.core.BlockPos;
@@ -29,6 +30,9 @@ public final class InkServerEvents {
             return;
         }
         BlockPos pos = event.getPos();
+        if (event.getState().getBlock() instanceof BeastwardTabletBlock) {
+            BeastwardTabletBlock.onBroken(serverLevel, pos);
+        }
         LevelChunk chunk = serverLevel.getChunkAt(pos);
         ChunkInkData data = chunk.getData(ModAttachments.CHUNK_INK);
         SealManager.disturbBlock(serverLevel, pos);

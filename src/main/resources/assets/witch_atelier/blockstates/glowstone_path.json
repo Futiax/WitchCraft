@@ -1,0 +1,20 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "lit": "false"
+      },
+      "apply": {
+        "model": "witch_atelier:block/glowstone_path_off"
+      }
+    },
+    {
+      "when": {
+        "lit": "true"
+      },
+      "apply": {
+        "model": "witch_atelier:block/glowstone_path_lit"
+      }
+    }
+  ]
+}

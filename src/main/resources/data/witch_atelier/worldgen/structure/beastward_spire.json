@@ -1,0 +1,7 @@
+{
+  "type": "witch_atelier:beastward_spire",
+  "biomes": "#witch_atelier:has_structure/beastward_spire",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_thin"
+}

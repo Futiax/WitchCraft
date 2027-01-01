@@ -1,6 +1,10 @@
 package com.witchatelier.mc.registry;
 
 import com.witchatelier.mc.WitchAtelierMod;
+import com.witchatelier.mc.world.structure.BeastwardSpirePiece;
+import com.witchatelier.mc.world.structure.BeastwardSpireStructure;
+import com.witchatelier.mc.world.structure.DadahRangePiece;
+import com.witchatelier.mc.world.structure.DadahRangeStructure;
 import com.witchatelier.mc.world.structure.ForestAtelierPiece;
 import com.witchatelier.mc.world.structure.ForestAtelierStructure;
 import com.witchatelier.mc.world.structure.MageIslandPiece;
@@ -34,6 +38,24 @@ public final class ModStructures {
             STRUCTURE_PIECES.register(
                     "forest_atelier_piece",
                     () -> (StructurePieceType.ContextlessType) ForestAtelierPiece::new
+            );
+
+    public static final DeferredHolder<StructureType<?>, StructureType<BeastwardSpireStructure>> BEASTWARD_SPIRE =
+            STRUCTURE_TYPES.register("beastward_spire", () -> () -> BeastwardSpireStructure.CODEC);
+
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> BEASTWARD_SPIRE_PIECE =
+            STRUCTURE_PIECES.register(
+                    "beastward_spire_piece",
+                    () -> (StructurePieceType.ContextlessType) BeastwardSpirePiece::new
+            );
+
+    public static final DeferredHolder<StructureType<?>, StructureType<DadahRangeStructure>> DADAH_RANGE =
+            STRUCTURE_TYPES.register("dadah_range", () -> () -> DadahRangeStructure.CODEC);
+
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> DADAH_RANGE_PIECE =
+            STRUCTURE_PIECES.register(
+                    "dadah_range_piece",
+                    () -> (StructurePieceType.ContextlessType) DadahRangePiece::new
             );
 
     private ModStructures() {

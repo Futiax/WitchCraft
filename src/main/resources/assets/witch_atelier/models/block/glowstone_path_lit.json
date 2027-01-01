@@ -1,0 +1,227 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "witch_atelier:block/glowstone_path_stone",
+    "stone": "witch_atelier:block/glowstone_path_stone",
+    "side": "witch_atelier:block/glowstone_path_side",
+    "rune": "witch_atelier:block/glowstone_path_rune",
+    "seam": "witch_atelier:block/glowstone_path_seam"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        10.2,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            5.8,
+            16,
+            16
+          ],
+          "texture": "#side",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [
+            0,
+            5.8,
+            16,
+            16
+          ],
+          "texture": "#side",
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            0,
+            5.8,
+            16,
+            16
+          ],
+          "texture": "#side",
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [
+            0,
+            5.8,
+            16,
+            16
+          ],
+          "texture": "#side",
+          "cullface": "east"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#side"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#stone",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        0.25,
+        10.2,
+        0.25
+      ],
+      "to": [
+        15.75,
+        11.2,
+        15.75
+      ],
+      "shade_direction_override": "up",
+      "light_emission": 14,
+      "faces": {
+        "north": {
+          "uv": [
+            0.25,
+            4.8,
+            15.75,
+            5.8
+          ],
+          "texture": "#seam",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            0.25,
+            4.8,
+            15.75,
+            5.8
+          ],
+          "texture": "#seam",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            0.25,
+            4.8,
+            15.75,
+            5.8
+          ],
+          "texture": "#seam",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            0.25,
+            4.8,
+            15.75,
+            5.8
+          ],
+          "texture": "#seam",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        11.2,
+        0
+      ],
+      "to": [
+        16,
+        14.5,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            1.5,
+            16,
+            4.8
+          ],
+          "texture": "#side"
+        },
+        "south": {
+          "uv": [
+            0,
+            1.5,
+            16,
+            4.8
+          ],
+          "texture": "#side"
+        },
+        "west": {
+          "uv": [
+            0,
+            1.5,
+            16,
+            4.8
+          ],
+          "texture": "#side"
+        },
+        "east": {
+          "uv": [
+            0,
+            1.5,
+            16,
+            4.8
+          ],
+          "texture": "#side"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#stone"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        14.54,
+        0
+      ],
+      "to": [
+        16,
+        14.54,
+        16
+      ],
+      "shade_direction_override": "up",
+      "light_emission": 14,
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#rune",
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

@@ -35,6 +35,7 @@ public final class WitchAtelierClient {
     public static void onRegisterBlockTints(RegisterColorHandlersEvent.BlockTintSources event) {
         event.register(List.of(InkwellTintSource.BODY, InkwellTintSource.EDGE), ModBlocks.INKWELL.get());
         event.register(List.of(new DetectorTintSource()), ModBlocks.SPELL_DETECTOR.get());
+        event.register(List.of(new GlowstonePathTintSource()), ModBlocks.GLOWSTONE_PATH.get());
     }
 
     @SubscribeEvent

@@ -1,5 +1,6 @@
 package com.witchatelier.mc.world.structure;
 
+import com.witchatelier.mc.block.BeastwardTabletBlock;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.MobCategory;
@@ -32,6 +33,12 @@ public final class MageIslandWardEvents {
                             island.centerX(),
                             island.centerZ(),
                             island.wardRadius()
+                    );
+                } else if (piece instanceof BeastwardSpirePiece spire && spire.isIntact()) {
+                    MageIslandWardData.get(serverLevel).registerWard(
+                            spire.centerX(),
+                            spire.centerZ(),
+                            BeastwardTabletBlock.WARD_RADIUS
                     );
                 }
             }

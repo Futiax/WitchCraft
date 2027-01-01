@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "witch_atelier:zozah_field",
+    "channel": "continents",
+    "base": "minecraft:overworld/continents"
+  }
+}

@@ -30,6 +30,7 @@ import com.witchatelier.mc.registry.ModGameEvents;
 import com.witchatelier.mc.registry.ModItems;
 import com.witchatelier.mc.registry.ModMobEffects;
 import com.witchatelier.mc.registry.ModStructures;
+import com.witchatelier.mc.registry.ModWorldgen;
 import java.util.concurrent.CompletableFuture;
 import com.witchatelier.mc.registry.ModTriggers;
 import net.minecraft.util.Util;
@@ -71,6 +72,7 @@ public final class WitchAtelierMod {
         ModTreePlacers.FOLIAGE_PLACERS.register(modEventBus);
         ModStructures.STRUCTURE_TYPES.register(modEventBus);
         ModStructures.STRUCTURE_PIECES.register(modEventBus);
+        ModWorldgen.DENSITY_FUNCTION_TYPES.register(modEventBus);
         ModVillagers.POI_TYPES.register(modEventBus);
         ModVillagers.VILLAGER_PROFESSIONS.register(modEventBus);
         ModCreativeTabs.CREATIVE_TABS.register(modEventBus);
@@ -78,6 +80,7 @@ public final class WitchAtelierMod {
         modEventBus.addListener(InkNetwork::onRegisterPayloads);
         modEventBus.addListener(ModEntities::onCreateAttributes);
 
+        NeoForge.EVENT_BUS.addListener(ModWorldgen::onLevelLoad);
         NeoForge.EVENT_BUS.addListener(MageIslandWardEvents::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(MageIslandWardEvents::onSpawnPlacementCheck);
         NeoForge.EVENT_BUS.addListener(MageIslandWardEvents::onPositionCheck);
